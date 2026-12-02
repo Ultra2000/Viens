@@ -1,0 +1,141 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\PartyKind;
+use App\Enums\PosterColor;
+use Database\Factories\PartyFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * Une soirée, identifiée publiquement par son code court (lien d'invitation).
+ */
+#[Fillable([
+    'title', 'color', 'kind', 'starts_at', 'place', 'city', 'address',
+    'description', 'bring_enabled', 'kitty_enabled', 'kitty_url',
+])]
+class Party extends Model
+{
+    /** @use HasFactory<PartyFactory> */
+    use HasFactory, HasUlids;
+
+    /** Caractères des codes d'invitation : sans 0/O, 1/l/i, pour être lus à voix haute. */
+    public const CODE_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'color' => PosterColor::class,
+            'kind' => PartyKind::class,
+            'starts_at' => 'datetime',
+            'bring_enabled' => 'boolean',
+            'kitty_enabled' => 'boolean',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Party $party): void {
+            $party->code ??= self::uniqueCode();
+        });
+    }
+
+    /**
+     * Génère un code de 5 caractères qui n'est pas déjà pris.
+     */
+    public static function uniqueCode(int $length = 5): string
+    {
+        do {
+            $code = '';
+            for ($i = 0; $i < $length; $i++) {
+                $code .= self::CODE_ALPHABET[random_int(0, strlen(self::CODE_ALPHABET) - 1)];
+            }
+        } while (self::where('code', $code)->exists());
+
+        return $code;
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function host(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /**
+     * @return HasMany<PartyDateOption, $this>
+     */
+    public function dateOptions(): HasMany
+    {
+        return $this->hasMany(PartyDateOption::class)->orderBy('starts_at');
+    }
+
+    /**
+     * @return HasMany<Guest, $this>
+     */
+    public function guests(): HasMany
+    {
+        return $this->hasMany(Guest::class)->latest('updated_at');
+    }
+
+    /**
+     * @return HasMany<BringItem, $this>
+     */
+    public function items(): HasMany
+    {
+        return $this->hasMany(BringItem::class)->orderBy('position');
+    }
+
+    public function isPoll(): bool
+    {
+        return $this->starts_at === null;
+    }
+
+    public function shareUrl(): string
+    {
+        return config('app.share_url').$this->code;
+    }
+
+    /**
+     * Charge tout ce qu'affichent les écrans d'une soirée, en un nombre fixe de requêtes.
+     */
+    public function loadDetails(): static
+    {
+        return $this->load([
+            'host',
+            'guests.item',
+            'guests.votes:party_date_options.id',
+            'items.guest:id,name',
+            'dateOptions' => fn ($query) => $query->withCount('voters'),
+        ]);
+    }
+
+    /**
+     * @return array{yes: int, maybe: int, no: int}
+     */
+    public function rsvpCounts(): array
+    {
+        $byRsvp = $this->guests->countBy(fn (Guest $guest): string => $guest->rsvp?->value ?? 'none');
+
+        return [
+            'yes' => $byRsvp->get('yes', 0),
+            'maybe' => $byRsvp->get('maybe', 0),
+            'no' => $byRsvp->get('no', 0),
+        ];
+    }
+
+    /** Nombre de personnes ayant voté au sondage de dates. */
+    public function pollRespondents(): int
+    {
+        return $this->guests->filter(fn (Guest $guest): bool => $guest->votes->isNotEmpty())->count();
+    }
+}

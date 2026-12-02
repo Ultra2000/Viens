@@ -1,0 +1,28 @@
+<?php
+
+use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\InvitationController;
+use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Controllers\Api\V1\PartyController;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('v1')->name('v1.')->group(function () {
+    Route::middleware('throttle:auth')->prefix('auth')->name('auth.')->group(function () {
+        Route::post('device', [AuthController::class, 'device'])->name('device');
+        Route::post('magic-link', [AuthController::class, 'sendMagicLink'])->name('magic-link.send');
+        Route::post('magic-link/verify', [AuthController::class, 'verifyMagicLink'])->name('magic-link.verify');
+    });
+
+    Route::middleware('throttle:invitations')->prefix('invitations/{party:code}')->name('invitations.')->group(function () {
+        Route::get('/', [InvitationController::class, 'show'])->name('show');
+        Route::post('response', [InvitationController::class, 'respond'])->name('respond');
+        Route::post('votes', [InvitationController::class, 'vote'])->name('vote');
+    });
+
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
+        Route::get('me', [MeController::class, 'show'])->name('me.show');
+        Route::patch('me', [MeController::class, 'update'])->name('me.update');
+        Route::apiResource('parties', PartyController::class);
+    });
+});

@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { Link, useLocalSearchParams } from 'expo-router';
 import {
   AvatarStack,
@@ -14,38 +15,54 @@ import {
   T,
 } from '@/components';
 import { formatRelative, formatShort } from '@/data/format';
-import { SHARE_BASE } from '@/data/mock';
 import { notify, shareLink } from '@/data/notify';
-import { useParty } from '@/data/store';
-import { colors, posterColors, radius, shadow, stroke } from '@/theme';
+import { fixDate, useParty } from '@/data/store';
+import type { DateOption } from '@/data/types';
 import { NotFound } from '@/screens/NotFound';
+import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
+import { colors, posterColors, radius, shadow, stroke } from '@/theme';
 
 /** 4 · Gestion (vue hôte) */
 export default function GestionSoiree() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const party = useParty(id);
-  if (!party) return <NotFound />;
+  const { data: party, loading, error, reload } = useParty(id);
+  const [fixing, setFixing] = useState<string | null>(null);
 
-  const link = `${SHARE_BASE}${party.code}`;
-  const yes = party.guests.filter((g) => g.rsvp === 'yes');
-  const maybe = party.guests.filter((g) => g.rsvp === 'maybe');
-  const no = party.guests.filter((g) => g.rsvp === 'no');
-  const taken = party.items.filter((i) => i.takenBy).length;
+  if (!party && loading) return <LoadingScreen />;
+  if (!party && error === 'Introuvable.') return <NotFound />;
+  if (!party) return <ErrorScreen message={error ?? 'Soirée introuvable.'} onRetry={reload} />;
+
+  const link = party.shareUrl;
   const accent = posterColors[party.color];
-  const bestDate = party.dateOptions?.reduce((a, b) => (b.votes > a.votes ? b : a));
+  const taken = party.items.filter((i) => i.takenBy).length;
+  const answered = party.guests.filter((g) => g.rsvp !== null);
+  const options = party.dateOptions ?? [];
+  const bestDate = options.reduce<DateOption | null>((a, b) => (!a || b.votes > a.votes ? b : a), null);
 
   const subtitle = party.at
     ? `${formatShort(party.at)} · ${formatRelative(party.at)}`
     : `Sondage de dates · ${party.pollRespondents ?? 0} réponse${(party.pollRespondents ?? 0) > 1 ? 's' : ''}`;
 
+  async function choose(option: DateOption) {
+    setFixing(option.id);
+    try {
+      await fixDate(party!.id, option.at);
+    } catch (e) {
+      notify('Impossible de fixer la date', e instanceof Error ? e.message : undefined);
+    } finally {
+      setFixing(null);
+    }
+  }
+
   return (
     <Screen
       gap={14}
+      refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} tintColor={colors.ink} />}
       footer={
         <Button
           icon="send"
           shadowColor={accent}
-          onPress={() => notify('Message à tous', 'L’envoi de messages arrivera avec l’API.')}
+          onPress={() => notify('Message à tous', 'L’envoi de messages arrive bientôt.')}
         >
           Envoyer un message à tous
         </Button>
@@ -61,7 +78,6 @@ export default function GestionSoiree() {
             {subtitle}
           </T>
         </View>
-        <IconButton icon="edit" label="Modifier la soirée" href="/creer" />
       </View>
 
       <View style={[styles.linkCard, { backgroundColor: accent }]}>
@@ -70,7 +86,7 @@ export default function GestionSoiree() {
           <Link href={`/c/${party.code}`} asChild>
             <Pressable style={styles.linkBox} accessibilityRole="link" accessibilityLabel={`Ouvrir l’invitation ${link}`}>
               <T variant="label" numberOfLines={1}>
-                {link.replace('https://', '')}
+                {link.replace(/^https?:\/\//, '')}
               </T>
             </Pressable>
           </Link>
@@ -84,24 +100,30 @@ export default function GestionSoiree() {
       </View>
 
       <View accessibilityLabel="Réponses" style={styles.stats}>
-        <StatCard value={yes.length} label={yes.length === 1 ? 'vient' : 'viennent'} highlight />
-        <StatCard value={maybe.length} label="peut-être" />
-        <StatCard value={no.length} label="ne viennent pas" />
+        <StatCard value={party.counts.yes} label={party.counts.yes === 1 ? 'vient' : 'viennent'} highlight />
+        <StatCard value={party.counts.maybe} label="peut-être" />
+        <StatCard value={party.counts.no} label="ne viennent pas" />
       </View>
 
-      {party.dateOptions && bestDate ? (
-        <Card>
-          {party.dateOptions.map((o, i, all) => (
-            <CardRow key={o.id} last={i === all.length - 1}>
-              <T variant="label" style={{ flex: 1 }}>
-                {formatShort(o.at)}
-              </T>
-              <Chip variant={o.id === bestDate.id && o.votes > 0 ? 'taken' : 'free'}>
-                {`${o.votes} dispo${o.votes > 1 ? 's' : ''}`}
-              </Chip>
-            </CardRow>
-          ))}
-        </Card>
+      {options.length ? (
+        <View style={{ gap: 8 }}>
+          <T variant="section" accessibilityRole="header">Sondage de dates</T>
+          <Card>
+            {options.map((o, i) => (
+              <CardRow key={o.id} last={i === options.length - 1}>
+                <View style={{ flex: 1 }}>
+                  <T variant="label">{formatShort(o.at)}</T>
+                  <T variant="small" color={colors.inkMuted}>
+                    {`${o.votes} dispo${o.votes > 1 ? 's' : ''}`}
+                  </T>
+                </View>
+                <Chip variant={o.id === bestDate?.id && o.votes > 0 ? 'taken' : 'default'} onPress={() => choose(o)}>
+                  {fixing === o.id ? '…' : 'Choisir'}
+                </Chip>
+              </CardRow>
+            ))}
+          </Card>
+        </View>
       ) : null}
 
       {party.bringEnabled ? (
@@ -135,11 +157,9 @@ export default function GestionSoiree() {
 
       <Link href={`/soiree/${party.id}/invites`} asChild>
         <Pressable style={styles.guestsLink} accessibilityRole="link">
-          {party.guests.length ? <AvatarStack people={party.guests.slice(0, 3)} /> : <Icon name="users" />}
+          {answered.length ? <AvatarStack people={answered.slice(0, 3)} /> : <Icon name="users" />}
           <T variant="label" style={{ flex: 1 }}>
-            {party.guests.length
-              ? `Voir les ${party.guests.length} réponses`
-              : 'Pas encore de réponse'}
+            {party.guests.length ? `Voir les ${party.guests.length} réponses` : 'Pas encore de réponse'}
           </T>
           <Icon name="chevronRight" size={18} strokeWidth={2} />
         </Pressable>

@@ -3,61 +3,79 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Avatar, Button, Card, EventPoster, HandNote, Icon, Screen, T, TextField } from '@/components';
 import { formatDay, formatShort } from '@/data/format';
 import { voteDates } from '@/data/store';
-import type { Party } from '@/data/types';
+import type { Invitation } from '@/data/types';
 import { colors, fonts, shadow, stroke } from '@/theme';
+import { FormError } from './StateViews';
 
 /** 5 · Sondage de dates (vue invité) */
-export function SondageScreen({ party }: { party: Party }) {
-  const options = party.dateOptions ?? [];
-  const [name, setName] = useState('');
-  const [mine, setMine] = useState<string[]>([]);
-  const [sent, setSent] = useState(false);
+export function SondageScreen({ code, invitation }: { code: string; invitation: Invitation }) {
+  const options = invitation.dateOptions ?? [];
+  const voted = !!invitation.me;
+  const [name, setName] = useState(invitation.me?.name ?? '');
+  const [mine, setMine] = useState<string[]>(options.filter((o) => o.mine).map((o) => o.id));
+  const [editing, setEditing] = useState(!voted);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // Tant que ce n'est pas envoyé, on affiche le compte « comme si » pour donner un retour direct.
-  const total = (party.pollRespondents ?? 0) + (sent ? 0 : 1);
-  const counted = options.map((o) => ({ ...o, n: o.votes + (!sent && mine.includes(o.id) ? 1 : 0) }));
+  // Les compteurs du serveur incluent déjà mes votes enregistrés ; on y ajoute mes changements en cours.
+  const counted = options.map((o) => {
+    const on = mine.includes(o.id);
+    return { ...o, on, n: o.votes + (on && !o.mine ? 1 : 0) - (!on && o.mine ? 1 : 0) };
+  });
+  const total = Math.max((invitation.pollRespondents ?? 0) + (voted ? 0 : 1), 1);
   const best = counted.reduce<(typeof counted)[number] | undefined>((a, b) => (!a || b.n > a.n ? b : a), undefined);
 
   function toggle(id: string) {
-    if (sent) return;
+    if (!editing) return;
     setMine((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]));
   }
 
-  function send() {
-    voteDates(party.id, mine);
-    setSent(true);
+  async function send() {
+    setBusy(true);
+    setError(null);
+    try {
+      await voteDates(code, { name, optionIds: mine });
+      setEditing(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Une erreur est survenue.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
     <Screen
       gap={14}
       footer={
-        sent ? undefined : (
-          <Button onPress={send} disabled={!name.trim() || mine.length === 0}>
-            Envoyer mes dispos
+        editing ? (
+          <Button onPress={send} disabled={!name.trim() || mine.length === 0 || busy}>
+            {busy ? 'Envoi…' : voted ? 'Mettre à jour mes dispos' : 'Envoyer mes dispos'}
           </Button>
-        )
+        ) : undefined
       }
     >
       <View style={styles.host}>
-        <Avatar person={party.host} size={28} />
-        <T variant="captionStrong">{party.host.name} organise</T>
+        <Avatar person={invitation.host} size={28} />
+        <T variant="captionStrong">{invitation.host.name} organise</T>
       </View>
 
-      <EventPoster title={party.title} color={party.color} height={110} titleSize={32} isHeading pop />
+      <EventPoster title={invitation.title} color={invitation.color} height={110} titleSize={32} isHeading pop />
 
-      {party.description ? (
+      {invitation.description ? (
         <T variant="body" color={colors.inkSoft} style={{ lineHeight: 21 }}>
-          {party.description}
+          {invitation.description}
         </T>
       ) : null}
 
-      {sent ? (
+      {!editing ? (
         <Card style={{ paddingVertical: 14, gap: 4 }}>
           <T variant="section">Merci {name.trim()} !</T>
           <T variant="body" color={colors.inkSoft}>
-            {party.host.name} te préviendra dès que la date sera choisie.
+            {invitation.host.name} te préviendra dès que la date sera choisie.
           </T>
+          <Button variant="ghost" onPress={() => setEditing(true)} style={{ alignSelf: 'flex-start', marginLeft: -8 }}>
+            Changer mes dispos
+          </Button>
         </Card>
       ) : (
         <TextField
@@ -67,24 +85,24 @@ export function SondageScreen({ party }: { party: Party }) {
           placeholder="Ex. Sarah"
           autoComplete="given-name"
           textContentType="givenName"
+          maxLength={40}
         />
       )}
 
       <View accessibilityLabel="Dates proposées" style={{ gap: 8 }}>
         {counted.map((o) => {
-          const on = mine.includes(o.id);
-          const pct = total > 0 ? Math.round((o.n / total) * 100) : 0;
+          const pct = Math.min(100, Math.round((o.n / total) * 100));
           return (
             <Pressable
               key={o.id}
               accessibilityRole="checkbox"
-              accessibilityState={{ checked: on, disabled: sent }}
+              accessibilityState={{ checked: o.on, disabled: !editing }}
               accessibilityLabel={`${formatShort(o.at)}, ${o.n} dispo${o.n > 1 ? 's' : ''}`}
               onPress={() => toggle(o.id)}
-              style={[styles.option, on && { backgroundColor: colors.lime, boxShadow: shadow.popSm }]}
+              style={[styles.option, o.on && { backgroundColor: colors.lime, boxShadow: shadow.popSm }]}
             >
-              <View style={[styles.box, on && { backgroundColor: colors.ink }]}>
-                {on ? <Icon name="check" color={colors.surface} size={18} strokeWidth={3} /> : null}
+              <View style={[styles.box, o.on && { backgroundColor: colors.ink }]}>
+                {o.on ? <Icon name="check" color={colors.surface} size={18} strokeWidth={3} /> : null}
               </View>
               <View style={{ flex: 1, gap: 6 }}>
                 <T variant="bodyStrong">{formatShort(o.at)}</T>
@@ -99,6 +117,8 @@ export function SondageScreen({ party }: { party: Party }) {
           );
         })}
       </View>
+
+      <FormError message={error} />
 
       {best && best.n > 0 ? (
         <HandNote rotate={-4} style={{ alignSelf: 'flex-end', marginRight: 4 }}>

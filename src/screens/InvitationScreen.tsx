@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { ApiError } from '@/api/client';
 import { Avatar, Button, Card, Chip, EventPoster, Icon, RsvpPicker, Screen, T, TextField } from '@/components';
-import { formatLong, formatRelative } from '@/data/format';
+import { formatLong, formatRelative, placeLabel } from '@/data/format';
 import { notify } from '@/data/notify';
 import { respond } from '@/data/store';
-import type { Party, Rsvp } from '@/data/types';
+import type { Invitation, Rsvp } from '@/data/types';
 import { colors, posterColors } from '@/theme';
+import { FormError } from './StateViews';
 
 const DONE: Record<Rsvp, string> = {
   yes: 'C’est noté, à bientôt !',
@@ -14,20 +16,34 @@ const DONE: Record<Rsvp, string> = {
 };
 
 /** 3 · Invitation (vue invité, sans compte) */
-export function InvitationScreen({ party }: { party: Party }) {
-  const [name, setName] = useState('');
-  const [rsvp, setRsvp] = useState<Rsvp | null>(party.me?.rsvp ?? null);
-  const [itemId, setItemId] = useState<string | undefined>();
-  const [sent, setSent] = useState(!!party.me);
+export function InvitationScreen({ code, invitation }: { code: string; invitation: Invitation }) {
+  const myItem = invitation.items.find((i) => i.mine);
+  const [name, setName] = useState(invitation.me?.name ?? '');
+  const [rsvp, setRsvp] = useState<Rsvp | null>(invitation.me?.rsvp ?? null);
+  const [itemId, setItemId] = useState<string | undefined>(myItem?.id);
+  const [editing, setEditing] = useState(!invitation.me?.rsvp);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const freeItems = party.items.filter((i) => !i.takenBy);
-  const takenItems = party.items.filter((i) => i.takenBy);
-  const canSend = party.me ? !!rsvp : name.trim().length > 0 && !!rsvp;
+  const answered = !!invitation.me?.rsvp && !editing;
+  // Pendant la modification, l'objet que j'avais pris reste choisissable.
+  const freeItems = invitation.items.filter((i) => !i.takenBy || i.mine);
+  const takenItems = invitation.items.filter((i) => i.takenBy && !i.mine);
+  const canSend = name.trim().length > 0 && !!rsvp && !busy;
+  const accent = posterColors[invitation.color];
 
-  function send() {
+  async function send() {
     if (!rsvp) return;
-    if (!party.me) respond(party.id, name, rsvp, rsvp === 'yes' ? itemId : undefined);
-    setSent(true);
+    setBusy(true);
+    setError(null);
+    try {
+      await respond(code, { name, rsvp, itemId });
+      setEditing(false);
+    } catch (e) {
+      setError(e instanceof ApiError ? (e.field('itemId') ?? e.field('name') ?? e.message) : 'Une erreur est survenue.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -35,17 +51,17 @@ export function InvitationScreen({ party }: { party: Party }) {
       gap={16}
       footer={
         <View style={{ gap: 10 }}>
-          {sent ? (
+          {answered ? (
             <Button
               icon="calendar"
-              shadowColor={posterColors[party.color]}
-              onPress={() => notify('Ajouter à l’agenda', 'L’ajout au calendrier arrivera bientôt.')}
+              shadowColor={accent}
+              onPress={() => notify('Ajouter à l’agenda', 'L’ajout au calendrier arrive bientôt.')}
             >
               Ajouter à l’agenda
             </Button>
           ) : (
-            <Button onPress={send} disabled={!canSend} shadowColor={posterColors[party.color]}>
-              Envoyer ma réponse
+            <Button onPress={send} disabled={!canSend} shadowColor={accent}>
+              {busy ? 'Envoi…' : invitation.me?.rsvp ? 'Mettre à jour ma réponse' : 'Envoyer ma réponse'}
             </Button>
           )}
           <T variant="small" color={colors.inkMuted} style={{ textAlign: 'center' }}>
@@ -55,15 +71,15 @@ export function InvitationScreen({ party }: { party: Party }) {
       }
     >
       <View style={styles.host}>
-        <Avatar person={party.host} size={28} />
-        <T variant="captionStrong">{party.host.name} t’invite</T>
+        <Avatar person={invitation.host} size={28} />
+        <T variant="captionStrong">{invitation.isHost ? 'Aperçu de ton invitation' : `${invitation.host.name} t’invite`}</T>
       </View>
 
       <EventPoster
-        title={party.title}
-        color={party.color}
+        title={invitation.title}
+        color={invitation.color}
         height={190}
-        titleSize={party.title.length > 14 ? 36 : 44}
+        titleSize={invitation.title.length > 14 ? 36 : 44}
         note="t'es invité·e !"
         isHeading
         pop
@@ -71,63 +87,67 @@ export function InvitationScreen({ party }: { party: Party }) {
       />
 
       <View style={{ gap: 8 }}>
-        {party.at ? (
+        {invitation.at ? (
           <View style={styles.info}>
             <Icon name="calendar" />
-            <T variant="bodyStrong">{formatLong(party.at)}</T>
-            <T variant="caption" color={colors.inkMuted}>· {formatRelative(party.at)}</T>
+            <T variant="bodyStrong">{formatLong(invitation.at)}</T>
+            <T variant="caption" color={colors.inkMuted}>· {formatRelative(invitation.at)}</T>
           </View>
         ) : null}
         <View style={styles.info}>
           <Icon name="pin" />
           <T variant="body" style={{ flex: 1 }}>
-            {sent && party.address ? (
-              <T variant="bodyStrong">{party.address}</T>
+            {invitation.address ? (
+              <T variant="bodyStrong">{invitation.address}</T>
             ) : (
               <>
-                {party.city}
+                {placeLabel(invitation.place, invitation.city)}
                 <T variant="body" color={colors.inkMuted}> · adresse visible après ta réponse</T>
               </>
             )}
           </T>
         </View>
-        {party.description ? (
+        {invitation.description ? (
           <T variant="body" color={colors.inkSoft} style={{ lineHeight: 21 }}>
-            {party.description}
+            {invitation.description}
           </T>
         ) : null}
       </View>
 
-      {sent ? (
+      {answered && invitation.me?.rsvp ? (
         <Card style={styles.done}>
-          <T variant="section">{rsvp ? DONE[rsvp] : ''}</T>
-          {rsvp === 'yes' && (party.me?.bring || itemId) ? (
+          <T variant="section">{DONE[invitation.me.rsvp]}</T>
+          {myItem ? (
             <T variant="body" color={colors.inkSoft}>
-              Tu ramènes : {party.me?.bring ?? party.items.find((i) => i.id === itemId)?.label.toLowerCase()}
+              Tu ramènes : {myItem.label.toLowerCase()}
             </T>
           ) : null}
-          <Button variant="ghost" onPress={() => setSent(false)} style={{ alignSelf: 'flex-start', marginLeft: -8 }}>
+          {invitation.kittyUrl ? (
+            <T variant="body" color={colors.inkSoft}>
+              Cagnotte : {invitation.kittyUrl}
+            </T>
+          ) : null}
+          <Button variant="ghost" onPress={() => setEditing(true)} style={{ alignSelf: 'flex-start', marginLeft: -8 }}>
             Changer ma réponse
           </Button>
         </Card>
       ) : (
         <>
           <View style={{ gap: 10 }}>
-            {party.me ? null : (
-              <TextField
-                label="Ton prénom"
-                value={name}
-                onChangeText={setName}
-                placeholder="Ex. Yanis"
-                autoComplete="given-name"
-                textContentType="givenName"
-                returnKeyType="done"
-              />
-            )}
+            <TextField
+              label="Ton prénom"
+              value={name}
+              onChangeText={setName}
+              placeholder="Ex. Yanis"
+              autoComplete="given-name"
+              textContentType="givenName"
+              returnKeyType="done"
+              maxLength={40}
+            />
             <RsvpPicker value={rsvp} onChange={setRsvp} />
           </View>
 
-          {rsvp === 'yes' && party.bringEnabled && party.items.length ? (
+          {rsvp === 'yes' && invitation.bringEnabled && invitation.items.length ? (
             <View style={{ gap: 8 }}>
               <T variant="label" accessibilityRole="header">Tu ramènes quoi ?</T>
               <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Tu ramènes quoi ?">
@@ -147,6 +167,7 @@ export function InvitationScreen({ party }: { party: Party }) {
               </View>
             </View>
           ) : null}
+          <FormError message={error} />
         </>
       )}
     </Screen>

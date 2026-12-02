@@ -1,0 +1,100 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\Rsvp;
+use Database\Factories\GuestFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
+
+/**
+ * Une personne qui a répondu à une invitation, sans compte.
+ * Elle garde un jeton (côté appareil) pour modifier sa réponse.
+ */
+#[Fillable(['name', 'color', 'rsvp', 'note'])]
+#[Hidden(['token_hash'])]
+class Guest extends Model
+{
+    /** @use HasFactory<GuestFactory> */
+    use HasFactory;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'rsvp' => Rsvp::class,
+        ];
+    }
+
+    /**
+     * Crée un nouveau jeton d'invité et enregistre son empreinte.
+     * Le jeton en clair n'est renvoyé qu'une fois, à l'appareil de l'invité.
+     */
+    public function issueToken(): string
+    {
+        $token = Str::random(48);
+        $this->token_hash = hash('sha256', $token);
+
+        return $token;
+    }
+
+    public static function findByToken(Party $party, ?string $token): ?self
+    {
+        if (! $token) {
+            return null;
+        }
+
+        return $party->guests()->where('token_hash', hash('sha256', $token))->first();
+    }
+
+    /** Deux lettres pour l'avatar : « Inès » → « IN ». */
+    public function initials(): string
+    {
+        $parts = preg_split('/\s+/', trim($this->name)) ?: [];
+        $letters = count($parts) > 1
+            ? mb_substr($parts[0], 0, 1).mb_substr($parts[1], 0, 1)
+            : mb_substr($this->name, 0, 2);
+
+        return mb_strtoupper($letters);
+    }
+
+    /**
+     * @return BelongsTo<Party, $this>
+     */
+    public function party(): BelongsTo
+    {
+        return $this->belongsTo(Party::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return HasOne<BringItem, $this>
+     */
+    public function item(): HasOne
+    {
+        return $this->hasOne(BringItem::class);
+    }
+
+    /**
+     * @return BelongsToMany<PartyDateOption, $this>
+     */
+    public function votes(): BelongsToMany
+    {
+        return $this->belongsToMany(PartyDateOption::class, 'date_votes');
+    }
+}

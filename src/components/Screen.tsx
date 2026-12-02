@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useState, type ReactElement, type ReactNode } from 'react';
+import { ScrollView, StyleSheet, View, type RefreshControlProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, maxContentWidth, space } from '@/theme';
 
@@ -9,13 +9,15 @@ export interface ScreenProps {
   footer?: ReactNode;
   /** Écart vertical entre les blocs (défaut 16). */
   gap?: number;
+  /** Tirer vers le bas pour recharger. */
+  refreshControl?: ReactElement<RefreshControlProps>;
 }
 
 /**
  * Cadre commun : fond ground, marges de 20 px, contenu défilant
  * et action principale collée en bas. Centré sur grand écran (web).
  */
-export function Screen({ children, footer, gap = space[4] }: ScreenProps) {
+export function Screen({ children, footer, gap = space[4], refreshControl }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const bottomPad = Math.max(insets.bottom, 14) + 14;
   // Hauteur réelle du pied (bouton seul, ou bouton + légende).
@@ -24,6 +26,7 @@ export function Screen({ children, footer, gap = space[4] }: ScreenProps) {
     <View style={styles.root}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
+        refreshControl={refreshControl}
         contentContainerStyle={{
           paddingTop: insets.top + space[5],
           paddingBottom: footer ? footerH + space[4] : bottomPad,

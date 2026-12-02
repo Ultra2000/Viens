@@ -12,6 +12,7 @@ import { DMSans_700Bold } from '@expo-google-fonts/dm-sans/700Bold';
 import { DMSans_800ExtraBold } from '@expo-google-fonts/dm-sans/800ExtraBold';
 import { Caveat_700Bold } from '@expo-google-fonts/caveat/700Bold';
 
+import { restoreSession } from '@/data/session';
 import { colors } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -31,6 +32,10 @@ export default function RootLayout() {
     if (loaded || error) SplashScreen.hideAsync();
   }, [loaded, error]);
 
+  useEffect(() => {
+    restoreSession();
+  }, []);
+
   if (!loaded && !error) return null;
 
   return (
@@ -47,6 +52,8 @@ export default function RootLayout() {
         <Stack.Screen name="soiree/[id]/index" options={{ title: 'Ma soirée' }} />
         <Stack.Screen name="soiree/[id]/invites" options={{ title: 'Invités' }} />
         <Stack.Screen name="c/[code]" options={{ title: 'Invitation' }} />
+        <Stack.Screen name="profil" options={{ title: 'Mon profil', presentation: 'modal' }} />
+        <Stack.Screen name="connexion" options={{ title: 'Connexion' }} />
       </Stack>
     </SafeAreaProvider>
   );

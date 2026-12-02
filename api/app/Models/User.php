@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
+
+/**
+ * Un organisateur. Il commence sans e-mail (compte « appareil »)
+ * et peut en ajouter un par lien magique pour retrouver ses soirées.
+ */
+#[Fillable(['name', 'email'])]
+#[Hidden(['password', 'remember_token'])]
+class User extends Authenticatable
+{
+    /** @use HasFactory<UserFactory> */
+    use HasApiTokens, HasFactory, Notifiable;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+        ];
+    }
+
+    /**
+     * Les soirées que l'utilisateur organise.
+     *
+     * @return HasMany<Party, $this>
+     */
+    public function parties(): HasMany
+    {
+        return $this->hasMany(Party::class);
+    }
+
+    /**
+     * Ses réponses aux soirées des autres (quand il a répondu connecté).
+     *
+     * @return HasMany<Guest, $this>
+     */
+    public function guestEntries(): HasMany
+    {
+        return $this->hasMany(Guest::class);
+    }
+
+    public function initials(): string
+    {
+        $parts = preg_split('/\s+/', trim($this->name)) ?: [];
+        $letters = count($parts) > 1
+            ? mb_substr($parts[0], 0, 1).mb_substr($parts[1], 0, 1)
+            : mb_substr($this->name, 0, 2);
+
+        return mb_strtoupper($letters);
+    }
+}

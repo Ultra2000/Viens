@@ -7,6 +7,7 @@ import { useParty } from '@/data/store';
 import type { Rsvp } from '@/data/types';
 import { colors, posterColors, radius, space, stroke } from '@/theme';
 import { NotFound } from '@/screens/NotFound';
+import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
 
 type Filter = 'all' | Rsvp;
 
@@ -17,21 +18,23 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'no', label: 'Non' },
 ];
 
-const STATUS: Record<Rsvp, { label: string; bg: string }> = {
+const STATUS: Record<Rsvp | 'poll', { label: string; bg: string }> = {
   yes: { label: 'Vient', bg: colors.lime },
   maybe: { label: 'Peut-être', bg: colors.surface },
   no: { label: 'Non', bg: colors.lilac },
+  poll: { label: 'A voté', bg: colors.surface },
 };
 
 /** 6 · Liste des invités (vue hôte) */
 export default function Invites() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const party = useParty(id);
+  const { data: party, loading, error, reload } = useParty(id);
   const [filter, setFilter] = useState<Filter>('all');
-  if (!party) return <NotFound />;
+  if (!party && loading) return <LoadingScreen />;
+  if (!party && error === 'Introuvable.') return <NotFound />;
+  if (!party) return <ErrorScreen message={error ?? 'Soirée introuvable.'} onRetry={reload} />;
 
-  const counts: Record<Filter, number> = { all: party.guests.length, yes: 0, maybe: 0, no: 0 };
-  party.guests.forEach((g) => (counts[g.rsvp] += 1));
+  const counts: Record<Filter, number> = { all: party.guests.length, ...party.counts };
   const list = party.guests.filter((g) => filter === 'all' || g.rsvp === filter);
 
   return (
@@ -42,7 +45,7 @@ export default function Invites() {
           <Button
             icon="bell"
             shadowColor={posterColors[party.color]}
-            onPress={() => notify('Relance envoyée', 'Les relances arriveront avec l’API.')}
+            onPress={() => notify('Relance envoyée', 'Les relances arrivent bientôt.')}
           >
             {`Relancer ${counts.maybe > 1 ? `les ${counts.maybe}` : 'le'} peut-être`}
           </Button>
@@ -88,8 +91,8 @@ export default function Invites() {
                   {g.note ?? 'Pas de message'}
                 </T>
               </View>
-              <View style={[styles.pill, { backgroundColor: STATUS[g.rsvp].bg }]}>
-                <T variant="smallBold">{STATUS[g.rsvp].label}</T>
+              <View style={[styles.pill, { backgroundColor: STATUS[g.rsvp ?? 'poll'].bg }]}>
+                <T variant="smallBold">{STATUS[g.rsvp ?? 'poll'].label}</T>
               </View>
             </CardRow>
           ))}

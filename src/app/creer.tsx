@@ -6,6 +6,7 @@ import { Button, Card, CardRow, Chip, HandNote, IconButton, Screen, Switch, T, T
 import { formatDay, formatShort, upcomingWeekendEvenings } from '@/data/format';
 import { createParty } from '@/data/store';
 import type { PartyKind } from '@/data/types';
+import { FormError } from '@/screens/StateViews';
 import {
   colors,
   fonts,
@@ -42,6 +43,8 @@ export default function Creer() {
   const [where, setWhere] = useState('');
   const [bring, setBring] = useState(true);
   const [kitty, setKitty] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const cover = posterColors[color];
 
@@ -63,17 +66,24 @@ export default function Creer() {
 
   const canCreate = title.trim().length > 0 && dates.length > 0 && (!poll || dates.length >= 2);
 
-  function submit() {
-    const party = createParty({ title, color, kind, dates, poll, where, bringEnabled: bring, kittyEnabled: kitty });
-    router.replace(`/soiree/${party.id}`);
+  async function submit() {
+    setBusy(true);
+    setError(null);
+    try {
+      const party = await createParty({ title, color, kind, dates, poll, where, bringEnabled: bring, kittyEnabled: kitty });
+      router.replace(`/soiree/${party.id}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Une erreur est survenue.');
+      setBusy(false);
+    }
   }
 
   return (
     <Screen
       gap={14}
       footer={
-        <Button onPress={submit} disabled={!canCreate} shadowColor={cover}>
-          Créer et partager le lien
+        <Button onPress={submit} disabled={!canCreate || busy} shadowColor={cover}>
+          {busy ? 'Création…' : 'Créer et partager le lien'}
         </Button>
       }
     >
@@ -215,6 +225,7 @@ export default function Creer() {
           <Switch label="Activer la cagnotte" value={kitty} onValueChange={setKitty} knobColor={cover} />
         </CardRow>
       </Card>
+      <FormError message={error} />
     </Screen>
   );
 }

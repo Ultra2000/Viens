@@ -1,0 +1,105 @@
+/**
+ * Session de l'organisateur : son jeton d'accès et son profil.
+ * Les invités n'en ont pas besoin (ils passent par le lien public).
+ */
+import { useSyncExternalStore } from 'react';
+import { ApiError, request } from '@/api/client';
+import { deleteItem, getItem, setItem } from '@/api/storage';
+import type { User } from './types';
+
+const TOKEN_KEY = 'viens.auth_token';
+
+export type SessionState =
+  | { status: 'loading'; user: null; token: null }
+  | { status: 'signedOut'; user: null; token: null }
+  | { status: 'signedIn'; user: User; token: string };
+
+let state: SessionState = { status: 'loading', user: null, token: null };
+const listeners = new Set<() => void>();
+
+function set(next: SessionState) {
+  state = next;
+  listeners.forEach((l) => l());
+}
+
+export function useSession() {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => state,
+    () => state,
+  );
+}
+
+/** Le jeton courant, pour les appels d'API. */
+export function authToken() {
+  return state.token;
+}
+
+let started = false;
+
+/** Relit le jeton enregistré au démarrage de l'app. */
+export async function restoreSession() {
+  if (started) return;
+  started = true;
+  const token = await getItem(TOKEN_KEY).catch(() => null);
+  if (!token) return set({ status: 'signedOut', user: null, token: null });
+  try {
+    const user = await request<User>('/me', { token });
+    set({ status: 'signedIn', user, token });
+  } catch (e) {
+    // Jeton révoqué ou compte supprimé : on repart de zéro. Hors ligne : on garde le jeton.
+    if (e instanceof ApiError && e.status === 401) {
+      await deleteItem(TOKEN_KEY);
+      set({ status: 'signedOut', user: null, token: null });
+    } else {
+      set({ status: 'signedIn', user: { id: 0, name: '', initials: '', email: null, hasEmail: false }, token });
+    }
+  }
+}
+
+async function signIn(token: string, user: User) {
+  await setItem(TOKEN_KEY, token);
+  set({ status: 'signedIn', user, token });
+}
+
+/** Premier lancement : un compte rattaché à ce téléphone, avec juste un prénom. */
+export async function signUpWithName(name: string) {
+  const res = await request<{ token: string; user: User }>('/auth/device', { method: 'POST', body: { name } });
+  await signIn(res.token, res.user);
+}
+
+/** Envoie un lien de connexion par e-mail (rattaché au compte actuel s'il y en a un). */
+export async function sendMagicLink(email: string) {
+  await request('/auth/magic-link', { method: 'POST', body: { email }, token: state.token });
+}
+
+/** Ouvre la session à partir du lien reçu par e-mail. */
+export async function verifyMagicLink(token: string) {
+  const res = await request<{ token: string; user: User }>('/auth/magic-link/verify', {
+    method: 'POST',
+    body: { token },
+  });
+  await signIn(res.token, res.user);
+}
+
+/** Dev uniquement : ouvre la session du compte de démo créé par le seeder de l'API. */
+export async function signInWithDemoToken() {
+  const token = process.env.EXPO_PUBLIC_DEMO_TOKEN;
+  if (!token) throw new Error('EXPO_PUBLIC_DEMO_TOKEN n’est pas défini.');
+  const user = await request<User>('/me', { token });
+  await signIn(token, user);
+}
+
+export async function updateName(name: string) {
+  const user = await request<User>('/me', { method: 'PATCH', body: { name }, token: state.token });
+  if (state.status === 'signedIn') set({ ...state, user });
+}
+
+export async function signOut() {
+  await request('/auth/logout', { method: 'POST', token: state.token }).catch(() => undefined);
+  await deleteItem(TOKEN_KEY);
+  set({ status: 'signedOut', user: null, token: null });
+}

@@ -64,3 +64,8 @@ export function countLabel(yes: number, maybe: number) {
   const a = `${yes} ${yes === 1 ? 'vient' : 'viennent'}`;
   return maybe ? `${a} · ${maybe} peut-être` : a;
 }
+
+/** « Lieu · Ville », sans répéter la ville quand elle reprend le lieu (ex. « Chez moi »). */
+export function placeLabel(place: string | null, city: string | null) {
+  return [...new Set([place, city].filter((s): s is string => !!s))].join(' · ');
+}

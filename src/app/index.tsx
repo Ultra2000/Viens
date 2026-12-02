@@ -1,39 +1,61 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { Link } from 'expo-router';
+import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { Link, useRouter } from 'expo-router';
 import { Avatar, Button, Chip, EventCard, Screen, T } from '@/components';
-import { countLabel, formatShort } from '@/data/format';
-import { me } from '@/data/mock';
+import { countLabel, formatShort, placeLabel } from '@/data/format';
+import { useSession } from '@/data/session';
 import { useParties } from '@/data/store';
-import type { Party } from '@/data/types';
+import type { Party, User } from '@/data/types';
+import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
+import { WelcomeScreen } from '@/screens/WelcomeScreen';
 import { colors, space } from '@/theme';
 
+function whenOf(p: Party) {
+  return p.at ?? p.dateOptions?.at(-1)?.at ?? null;
+}
+
 function isUpcoming(p: Party) {
-  const when = p.at ?? p.dateOptions?.at(-1)?.at;
+  const when = whenOf(p);
   return !when || new Date(when).getTime() >= Date.now() - 6 * 3600_000;
 }
 
 /** 1 · Mes soirées */
-export default function MesSoirees() {
-  const parties = useParties().filter((p) => p.isHost || p.me);
+export default function Accueil() {
+  const session = useSession();
+  if (session.status === 'loading') return <LoadingScreen />;
+  if (session.status === 'signedOut') return <WelcomeScreen />;
+  return <MesSoirees user={session.user} />;
+}
+
+function MesSoirees({ user }: { user: User }) {
+  const router = useRouter();
+  const { data, loading, error, reload } = useParties();
   const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
+
+  if (!data && loading) return <LoadingScreen />;
+  if (!data && error) return <ErrorScreen message={error} onRetry={reload} />;
+
+  const parties = data ?? [];
   const upcoming = parties.filter(isUpcoming);
-  const past = parties.filter((p) => !isUpcoming(p));
+  const past = parties.filter((p) => !isUpcoming(p)).reverse();
   const list = tab === 'upcoming' ? upcoming : past;
 
   return (
-    <Screen footer={<Button icon="plus" href="/creer">Créer une soirée</Button>}>
+    <Screen
+      footer={<Button icon="plus" href="/creer">Créer une soirée</Button>}
+      refreshControl={<RefreshControl refreshing={loading && !!data} onRefresh={reload} tintColor={colors.ink} />}
+    >
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
           <T variant="captionStrong" color={colors.inkMuted}>
-            Salut {me.name}
+            Salut {user.name}
           </T>
           <T variant="screenTitle" accessibilityRole="header" style={{ marginTop: 2 }}>
             Tes prochaines{'\n'}soirées
           </T>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Mon profil">
-          <Avatar person={me} size={44} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Mon profil" onPress={() => router.push('/profil')}>
+          <Avatar person={{ name: user.name, initials: user.initials, color: 'lime' }} size={44} />
         </Pressable>
       </View>
 
@@ -53,10 +75,10 @@ export default function MesSoirees() {
       ) : null}
 
       {list.map((p, i) => {
-        const yes = p.guests.filter((g) => g.rsvp === 'yes');
-        const maybe = p.guests.filter((g) => g.rsvp === 'maybe').length;
         const when = p.at ? formatShort(p.at) : 'Date en sondage';
         if (p.isHost) {
+          const yes = p.guests.filter((g) => g.rsvp === 'yes');
+          const answered = p.counts.yes + p.counts.maybe + p.counts.no;
           return (
             <EventCard
               key={p.id}
@@ -65,11 +87,11 @@ export default function MesSoirees() {
               color={p.color}
               badge="Tu organises"
               when={when}
-              where={[p.place, p.city].filter(Boolean).join(' · ')}
+              where={placeLabel(p.place, p.city)}
               people={yes.slice(0, 2)}
               more={yes.length > 2 ? yes.length - 2 : undefined}
-              countLabel={p.guests.length ? countLabel(yes.length, maybe) : 'Personne n’a encore répondu'}
-              note={yes.length >= 10 && i === 0 ? 'ça va être plein !' : undefined}
+              countLabel={answered ? countLabel(p.counts.yes, p.counts.maybe) : 'Personne n’a encore répondu'}
+              note={p.counts.yes >= 10 && i === 0 ? 'ça va être plein !' : undefined}
               pop={i === 0}
             />
           );
@@ -81,10 +103,10 @@ export default function MesSoirees() {
             title={p.title}
             color={p.color}
             posterHeight={104}
-            badge={p.me?.rsvp === 'yes' ? 'Tu viens' : p.me?.rsvp === 'maybe' ? 'Peut-être' : 'Tu ne viens pas'}
+            badge={p.me?.rsvp === 'yes' ? 'Tu viens' : p.me?.rsvp === 'maybe' ? 'Peut-être' : p.me?.rsvp === 'no' ? 'Tu ne viens pas' : 'Sondage'}
             badgeTone="light"
             when={when}
-            where={[p.place, p.me?.bring ? `tu ramènes : ${p.me.bring}` : null].filter(Boolean).join(' · ')}
+            where={[p.place, p.me?.bring ? `tu ramènes : ${p.me.bring.toLowerCase()}` : null].filter(Boolean).join(' · ')}
             pop={i === 0}
           />
         );

@@ -1,8 +1,9 @@
 import { useLocalSearchParams } from 'expo-router';
-import { usePartyByCode } from '@/data/store';
+import { useInvitation } from '@/data/store';
 import { InvitationScreen } from '@/screens/InvitationScreen';
 import { NotFound } from '@/screens/NotFound';
 import { SondageScreen } from '@/screens/SondageScreen';
+import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
 
 /**
  * Le lien partagé : viens.fr/c/<code>.
@@ -11,8 +12,11 @@ import { SondageScreen } from '@/screens/SondageScreen';
  */
 export default function LienInvitation() {
   const { code } = useLocalSearchParams<{ code: string }>();
-  const party = usePartyByCode(code);
-  if (!party) return <NotFound guest />;
-  if (!party.at && party.dateOptions?.length) return <SondageScreen party={party} />;
-  return <InvitationScreen party={party} />;
+  const { data, loading, error, reload } = useInvitation(code);
+
+  if (!data && loading) return <LoadingScreen />;
+  if (!data && error === 'not_found') return <NotFound guest />;
+  if (!data) return <ErrorScreen message={error ?? 'Invitation introuvable.'} onRetry={reload} />;
+  if (!data.at && data.dateOptions?.length) return <SondageScreen code={code} invitation={data} />;
+  return <InvitationScreen code={code} invitation={data} />;
 }

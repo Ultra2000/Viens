@@ -1,0 +1,66 @@
+/**
+ * Client HTTP de l'API Viens (Laravel, api/).
+ *
+ * L'adresse vient de EXPO_PUBLIC_API_URL (fichier .env.local).
+ * Sur un vrai téléphone, « localhost » désigne le téléphone lui-même :
+ * mets l'adresse IP de ton ordinateur sur le Wi-Fi, ex. http://192.168.1.20:8000/api/v1
+ */
+
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1').replace(/\/$/, '');
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+    /** Erreurs de validation Laravel, par champ. */
+    public fields: Record<string, string[]> = {},
+  ) {
+    super(message);
+  }
+
+  /** Le premier message d'erreur d'un champ, s'il y en a un. */
+  field(name: string) {
+    return this.fields[name]?.[0];
+  }
+}
+
+export interface RequestOptions {
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  body?: unknown;
+  token?: string | null;
+  guestToken?: string | null;
+}
+
+export async function request<T>(path: string, { method = 'GET', body, token, guestToken }: RequestOptions = {}): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (guestToken) headers['X-Guest-Token'] = guestToken;
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError('Impossible de joindre le serveur. Vérifie ta connexion.', 0);
+  }
+
+  if (response.status === 204 || response.status === 202) return undefined as T;
+
+  const data = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const message =
+      response.status === 404
+        ? 'Introuvable.'
+        : response.status === 429
+          ? 'Doucement ! Réessaie dans une minute.'
+          : (data?.message as string | undefined) ?? 'Une erreur est survenue.';
+    throw new ApiError(message, response.status, data?.errors ?? {});
+  }
+
+  return data as T;
+}

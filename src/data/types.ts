@@ -1,3 +1,6 @@
+/**
+ * Formes des données renvoyées par l'API Laravel (api/app/Http/Resources).
+ */
 import type { PosterColor } from '@/theme';
 
 export type Rsvp = 'yes' | 'maybe' | 'no';
@@ -10,18 +13,29 @@ export interface Person {
   color: PosterColor | 'white';
 }
 
+export interface User {
+  id: number;
+  name: string;
+  initials: string;
+  email: string | null;
+  hasEmail: boolean;
+}
+
 export interface Guest extends Person {
   id: string;
-  rsvp: Rsvp;
-  /** « Vient avec +1 », « Arrive vers 22h »… */
-  note?: string;
+  /** Nul pour un invité qui a seulement voté au sondage. */
+  rsvp: Rsvp | null;
+  /** « Vient avec +1 », « Ramène : chips »… */
+  note: string | null;
+  bring: string | null;
+  respondedAt: string | null;
 }
 
 export interface BringItem {
   id: string;
   label: string;
   /** Prénom de l'invité qui l'a pris. */
-  takenBy?: string;
+  takenBy: string | null;
 }
 
 export interface DateOption {
@@ -31,32 +45,51 @@ export interface DateOption {
   votes: number;
 }
 
-export interface Party {
-  id: string;
-  /** Code court du lien d'invitation : viens.fr/c/<code> */
+export interface RsvpCounts {
+  yes: number;
+  maybe: number;
+  no: number;
+}
+
+/** Ce que les deux vues d'une soirée (organisateur et invité) ont en commun. */
+interface PartyBase {
   code: string;
   title: string;
   color: PosterColor;
   kind: PartyKind;
   host: Person;
-  /** L'utilisateur connecté organise cette soirée. */
   isHost: boolean;
-  /** La réponse de l'utilisateur connecté quand il est invité. */
-  me?: { rsvp: Rsvp; bring?: string };
-  /** Date fixée (ISO 8601). Absente tant que le sondage est ouvert. */
-  at?: string;
-  /** Dates proposées au sondage. */
-  dateOptions?: DateOption[];
-  /** Nombre de personnes ayant répondu au sondage. */
-  pollRespondents?: number;
+  /** Date fixée (ISO 8601). Nulle tant que le sondage est ouvert. */
+  at: string | null;
+  pollRespondents: number | null;
   /** « Chez toi », « Un bar à Bastille »… */
-  place?: string;
+  place: string | null;
   city: string;
-  /** Adresse exacte, montrée à l'invité seulement après sa réponse. */
-  address?: string;
-  description?: string;
+  /** Adresse exacte : visible par l'organisateur, et par l'invité après sa réponse. */
+  address: string | null;
+  description: string | null;
   bringEnabled: boolean;
-  items: BringItem[];
   kittyEnabled: boolean;
+  kittyUrl: string | null;
+  counts: RsvpCounts;
+}
+
+/** Une soirée dans « Mes soirées » (GET /parties). */
+export interface Party extends PartyBase {
+  id: string;
+  shareUrl: string;
+  /** Ma réponse quand je suis invité (et connecté). */
+  me: { rsvp: Rsvp | null; bring: string | null } | null;
+  dateOptions: DateOption[] | null;
+  items: BringItem[];
+  /** Vide si je ne suis pas l'organisateur. */
   guests: Guest[];
+}
+
+/** Une soirée vue depuis le lien public, sans compte (GET /invitations/<code>). */
+export interface Invitation extends PartyBase {
+  dateOptions: (DateOption & { mine: boolean })[] | null;
+  items: (BringItem & { mine: boolean })[];
+  /** L'invité qui regarde, reconnu par son jeton. */
+  me: { name: string; rsvp: Rsvp | null } | null;
 }
