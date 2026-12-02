@@ -1,0 +1,86 @@
+import type { ReactNode } from 'react';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import { colors } from '@/theme';
+
+export type IconName =
+  | 'plus'
+  | 'calendar'
+  | 'pin'
+  | 'send'
+  | 'edit'
+  | 'share'
+  | 'check'
+  | 'chevronLeft'
+  | 'chevronRight'
+  | 'users'
+  | 'gift'
+  | 'euro'
+  | 'bell';
+
+const shapes: Record<IconName, ReactNode> = {
+  plus: <Path d="M12 5v14M5 12h14" />,
+  calendar: (
+    <>
+      <Rect x={3} y={5} width={18} height={16} rx={3} />
+      <Path d="M3 10h18M8 3v4M16 3v4" />
+    </>
+  ),
+  pin: (
+    <>
+      <Path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z" />
+      <Circle cx={12} cy={10} r={2.5} />
+    </>
+  ),
+  send: <Path d="M4 12l16-8-6 16-3-7z" />,
+  edit: <Path d="M4 20h4L19 9l-4-4L4 16z" />,
+  share: <Path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />,
+  check: <Path d="M5 12l5 5 9-10" />,
+  chevronLeft: <Path d="M15 6l-6 6 6 6" />,
+  chevronRight: <Path d="M9 6l6 6-6 6" />,
+  users: (
+    <>
+      <Circle cx={9} cy={8} r={3.5} />
+      <Path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6" />
+    </>
+  ),
+  gift: (
+    <>
+      <Rect x={3} y={8} width={18} height={5} rx={1} />
+      <Path d="M5 13v8h14v-8M12 8v13M12 8S10.5 3 7.5 3a2.25 2.25 0 0 0 0 5M12 8s1.5-5 4.5-5a2.25 2.25 0 0 1 0 5" />
+    </>
+  ),
+  euro: <Path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9" />,
+  bell: <Path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" />,
+};
+
+export const iconNames = Object.keys(shapes) as IconName[];
+
+export interface IconProps {
+  name: IconName;
+  size?: number;
+  color?: string;
+  strokeWidth?: number;
+  /** Donne un nom accessible ; sans lui, l'icône est décorative. */
+  label?: string;
+}
+
+/** Icônes au trait 24 px, trait 1,8, bouts arrondis. Jamais d'emoji. */
+export function Icon({ name, size = 20, color = colors.ink, strokeWidth = 1.8, label }: IconProps) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={color}
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      accessible={label ? true : undefined}
+      accessibilityLabel={label}
+      aria-hidden={label ? undefined : true}
+    >
+      {shapes[name]}
+    </Svg>
+  );
+}
