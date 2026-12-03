@@ -7,7 +7,7 @@ import { ApiError, request } from '@/api/client';
 import { getItem, setItem } from '@/api/storage';
 import type { PosterColor } from '@/theme';
 import { authToken, useSession } from './session';
-import type { GiftDraw, GiftExchange, GiftTheme, Invitation, Party, PartyKind, Rsvp } from './types';
+import type { ActivityFeed, GiftDraw, GiftExchange, GiftTheme, Invitation, Party, PartyKind, Rsvp } from './types';
 
 interface Resource<T> {
   data: T | null;
@@ -24,11 +24,13 @@ interface State {
   giftDetails: Record<string, Resource<GiftExchange>>;
   /** Tirages ouverts depuis leur lien de groupe, par code. */
   draws: Record<string, Resource<GiftDraw>>;
+  /** Mon fil d'activité (organisateur). */
+  activity: Resource<ActivityFeed>;
 }
 
 const empty = { data: null, loading: false, error: null };
 
-let state: State = { parties: empty, details: {}, invitations: {}, gifts: empty, giftDetails: {}, draws: {} };
+let state: State = { parties: empty, details: {}, invitations: {}, gifts: empty, giftDetails: {}, draws: {}, activity: empty };
 const listeners = new Set<() => void>();
 
 function set(fn: (s: State) => State) {
@@ -497,7 +499,35 @@ export async function saveWishes(code: string, wishes: string[]) {
   putDraw(code, await drawRequest(code, '/wishes', { wishes }));
 }
 
+/* ---------------------------------------------------------------- Activité */
+
+/** Recharge le fil ; renvoie les données reçues (null en cas d'erreur). */
+export async function loadActivity(): Promise<ActivityFeed | null> {
+  if (!authToken()) return null;
+  set((s) => ({ ...s, activity: { ...s.activity, loading: true, error: null } }));
+  try {
+    const data = await request<ActivityFeed>('/me/activity', { token: authToken() });
+    set((s) => ({ ...s, activity: { data, loading: false, error: null } }));
+    return data;
+  } catch (e) {
+    set((s) => ({ ...s, activity: { ...s.activity, loading: false, error: message(e) } }));
+    return null;
+  }
+}
+
+/** Mon fil d'activité. Rechargé à chaque appel de reload (retour sur l'accueil, ouverture de l'écran). */
+export function useActivity() {
+  const activity = useStore((s) => s.activity);
+  return { ...activity, reload: useCallback(async () => void (await loadActivity()), []) };
+}
+
+/** Tout marquer comme lu : la pastille disparaît, les lignes restent en évidence sur l'écran ouvert. */
+export async function markActivityRead() {
+  await request('/me/activity/read', { method: 'POST', token: authToken() }).catch(() => undefined);
+  set((s) => (s.activity.data ? { ...s, activity: { ...s.activity, data: { ...s.activity.data, unread: 0 } } } : s));
+}
+
 /** Vide le cache (déconnexion). */
 export function resetStore() {
-  set(() => ({ parties: empty, details: {}, invitations: {}, gifts: empty, giftDetails: {}, draws: {} }));
+  set(() => ({ parties: empty, details: {}, invitations: {}, gifts: empty, giftDetails: {}, draws: {}, activity: empty }));
 }

@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
-import { Link, useRouter } from 'expo-router';
-import { Avatar, Button, Chip, EventCard, Icon, Screen, T } from '@/components';
+import { Link, useFocusEffect, useRouter } from 'expo-router';
+import { Avatar, Button, Chip, EventCard, Icon, IconButton, Screen, T } from '@/components';
 import { countLabel, formatShort, placeLabel } from '@/data/format';
 import { useSession } from '@/data/session';
 import { exchangeLabel, themeColor } from '@/data/gifts';
-import { useGiftExchanges, useParties } from '@/data/store';
+import { loadActivity, useActivity, useGiftExchanges, useParties } from '@/data/store';
 import type { GiftExchange, Party, User } from '@/data/types';
 import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
 import { WelcomeScreen } from '@/screens/WelcomeScreen';
@@ -31,7 +31,15 @@ export default function Accueil() {
 function MesSoirees({ user }: { user: User }) {
   const router = useRouter();
   const { data, loading, error, reload } = useParties();
+  const activity = useActivity();
   const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
+
+  // La pastille de la cloche se met à jour à chaque retour sur l'accueil.
+  useFocusEffect(
+    useCallback(() => {
+      loadActivity();
+    }, []),
+  );
 
   if (!data && loading) return <LoadingScreen />;
   if (!data && error) return <ErrorScreen message={error} onRetry={reload} />;
@@ -44,7 +52,16 @@ function MesSoirees({ user }: { user: User }) {
   return (
     <Screen
       footer={<Button icon="plus" href="/creer">Créer une soirée</Button>}
-      refreshControl={<RefreshControl refreshing={loading && !!data} onRefresh={reload} tintColor={colors.ink} />}
+      refreshControl={
+        <RefreshControl
+          refreshing={loading && !!data}
+          onRefresh={() => {
+            reload();
+            loadActivity();
+          }}
+          tintColor={colors.ink}
+        />
+      }
     >
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
@@ -55,9 +72,12 @@ function MesSoirees({ user }: { user: User }) {
             Tes prochaines{'\n'}soirées
           </T>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Mon profil" onPress={() => router.push('/profil')}>
-          <Avatar person={{ name: user.name, initials: user.initials, color: 'lime' }} size={44} />
-        </Pressable>
+        <View style={styles.headerActions}>
+          <IconButton icon="bell" label="Activité" href="/activite" badge={activity.data?.unread} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Mon profil" onPress={() => router.push('/profil')}>
+            <Avatar person={{ name: user.name, initials: user.initials, color: 'lime' }} size={44} />
+          </Pressable>
+        </View>
       </View>
 
       <View accessibilityRole="tablist" style={styles.tabs}>
@@ -197,6 +217,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 8 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   tabs: { flexDirection: 'row', gap: 8 },
   demo: {
     gap: 6,

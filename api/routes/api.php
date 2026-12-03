@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\ActivityController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\GiftDrawController;
 use App\Http\Controllers\Api\V1\GiftExchangeController;
@@ -36,6 +37,8 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
         Route::get('me', [MeController::class, 'show'])->name('me.show');
         Route::patch('me', [MeController::class, 'update'])->name('me.update');
+        Route::get('me/activity', [ActivityController::class, 'index'])->name('me.activity');
+        Route::post('me/activity/read', [ActivityController::class, 'read'])->name('me.activity.read');
         Route::apiResource('parties', PartyController::class);
         Route::patch('parties/{party}/gift', [PartyGiftController::class, 'update'])->name('parties.gift.update');
         Route::post('parties/{party}/gift/ideas', [PartyGiftController::class, 'storeIdea'])->name('parties.gift.ideas.store');

@@ -11,6 +11,7 @@ use App\Http\Requests\VoteDatesRequest;
 use App\Http\Resources\InvitationResource;
 use App\Models\Guest;
 use App\Models\Party;
+use App\Support\Activity;
 use App\Support\PartyCalendar;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -48,7 +49,7 @@ class InvitationController extends Controller
         $rsvp = Rsvp::from($data['rsvp']);
         $itemId = $rsvp === Rsvp::Yes ? ($data['itemId'] ?? null) : null;
 
-        [$guest, $token] = DB::transaction(function () use ($request, $party, $data, $rsvp, $itemId): array {
+        [$guest, $token, $label] = DB::transaction(function () use ($request, $party, $data, $rsvp, $itemId): array {
             [$guest, $token] = $this->findOrNewGuest($request, $party, $data['name']);
             $guest->rsvp = $rsvp;
             $guest->save();
@@ -68,8 +69,10 @@ class InvitationController extends Controller
             $label = $itemId !== null ? $party->items()->whereKey($itemId)->value('label') : null;
             $guest->update(['note' => $label ? 'Ramène : '.mb_strtolower($label) : null]);
 
-            return [$guest, $token];
+            return [$guest, $token, $label];
         });
+
+        Activity::responded($party, $guest, $label);
 
         return $this->invitationResponse($party, $guest, $token);
     }
@@ -102,6 +105,8 @@ class InvitationController extends Controller
             return [$guest, $token];
         });
 
+        Activity::votedDates($party, $guest, $validIds->count());
+
         return $this->invitationResponse($party, $guest, $token);
     }
 
@@ -117,6 +122,9 @@ class InvitationController extends Controller
             ?? abort(Response::HTTP_FORBIDDEN, 'Réponds d’abord à l’invitation pour participer au cadeau.');
         $data = $request->validated();
 
+        $voted = false;
+        $amountChanged = false;
+
         if (array_key_exists('ideaId', $data)) {
             if ($party->giftIdeas()->whereNotNull('chosen_at')->exists()) {
                 throw ValidationException::withMessages(['ideaId' => 'Le cadeau est déjà choisi : les votes sont fermés.']);
@@ -126,14 +134,24 @@ class InvitationController extends Controller
                 throw ValidationException::withMessages(['ideaId' => 'Cette idée n’existe plus.']);
             }
 
+            $voted = $guest->gift_idea_id !== $data['ideaId'];
             $guest->gift_idea_id = $data['ideaId'];
         }
 
         if (array_key_exists('amount', $data)) {
+            $amountChanged = $guest->gift_amount !== ($data['amount'] ?: null);
             $guest->gift_amount = $data['amount'] ?: null;
         }
 
         $guest->save();
+
+        if ($voted) {
+            Activity::giftVote($party, $guest, $guest->giftIdea);
+        }
+        if ($amountChanged) {
+            Activity::giftAmount($party, $guest);
+        }
+
         $party->loadDetails();
 
         return new InvitationResource($party, $party->guests->find($guest->id));

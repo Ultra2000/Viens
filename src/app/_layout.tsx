@@ -58,6 +58,7 @@ export default function RootLayout() {
         <Stack.Screen name="tirage/creer" options={{ title: 'Tirage de cadeaux', presentation: 'modal' }} />
         <Stack.Screen name="tirage/[id]" options={{ title: 'Suivi du tirage' }} />
         <Stack.Screen name="t/[code]" options={{ title: 'Ton tirage' }} />
+        <Stack.Screen name="activite" options={{ title: 'Activité' }} />
         <Stack.Screen name="profil" options={{ title: 'Mon profil', presentation: 'modal' }} />
         <Stack.Screen name="connexion" options={{ title: 'Connexion' }} />
       </Stack>

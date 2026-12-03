@@ -198,3 +198,26 @@ export interface GiftDraw extends GiftBase {
       })
     | null;
 }
+
+/* ---------------------------------------------------------------- Activité */
+
+/** Une ligne du fil d'activité de l'organisateur (GET /me/activity). */
+export interface ActivityItem {
+  id: string;
+  kind: 'rsvp' | 'poll' | 'gift' | 'draw';
+  /** « Sarah vient », « Yanis participe 15 € »… */
+  title: string;
+  /** « Mon anniv · ramène : chips » */
+  detail: string;
+  actor: { name: string; initials: string; color: PosterColor | 'white' } | null;
+  /** Écran de l'app à ouvrir. */
+  href: string;
+  /** ISO 8601 */
+  at: string;
+  read: boolean;
+}
+
+export interface ActivityFeed {
+  unread: number;
+  items: ActivityItem[];
+}

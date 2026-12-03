@@ -7,6 +7,7 @@ use App\Http\Requests\StorePartyRequest;
 use App\Http\Requests\UpdatePartyRequest;
 use App\Http\Resources\PartyResource;
 use App\Models\Party;
+use App\Support\Activity;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -136,6 +137,7 @@ class PartyController extends Controller
         Gate::authorize('delete', $party);
 
         $party->delete();
+        Activity::forget($party->host, "/soiree/{$party->id}");
 
         return response()->noContent();
     }

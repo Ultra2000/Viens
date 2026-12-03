@@ -1,0 +1,157 @@
+<?php
+
+namespace App\Support;
+
+use App\Enums\Rsvp;
+use App\Models\GiftExchange;
+use App\Models\GiftIdea;
+use App\Models\GiftParticipant;
+use App\Models\Guest;
+use App\Models\Party;
+use App\Models\User;
+use App\Notifications\ActivityNotification;
+
+/**
+ * Prévient l'organisateur de ce qui se passe sur ses soirées et ses tirages.
+ *
+ * Règles : on ne prévient jamais quelqu'un de ses propres actions, et quand la même personne
+ * refait la même chose peu après (elle change d'avis), la ligne non lue est remplacée
+ * au lieu d'en empiler une nouvelle.
+ */
+class Activity
+{
+    /** Fenêtre pendant laquelle une ligne non lue est remplacée plutôt que doublée. */
+    private const MERGE_MINUTES = 30;
+
+    public static function responded(Party $party, Guest $guest, ?string $bringLabel): void
+    {
+        $title = match ($guest->rsvp) {
+            Rsvp::Yes => "{$guest->name} vient",
+            Rsvp::Maybe => "{$guest->name} viendra peut-être",
+            default => "{$guest->name} ne vient pas",
+        };
+
+        self::record($party->host, $guest->user_id, [
+            'key' => "rsvp:{$guest->id}",
+            'kind' => 'rsvp',
+            'title' => $title,
+            'detail' => $bringLabel ? "{$party->title} · ramène : ".mb_strtolower($bringLabel) : $party->title,
+            'actor' => self::actor($guest->name, $guest->color),
+            'href' => "/soiree/{$party->id}",
+        ]);
+    }
+
+    public static function votedDates(Party $party, Guest $guest, int $count): void
+    {
+        self::record($party->host, $guest->user_id, [
+            'key' => "poll:{$guest->id}",
+            'kind' => 'poll',
+            'title' => "{$guest->name} a donné ses dispos",
+            'detail' => "{$party->title} · {$count} date".($count > 1 ? 's' : ''),
+            'actor' => self::actor($guest->name, $guest->color),
+            'href' => "/soiree/{$party->id}",
+        ]);
+    }
+
+    public static function giftVote(Party $party, Guest $guest, ?GiftIdea $idea): void
+    {
+        if (! $idea) {
+            return;
+        }
+
+        self::record($party->host, $guest->user_id, [
+            'key' => "gift-vote:{$guest->id}",
+            'kind' => 'gift',
+            'title' => "{$guest->name} a voté pour « {$idea->label} »",
+            'detail' => self::giftDetail($party),
+            'actor' => self::actor($guest->name, $guest->color),
+            'href' => "/soiree/{$party->id}/cadeau",
+        ]);
+    }
+
+    public static function giftAmount(Party $party, Guest $guest): void
+    {
+        self::record($party->host, $guest->user_id, [
+            'key' => "gift-amount:{$guest->id}",
+            'kind' => 'gift',
+            'title' => $guest->gift_amount
+                ? "{$guest->name} participe {$guest->gift_amount} €"
+                : "{$guest->name} ne participe plus",
+            'detail' => self::giftDetail($party),
+            'actor' => self::actor($guest->name, $guest->color),
+            'href' => "/soiree/{$party->id}/cadeau",
+        ]);
+    }
+
+    public static function drawRevealed(GiftExchange $exchange, GiftParticipant $participant): void
+    {
+        self::record($exchange->host, $participant->user_id, [
+            'key' => "draw-reveal:{$participant->id}",
+            'kind' => 'draw',
+            'title' => "{$participant->name} a découvert son tirage",
+            'detail' => $exchange->title,
+            'actor' => self::actor($participant->name, $participant->color),
+            'href' => "/tirage/{$exchange->id}",
+        ]);
+    }
+
+    public static function drawWishes(GiftExchange $exchange, GiftParticipant $participant): void
+    {
+        self::record($exchange->host, $participant->user_id, [
+            'key' => "draw-wishes:{$participant->id}",
+            'kind' => 'draw',
+            'title' => "{$participant->name} a écrit sa liste d’envies",
+            'detail' => $exchange->title,
+            'actor' => self::actor($participant->name, $participant->color),
+            'href' => "/tirage/{$exchange->id}",
+        ]);
+    }
+
+    /**
+     * Efface les lignes qui mènent à une soirée ou un tirage supprimé (« /soiree/<id> », « /tirage/<id> »).
+     */
+    public static function forget(User $host, string $href): void
+    {
+        $host->notifications()
+            ->where('type', ActivityNotification::class)
+            ->where(fn ($query) => $query
+                ->where('data->href', $href)
+                ->orWhere('data->href', 'like', $href.'/%'))
+            ->delete();
+    }
+
+    /**
+     * @param  array{key: string, kind: string, title: string, detail: string, actor: array{name: string, initials: string, color: string}, href: string}  $activity
+     */
+    private static function record(User $host, ?int $actorUserId, array $activity): void
+    {
+        // L'organisateur qui agit lui-même (il répond à sa soirée, ouvre son tirage) : rien à signaler.
+        if ($actorUserId === $host->id) {
+            return;
+        }
+
+        $host->unreadNotifications()
+            ->where('type', ActivityNotification::class)
+            ->where('data->key', $activity['key'])
+            ->where('created_at', '>=', now()->subMinutes(self::MERGE_MINUTES))
+            ->delete();
+
+        $host->notify(new ActivityNotification($activity));
+    }
+
+    private static function giftDetail(Party $party): string
+    {
+        return $party->gift_for ? "Cadeau de {$party->gift_for} · {$party->title}" : "Cadeau commun · {$party->title}";
+    }
+
+    /**
+     * @return array{name: string, initials: string, color: string}
+     */
+    private static function actor(string $name, string $color): array
+    {
+        $parts = preg_split('/\s+/', trim($name)) ?: [];
+        $initials = count($parts) > 1 ? mb_substr($parts[0], 0, 1).mb_substr($parts[1], 0, 1) : mb_substr($name, 0, 2);
+
+        return ['name' => $name, 'initials' => mb_strtoupper($initials), 'color' => $color];
+    }
+}

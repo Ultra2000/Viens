@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateGiftWishesRequest;
 use App\Http\Resources\GiftDrawResource;
 use App\Models\GiftExchange;
 use App\Models\GiftParticipant;
+use App\Support\Activity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -74,8 +75,12 @@ class GiftDrawController extends Controller
     public function reveal(Request $request, GiftExchange $giftExchange): GiftDrawResource
     {
         $participant = $this->participantOrFail($request, $giftExchange);
-        $participant->revealed_at ??= now();
-        $participant->save();
+
+        if ($participant->revealed_at === null) {
+            $participant->revealed_at = now();
+            $participant->save();
+            Activity::drawRevealed($giftExchange, $participant);
+        }
 
         return $this->view($giftExchange, $participant);
     }
@@ -90,7 +95,13 @@ class GiftDrawController extends Controller
             ->values()
             ->all();
 
+        $hadWishes = $participant->wishList() !== [];
         $participant->update(['wishes' => $wishes]);
+
+        // Seulement la première fois : chaque envie ajoutée ensuite ne mérite pas une ligne.
+        if (! $hadWishes && $wishes !== []) {
+            Activity::drawWishes($giftExchange, $participant);
+        }
 
         return $this->view($giftExchange, $participant);
     }

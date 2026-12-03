@@ -8,6 +8,7 @@ use App\Http\Requests\StoreGiftExchangeRequest;
 use App\Http\Resources\GiftExchangeResource;
 use App\Models\GiftExchange;
 use App\Models\GiftParticipant;
+use App\Support\Activity;
 use App\Support\GiftDraw;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -111,6 +112,7 @@ class GiftExchangeController extends Controller
         Gate::authorize('delete', $giftExchange);
 
         $giftExchange->delete();
+        Activity::forget($giftExchange->host, "/tirage/{$giftExchange->id}");
 
         return response()->noContent();
     }
