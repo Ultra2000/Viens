@@ -23,7 +23,7 @@ class Activity
     /** Fenêtre pendant laquelle une ligne non lue est remplacée plutôt que doublée. */
     private const MERGE_MINUTES = 30;
 
-    public static function responded(Party $party, Guest $guest, ?string $bringLabel): void
+    public static function responded(Party $party, Guest $guest, ?string $bringSummary): void
     {
         $title = match ($guest->rsvp) {
             Rsvp::Yes => "{$guest->name} vient",
@@ -35,7 +35,7 @@ class Activity
             'key' => "rsvp:{$guest->id}",
             'kind' => 'rsvp',
             'title' => $title,
-            'detail' => $bringLabel ? "{$party->title} · ramène : ".mb_strtolower($bringLabel) : $party->title,
+            'detail' => $bringSummary ? "{$party->title} · ramène : {$bringSummary}" : $party->title,
             'actor' => self::actor($guest->name, $guest->color),
             'href' => "/soiree/{$party->id}",
         ]);

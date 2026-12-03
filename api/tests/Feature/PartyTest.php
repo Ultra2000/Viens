@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Rsvp;
+use App\Models\BringClaim;
 use App\Models\BringItem;
 use App\Models\Guest;
 use App\Models\Party;
@@ -41,7 +42,8 @@ class PartyTest extends TestCase
         $me = User::factory()->device()->create();
         $party = Party::factory()->create();
         $mine = Guest::factory()->for($party)->for($me)->create(['rsvp' => Rsvp::Yes]);
-        BringItem::factory()->for($party)->create(['label' => 'Le gâteau', 'guest_id' => $mine->id]);
+        $cake = BringItem::factory()->for($party)->create(['label' => 'Le gâteau']);
+        BringClaim::factory()->for($cake, 'item')->for($mine)->create();
         Guest::factory()->for($party)->create();
         Sanctum::actingAs($me);
 
@@ -49,12 +51,12 @@ class PartyTest extends TestCase
             ->assertOk()
             ->assertJsonPath('0.isHost', false)
             ->assertJsonPath('0.me.rsvp', 'yes')
-            ->assertJsonPath('0.me.bring', 'Le gâteau')
+            ->assertJsonPath('0.me.bring', 'le gâteau')
             ->assertJsonPath('0.guests', [])
             ->assertJsonPath('0.counts.yes', 2);
     }
 
-    public function test_host_creates_a_party_with_a_fixed_date_and_default_items(): void
+    public function test_host_creates_a_party_with_a_fixed_date_and_an_empty_bring_list(): void
     {
         Sanctum::actingAs(User::factory()->device()->create());
         $date = now()->addDays(10)->setTime(20, 0)->toIso8601String();
@@ -65,8 +67,8 @@ class PartyTest extends TestCase
             ->assertJsonPath('title', 'Crémaillère')
             ->assertJsonPath('isHost', true)
             ->assertJsonPath('dateOptions', null)
-            ->assertJsonPath('items.0.label', 'Chips')
-            ->assertJsonCount(4, 'items');
+            ->assertJsonPath('bringEnabled', true)
+            ->assertJsonCount(0, 'items');
         $this->assertMatchesRegularExpression('/^[a-z2-9]{5}$/', $response->json('code'));
         $this->assertStringEndsWith($response->json('code'), $response->json('shareUrl'));
     }
@@ -184,21 +186,6 @@ class PartyTest extends TestCase
             ->assertJsonPath('address', '12 rue des Lilas')
             ->assertJsonPath('description', 'Apporte tes chaussons.')
             ->assertJsonPath('kittyUrl', 'https://lydia.example/cremaillere');
-    }
-
-    public function test_turning_on_bring_items_later_starts_from_the_default_list(): void
-    {
-        $host = User::factory()->device()->create();
-        $party = Party::factory()->for($host, 'host')->create(['bring_enabled' => false]);
-        Sanctum::actingAs($host);
-
-        $this->patchJson("/api/v1/parties/{$party->id}", ['bringEnabled' => true])
-            ->assertOk()
-            ->assertJsonPath('bringEnabled', true)
-            ->assertJsonCount(4, 'items')
-            ->assertJsonPath('items.0.label', 'Chips');
-
-        $this->patchJson("/api/v1/parties/{$party->id}", ['bringEnabled' => true])->assertJsonCount(4, 'items');
     }
 
     public function test_host_deletes_a_party(): void

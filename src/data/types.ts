@@ -33,11 +33,31 @@ export interface Guest extends Person {
   respondedAt: string | null;
 }
 
+/** Un invité qui ramène une partie d'une ligne. */
+export interface BringTaker {
+  name: string;
+  initials: string;
+  color: PosterColor;
+  quantity: number;
+  mine: boolean;
+}
+
+/** Une ligne de « qui ramène quoi » : 6 boissons, dont 4 déjà réservées… */
 export interface BringItem {
   id: string;
   label: string;
-  /** Prénom de l'invité qui l'a pris. */
-  takenBy: string | null;
+  /** Quantité demandée. */
+  quantity: number;
+  /** Quantité déjà réservée par les invités. */
+  reserved: number;
+  complete: boolean;
+  /** Prénom de l'invité qui l'a proposé ; nul si c'est une demande de l'organisateur. */
+  proposedBy: string | null;
+  takers: BringTaker[];
+  /** Ce que je réserve (0 si rien). */
+  mine: number;
+  /** Le plus que je peux réserver, ma part comprise. */
+  available: number;
 }
 
 export interface DateOption {
@@ -95,9 +115,9 @@ export interface Party extends PartyBase {
 /** Une soirée vue depuis le lien public, sans compte (GET /invitations/<code>). */
 export interface Invitation extends PartyBase {
   dateOptions: (DateOption & { mine: boolean })[] | null;
-  items: (BringItem & { mine: boolean })[];
-  /** L'invité qui regarde, reconnu par son jeton. */
-  me: { name: string; rsvp: Rsvp | null } | null;
+  items: BringItem[];
+  /** L'invité qui regarde, reconnu par son jeton. bring : « 2 boissons, chips ». */
+  me: { name: string; rsvp: Rsvp | null; bring: string | null } | null;
   /** Le cadeau commun, s'il est visible avec ce lien (mode surprise : lien des complices). */
   gift: InvitationGift | null;
 }

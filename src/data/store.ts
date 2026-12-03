@@ -189,6 +189,25 @@ export async function deletePartyMessage(partyId: string, messageId: string) {
   putParty(await request<Party>(`/parties/${partyId}/messages/${messageId}`, { method: 'DELETE', token: authToken() }));
 }
 
+/** « Qui ramène quoi » : l'organisateur ajoute ce qu'il faut, avec la quantité. */
+export async function addBringItem(partyId: string, label: string, quantity: number) {
+  putParty(
+    await request<Party>(`/parties/${partyId}/items`, {
+      method: 'POST',
+      token: authToken(),
+      body: { label: label.trim(), quantity },
+    }),
+  );
+}
+
+export async function updateBringItem(partyId: string, itemId: string, patch: { label?: string; quantity?: number }) {
+  putParty(await request<Party>(`/parties/${partyId}/items/${itemId}`, { method: 'PATCH', token: authToken(), body: patch }));
+}
+
+export async function deleteBringItem(partyId: string, itemId: string) {
+  putParty(await request<Party>(`/parties/${partyId}/items/${itemId}`, { method: 'DELETE', token: authToken() }));
+}
+
 /** Réglages du cadeau commun ; seuls les champs fournis sont envoyés. */
 export interface GiftPatch {
   enabled?: boolean;
@@ -292,12 +311,18 @@ async function sendAsGuest(code: string, path: 'response' | 'votes', body: objec
   return res.invitation;
 }
 
-/** Réponse d'un invité, sans compte. Peut être renvoyée pour changer d'avis. */
-export function respond(code: string, input: { name: string; rsvp: Rsvp; itemId?: string }) {
+/** Une ligne de ce que je ramène : une ligne existante, ou ma propre proposition. */
+export type BringChoice = { itemId: string; quantity: number } | { label: string; quantity: number };
+
+/** Réponse d'un invité, sans compte. Peut être renvoyée pour changer d'avis. Remplace tout ce qu'il ramène. */
+export function respond(code: string, input: { name: string; rsvp: Rsvp; bring?: BringChoice[] }) {
+  const bring = input.rsvp === 'yes' ? (input.bring ?? []).filter((b) => b.quantity > 0) : [];
   return sendAsGuest(code, 'response', {
     name: input.name.trim(),
     rsvp: input.rsvp,
-    itemId: input.rsvp === 'yes' && input.itemId ? Number(input.itemId) : null,
+    bring: bring.map((b) =>
+      'itemId' in b ? { itemId: Number(b.itemId), quantity: b.quantity } : { label: b.label.trim(), quantity: b.quantity },
+    ),
   });
 }
 

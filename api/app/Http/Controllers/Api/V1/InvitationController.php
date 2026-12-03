@@ -12,6 +12,7 @@ use App\Http\Resources\InvitationResource;
 use App\Models\Guest;
 use App\Models\Party;
 use App\Support\Activity;
+use App\Support\BringList;
 use App\Support\PartyCalendar;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -41,38 +42,31 @@ class InvitationController extends Controller
     }
 
     /**
-     * Répondre ou modifier sa réponse : je viens, peut-être, non, et ce que je ramène.
+     * Répondre ou modifier sa réponse : je viens, peut-être, non, et ce que je ramène (avec les quantités).
      */
     public function respond(RespondToInvitationRequest $request, Party $party): JsonResponse
     {
         $data = $request->validated();
         $rsvp = Rsvp::from($data['rsvp']);
-        $itemId = $rsvp === Rsvp::Yes ? ($data['itemId'] ?? null) : null;
 
-        [$guest, $token, $label] = DB::transaction(function () use ($request, $party, $data, $rsvp, $itemId): array {
+        [$guest, $token, $summary] = DB::transaction(function () use ($request, $party, $data, $rsvp): array {
             [$guest, $token] = $this->findOrNewGuest($request, $party, $data['name']);
             $guest->rsvp = $rsvp;
             $guest->save();
 
-            $party->items()->whereBelongsTo($guest)->update(['guest_id' => null]);
-
-            if ($itemId !== null) {
-                $taken = $party->items()->whereKey($itemId)->whereNull('guest_id')->update(['guest_id' => $guest->id]);
-
-                if ($taken === 0) {
-                    throw ValidationException::withMessages([
-                        'itemId' => 'Quelqu’un vient de le prendre. Choisis autre chose !',
-                    ]);
-                }
+            if ($rsvp === Rsvp::Yes && $party->bring_enabled) {
+                BringList::reserve($party, $guest, $request->claimedItems(), $request->proposals());
+            } else {
+                BringList::release($party, $guest);
             }
 
-            $label = $itemId !== null ? $party->items()->whereKey($itemId)->value('label') : null;
-            $guest->update(['note' => $label ? 'Ramène : '.mb_strtolower($label) : null]);
+            $summary = $guest->load('claims.item')->bringSummary();
+            $guest->update(['note' => $summary ? 'Ramène : '.$summary : null]);
 
-            return [$guest, $token, $label];
+            return [$guest, $token, $summary];
         });
 
-        Activity::responded($party, $guest, $label);
+        Activity::responded($party, $guest, $summary);
 
         return $this->invitationResponse($party, $guest, $token);
     }

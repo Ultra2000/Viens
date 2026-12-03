@@ -60,12 +60,7 @@ class InvitationResource extends JsonResource
             'description' => $this->description,
             'messages' => PartyMessageResource::collection($this->messages),
             'bringEnabled' => $this->bring_enabled,
-            'items' => $this->items->map(fn (BringItem $item): array => [
-                'id' => (string) $item->id,
-                'label' => $item->label,
-                'takenBy' => $item->guest?->name,
-                'mine' => $guest !== null && $item->guest_id === $guest->id,
-            ])->values(),
+            'items' => $this->items->map(fn (BringItem $item): BringItemResource => new BringItemResource($item, $guest))->values(),
             'kittyEnabled' => $this->kitty_enabled,
             'kittyUrl' => $hasAnswered ? $this->kitty_url : null,
             'counts' => $this->rsvpCounts(),
@@ -76,6 +71,7 @@ class InvitationResource extends JsonResource
             'me' => $guest ? [
                 'name' => $guest->name,
                 'rsvp' => $guest->rsvp?->value,
+                'bring' => $guest->bringSummary(),
             ] : null,
         ];
     }

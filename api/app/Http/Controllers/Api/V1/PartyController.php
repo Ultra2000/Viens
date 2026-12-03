@@ -22,8 +22,6 @@ use Illuminate\Support\Facades\Gate;
 class PartyController extends Controller
 {
     /** Liste proposée par défaut quand « qui ramène quoi » est activé. */
-    private const DEFAULT_ITEMS = ['Chips', 'Dessert', 'Boissons soft', 'Glaçons'];
-
     /**
      * Les soirées que j'organise et celles où j'ai répondu, de la plus proche à la plus lointaine.
      */
@@ -37,9 +35,10 @@ class PartyController extends Controller
                 ->orWhereHas('guests', fn (Builder $guests) => $guests->whereBelongsTo($user)))
             ->with([
                 'host',
-                'guests.item',
+                'guests.claims.item:id,label',
                 'guests.votes:party_date_options.id',
-                'items.guest:id,name',
+                'items.claims.guest:id,name,color',
+                'items.addedBy:id,name',
                 'dateOptions' => fn ($query) => $query->withCount('voters'),
                 'giftIdeas' => fn ($query) => $query->withCount('voters'),
             ])
@@ -76,8 +75,9 @@ class PartyController extends Controller
                 $party->dateOptions()->createMany($dates->map(fn (Carbon $date): array => ['starts_at' => $date])->all());
             }
 
-            if ($data['bringEnabled']) {
-                $this->createItems($party, $data['items'] ?? self::DEFAULT_ITEMS);
+            // L'organisateur ajoute lui-même ce qu'il faut ramener, avec les quantités.
+            if ($data['bringEnabled'] && ! empty($data['items'])) {
+                $this->createItems($party, $data['items']);
             }
 
             return $party;
@@ -112,11 +112,6 @@ class PartyController extends Controller
         }
 
         $party->save();
-
-        // « Qui ramène quoi » activé après coup : on part de la liste par défaut.
-        if ($party->bring_enabled && ! $party->items()->exists()) {
-            $this->createItems($party, self::DEFAULT_ITEMS);
-        }
 
         return new PartyResource($party->loadDetails());
     }

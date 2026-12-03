@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 /**
@@ -83,11 +83,25 @@ class Guest extends Model
     }
 
     /**
-     * @return HasOne<BringItem, $this>
+     * Ce qu'il a réservé dans « qui ramène quoi ».
+     *
+     * @return HasMany<BringClaim, $this>
      */
-    public function item(): HasOne
+    public function claims(): HasMany
     {
-        return $this->hasOne(BringItem::class);
+        return $this->hasMany(BringClaim::class)->oldest('id');
+    }
+
+    /**
+     * « 2 boissons, chips », ou null s'il ne ramène rien. Les réservations doivent être chargées avec leur ligne.
+     */
+    public function bringSummary(): ?string
+    {
+        $parts = $this->claims
+            ->filter(fn (BringClaim $claim): bool => $claim->item !== null)
+            ->map(fn (BringClaim $claim): string => BringItem::describe($claim->item->label, $claim->quantity));
+
+        return $parts->isEmpty() ? null : $parts->join(', ');
     }
 
     /**

@@ -4,6 +4,8 @@ import { colors } from '@/theme';
 
 export type IconName =
   | 'plus'
+  | 'minus'
+  | 'close'
   | 'calendar'
   | 'pin'
   | 'send'
@@ -19,6 +21,8 @@ export type IconName =
 
 const shapes: Record<IconName, ReactNode> = {
   plus: <Path d="M12 5v14M5 12h14" />,
+  minus: <Path d="M5 12h14" />,
+  close: <Path d="M6 6l12 12M18 6L6 18" />,
   calendar: (
     <>
       <Rect x={3} y={5} width={18} height={16} rx={3} />

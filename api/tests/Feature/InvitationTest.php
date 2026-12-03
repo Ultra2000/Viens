@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Rsvp;
+use App\Models\BringClaim;
 use App\Models\BringItem;
 use App\Models\Guest;
 use App\Models\Party;
@@ -39,44 +40,36 @@ class InvitationTest extends TestCase
         $item = BringItem::factory()->for($party)->create(['label' => 'Glaçons']);
 
         $response = $this->postJson("/api/v1/invitations/{$party->code}/response", [
-            'name' => 'Awa', 'rsvp' => 'yes', 'itemId' => $item->id,
+            'name' => 'Awa', 'rsvp' => 'yes', 'bring' => [['itemId' => $item->id, 'quantity' => 1]],
         ]);
 
         $response->assertCreated()
             ->assertJsonPath('invitation.address', '12 rue des Lilas')
             ->assertJsonPath('invitation.me.rsvp', 'yes')
-            ->assertJsonPath('invitation.items.0.takenBy', 'Awa')
-            ->assertJsonPath('invitation.items.0.mine', true);
+            ->assertJsonPath('invitation.me.bring', 'glaçons')
+            ->assertJsonPath('invitation.items.0.takers.0.name', 'Awa')
+            ->assertJsonPath('invitation.items.0.mine', 1)
+            ->assertJsonPath('invitation.items.0.complete', true);
         $this->assertSame(48, strlen($response->json('guestToken')));
         $this->assertSame('Ramène : glaçons', $party->guests()->first()->note);
     }
 
-    public function test_the_guest_token_lets_the_guest_change_their_answer_and_frees_their_item(): void
+    public function test_the_guest_token_lets_the_guest_change_their_answer_and_frees_their_items(): void
     {
         $party = Party::factory()->create();
         $guest = Guest::factory()->for($party)->withToken('secret-awa')->create(['name' => 'Awa']);
-        $item = BringItem::factory()->for($party)->create(['guest_id' => $guest->id]);
+        $item = BringItem::factory()->for($party)->create(['quantity' => 6]);
+        BringClaim::factory()->for($item, 'item')->for($guest)->create(['quantity' => 2]);
 
         $this->withHeader('X-Guest-Token', 'secret-awa')
             ->postJson("/api/v1/invitations/{$party->code}/response", ['name' => 'Awa', 'rsvp' => 'no'])
             ->assertOk()
             ->assertJsonPath('guestToken', null)
-            ->assertJsonPath('invitation.me.rsvp', 'no');
+            ->assertJsonPath('invitation.me.rsvp', 'no')
+            ->assertJsonPath('invitation.items.0.reserved', 0);
 
         $this->assertSame(1, $party->guests()->count());
-        $this->assertNull($item->fresh()->guest_id);
-    }
-
-    public function test_a_guest_cannot_take_an_item_already_taken_by_someone_else(): void
-    {
-        $party = Party::factory()->create();
-        $item = BringItem::factory()->for($party)->create(['guest_id' => Guest::factory()->for($party)]);
-
-        $this->postJson("/api/v1/invitations/{$party->code}/response", [
-            'name' => 'Awa', 'rsvp' => 'yes', 'itemId' => $item->id,
-        ])->assertJsonValidationErrors('itemId');
-
-        $this->assertSame(1, $party->guests()->count());
+        $this->assertSame(0, $item->claims()->count());
     }
 
     public function test_a_guest_cannot_take_an_item_from_another_party(): void
@@ -85,10 +78,11 @@ class InvitationTest extends TestCase
         $otherItem = BringItem::factory()->create();
 
         $this->postJson("/api/v1/invitations/{$party->code}/response", [
-            'name' => 'Awa', 'rsvp' => 'yes', 'itemId' => $otherItem->id,
-        ])->assertJsonValidationErrors('itemId');
+            'name' => 'Awa', 'rsvp' => 'yes', 'bring' => [['itemId' => $otherItem->id, 'quantity' => 1]],
+        ])->assertJsonValidationErrors('bring');
 
-        $this->assertNull($otherItem->fresh()->guest_id);
+        $this->assertSame(0, $otherItem->claims()->count());
+        $this->assertSame(0, $party->guests()->count());
     }
 
     public function test_a_token_from_another_party_is_not_accepted(): void

@@ -42,7 +42,7 @@ class PartyResource extends JsonResource
             'isHost' => $isHost,
             'me' => $myEntry ? [
                 'rsvp' => $myEntry->rsvp?->value,
-                'bring' => $myEntry->item?->label,
+                'bring' => $myEntry->bringSummary(),
             ] : null,
             'at' => $this->starts_at?->toIso8601String(),
             'dateOptions' => $this->isPoll()
@@ -59,11 +59,7 @@ class PartyResource extends JsonResource
             'description' => $this->description,
             'messages' => PartyMessageResource::collection($this->messages),
             'bringEnabled' => $this->bring_enabled,
-            'items' => $this->items->map(fn (BringItem $item): array => [
-                'id' => (string) $item->id,
-                'label' => $item->label,
-                'takenBy' => $item->guest?->name,
-            ])->values(),
+            'items' => $this->items->map(fn (BringItem $item): BringItemResource => new BringItemResource($item, $myEntry))->values(),
             'kittyEnabled' => $this->kitty_enabled,
             'kittyUrl' => $isHost || $myEntry ? $this->kitty_url : null,
             'counts' => $this->rsvpCounts(),

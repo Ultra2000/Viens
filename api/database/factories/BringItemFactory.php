@@ -21,7 +21,7 @@ class BringItemFactory extends Factory
         return [
             'party_id' => Party::factory(),
             'label' => fake()->randomElement(['Chips', 'Dessert', 'Boissons soft', 'Glaçons', 'Enceinte']),
-            'guest_id' => null,
+            'quantity' => 1,
             'position' => 0,
         ];
     }

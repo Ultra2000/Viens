@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\GiftDrawController;
 use App\Http\Controllers\Api\V1\GiftExchangeController;
 use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Controllers\Api\V1\PartyBringController;
 use App\Http\Controllers\Api\V1\PartyController;
 use App\Http\Controllers\Api\V1\PartyGiftController;
 use App\Http\Controllers\Api\V1\PartyMessageController;
@@ -40,6 +41,13 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::get('me/activity', [ActivityController::class, 'index'])->name('me.activity');
         Route::post('me/activity/read', [ActivityController::class, 'read'])->name('me.activity.read');
         Route::apiResource('parties', PartyController::class);
+        Route::post('parties/{party}/items', [PartyBringController::class, 'store'])->name('parties.items.store');
+        Route::patch('parties/{party}/items/{item}', [PartyBringController::class, 'update'])
+            ->scopeBindings()
+            ->name('parties.items.update');
+        Route::delete('parties/{party}/items/{item}', [PartyBringController::class, 'destroy'])
+            ->scopeBindings()
+            ->name('parties.items.destroy');
         Route::patch('parties/{party}/gift', [PartyGiftController::class, 'update'])->name('parties.gift.update');
         Route::post('parties/{party}/gift/ideas', [PartyGiftController::class, 'storeIdea'])->name('parties.gift.ideas.store');
         Route::delete('parties/{party}/gift/ideas/{giftIdea}', [PartyGiftController::class, 'destroyIdea'])

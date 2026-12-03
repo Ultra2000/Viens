@@ -10,10 +10,12 @@ import {
   HandNote,
   Icon,
   IconButton,
+  Progress,
   Screen,
   StatCard,
   T,
 } from '@/components';
+import { missingSummary } from '@/data/bring';
 import { formatRelative, formatShort } from '@/data/format';
 import { notify, shareLink } from '@/data/notify';
 import { fixDate, useParty } from '@/data/store';
@@ -34,7 +36,8 @@ export default function GestionSoiree() {
 
   const link = party.shareUrl;
   const accent = posterColors[party.color];
-  const taken = party.items.filter((i) => i.takenBy).length;
+  const complete = party.items.filter((i) => i.complete).length;
+  const missing = missingSummary(party.items);
   const answered = party.guests.filter((g) => g.rsvp !== null);
   const options = party.dateOptions ?? [];
   const bestDate = options.reduce<DateOption | null>((a, b) => (!a || b.votes > a.votes ? b : a), null);
@@ -127,28 +130,47 @@ export default function GestionSoiree() {
         <View style={{ gap: 8 }}>
           <View style={styles.sectionHead}>
             <T variant="section" accessibilityRole="header">Qui ramène quoi</T>
-            <T variant="captionStrong" color={colors.inkMuted}>
-              {taken} / {party.items.length} pris
-            </T>
+            {party.items.length ? (
+              <T variant="captionStrong" color={colors.inkMuted}>
+                {`${complete} / ${party.items.length} au complet`}
+              </T>
+            ) : null}
           </View>
-          <Card>
-            {party.items.map((it, i) => (
-              <CardRow key={it.id} last={i === party.items.length - 1}>
-                <T variant="label" style={{ flex: 1 }}>
-                  {it.label}
-                </T>
-                {it.takenBy ? (
-                  <View style={styles.takenPill}>
-                    <T variant="captionStrong">{it.takenBy}</T>
-                  </View>
-                ) : (
-                  <View style={styles.freePill}>
-                    <T variant="captionStrong" color={colors.inkMuted}>libre</T>
-                  </View>
-                )}
-              </CardRow>
-            ))}
-          </Card>
+          <Link href={`/soiree/${party.id}/apporter`} asChild>
+            <Pressable accessibilityRole="link" accessibilityLabel="Gérer qui ramène quoi">
+              <Card>
+                {party.items.length ? (
+                  party.items.map((it) => (
+                    <CardRow key={it.id}>
+                      <View style={{ flex: 1, gap: 4 }}>
+                        <T variant="label">{it.label}</T>
+                        <Progress value={it.reserved} max={it.quantity} small />
+                      </View>
+                      {it.complete ? (
+                        <View style={styles.takenPill}>
+                          <T variant="captionStrong">complet</T>
+                        </View>
+                      ) : (
+                        <View style={styles.freePill}>
+                          <T variant="captionStrong" color={colors.inkMuted}>{`${it.reserved} / ${it.quantity}`}</T>
+                        </View>
+                      )}
+                    </CardRow>
+                  ))
+                ) : null}
+                <CardRow last>
+                  <T variant="label" style={{ flex: 1 }} color={missing ? colors.ink : colors.inkMuted}>
+                    {party.items.length
+                      ? missing
+                        ? `Il manque encore : ${missing}`
+                        : 'Tout est réservé'
+                      : 'Ajoute ce qu’il faut ramener, avec les quantités'}
+                  </T>
+                  <Icon name="chevronRight" size={18} strokeWidth={2} />
+                </CardRow>
+              </Card>
+            </Pressable>
+          </Link>
         </View>
       ) : null}
 

@@ -163,9 +163,10 @@ class Party extends Model
     {
         return $this->load([
             'host',
-            'guests.item',
+            'guests.claims.item:id,label',
             'guests.votes:party_date_options.id',
-            'items.guest:id,name',
+            'items.claims.guest:id,name,color',
+            'items.addedBy:id,name',
             'dateOptions' => fn ($query) => $query->withCount('voters'),
             'messages' => fn ($query) => $query->limit(PartyMessage::SHOWN),
             'giftIdeas' => fn ($query) => $query->withCount('voters'),

@@ -210,7 +210,7 @@ export default function Creer() {
           <View style={{ flex: 1 }}>
             <T variant="label">Qui ramène quoi</T>
             <T variant="small" color={colors.inkMuted} style={{ fontFamily: fonts.sans }}>
-              Les invités choisissent dans ta liste
+              Tu dis quoi et combien, tes invités réservent
             </T>
           </View>
           <Switch label="Activer qui ramène quoi" value={bring} onValueChange={setBring} knobColor={cover} />

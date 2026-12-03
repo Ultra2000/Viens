@@ -1,15 +1,22 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ApiError } from '@/api/client';
-import { Avatar, Button, Card, Chip, EventPoster, Icon, RsvpPicker, Screen, T, TextField } from '@/components';
+import { Avatar, Button, Card, EventPoster, Icon, RsvpPicker, Screen, T, TextField } from '@/components';
+import { missingSummary } from '@/data/bring';
 import { formatLong, formatRelative, placeLabel } from '@/data/format';
 import { addToCalendar, notify } from '@/data/notify';
 import { respond } from '@/data/store';
 import type { Invitation, Rsvp } from '@/data/types';
 import { colors, posterColors } from '@/theme';
+import { BringPicker, type Proposal } from './BringPicker';
 import { GiftSection } from './GiftSection';
 import { HostMessages } from './HostMessages';
 import { FormError } from './StateViews';
+
+/** Ce que j'ai déjà réservé, par ligne. */
+function myChoices(invitation: Invitation) {
+  return Object.fromEntries(invitation.items.filter((i) => i.mine > 0).map((i) => [i.id, i.mine]));
+}
 
 const DONE: Record<Rsvp, string> = {
   yes: 'C’est noté, à bientôt !',
@@ -19,18 +26,16 @@ const DONE: Record<Rsvp, string> = {
 
 /** 3 · Invitation (vue invité, sans compte) */
 export function InvitationScreen({ code, invitation }: { code: string; invitation: Invitation }) {
-  const myItem = invitation.items.find((i) => i.mine);
   const [name, setName] = useState(invitation.me?.name ?? '');
   const [rsvp, setRsvp] = useState<Rsvp | null>(invitation.me?.rsvp ?? null);
-  const [itemId, setItemId] = useState<string | undefined>(myItem?.id);
+  const [bring, setBring] = useState(() => myChoices(invitation));
+  const [proposals, setProposals] = useState<Proposal[]>([]);
   const [editing, setEditing] = useState(!invitation.me?.rsvp);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const answered = !!invitation.me?.rsvp && !editing;
-  // Pendant la modification, l'objet que j'avais pris reste choisissable.
-  const freeItems = invitation.items.filter((i) => !i.takenBy || i.mine);
-  const takenItems = invitation.items.filter((i) => i.takenBy && !i.mine);
+  const missing = missingSummary(invitation.items);
   const canSend = name.trim().length > 0 && !!rsvp && !busy;
   const accent = posterColors[invitation.color];
 
@@ -39,10 +44,21 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
     setBusy(true);
     setError(null);
     try {
-      await respond(code, { name, rsvp, itemId });
+      const updated = await respond(code, {
+        name,
+        rsvp,
+        bring: [...Object.entries(bring).map(([itemId, quantity]) => ({ itemId, quantity })), ...proposals],
+      });
+      // Mes propositions sont maintenant des lignes de la liste.
+      setBring(myChoices(updated));
+      setProposals([]);
       setEditing(false);
     } catch (e) {
-      setError(e instanceof ApiError ? (e.field('itemId') ?? e.field('name') ?? e.message) : 'Une erreur est survenue.');
+      setError(
+        e instanceof ApiError
+          ? (e.field('bring') ?? Object.values(e.fields)[0]?.[0] ?? e.message)
+          : 'Une erreur est survenue.',
+      );
     } finally {
       setBusy(false);
     }
@@ -127,9 +143,14 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
       {answered && invitation.me?.rsvp ? (
         <Card style={styles.done}>
           <T variant="section">{DONE[invitation.me.rsvp]}</T>
-          {myItem ? (
+          {invitation.me.bring ? (
             <T variant="body" color={colors.inkSoft}>
-              Tu ramènes : {myItem.label.toLowerCase()}
+              Tu ramènes : {invitation.me.bring}
+            </T>
+          ) : null}
+          {invitation.me.rsvp === 'yes' && invitation.bringEnabled && missing ? (
+            <T variant="body" color={colors.inkSoft}>
+              Il manque encore : {missing}
             </T>
           ) : null}
           {invitation.kittyUrl ? (
@@ -138,7 +159,7 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
             </T>
           ) : null}
           <Button variant="ghost" onPress={() => setEditing(true)} style={{ alignSelf: 'flex-start', marginLeft: -8 }}>
-            Changer ma réponse
+            {invitation.me.rsvp === 'yes' && invitation.bringEnabled ? 'Changer ma réponse ou ce que je ramène' : 'Changer ma réponse'}
           </Button>
         </Card>
       ) : (
@@ -157,25 +178,14 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
             <RsvpPicker value={rsvp} onChange={setRsvp} />
           </View>
 
-          {rsvp === 'yes' && invitation.bringEnabled && invitation.items.length ? (
-            <View style={{ gap: 8 }}>
-              <T variant="label" accessibilityRole="header">Tu ramènes quoi ?</T>
-              <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Tu ramènes quoi ?">
-                {freeItems.map((it) => (
-                  <Chip
-                    key={it.id}
-                    role="radio"
-                    variant={itemId === it.id ? 'taken' : 'default'}
-                    onPress={() => setItemId(itemId === it.id ? undefined : it.id)}
-                  >
-                    {it.label}
-                  </Chip>
-                ))}
-                {takenItems.map((it) => (
-                  <Chip key={it.id} variant="free">{`${it.label} · pris par ${it.takenBy}`}</Chip>
-                ))}
-              </View>
-            </View>
+          {rsvp === 'yes' && invitation.bringEnabled ? (
+            <BringPicker
+              items={invitation.items}
+              value={bring}
+              onChange={setBring}
+              proposals={proposals}
+              onProposals={setProposals}
+            />
           ) : null}
           <FormError message={error} />
         </>
@@ -187,6 +197,5 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
 const styles = StyleSheet.create({
   host: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   info: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   done: { paddingVertical: 14, gap: 4, backgroundColor: colors.surface },
 });

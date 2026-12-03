@@ -39,16 +39,16 @@ class ActivityTest extends TestCase
 
     public function test_host_sees_who_answered_with_what_they_bring(): void
     {
-        $item = $this->party->items()->create(['label' => 'Chips', 'position' => 0]);
+        $item = $this->party->items()->create(['label' => 'Boissons', 'quantity' => 6, 'position' => 0]);
 
         $this->postJson("/api/v1/invitations/{$this->party->code}/response", [
-            'name' => 'Sarah', 'rsvp' => 'yes', 'itemId' => $item->id,
+            'name' => 'Sarah', 'rsvp' => 'yes', 'bring' => [['itemId' => $item->id, 'quantity' => 2]],
         ])->assertCreated();
 
         $this->activity()
             ->assertJsonPath('unread', 1)
             ->assertJsonPath('items.0.title', 'Sarah vient')
-            ->assertJsonPath('items.0.detail', 'Mon anniv · ramène : chips')
+            ->assertJsonPath('items.0.detail', 'Mon anniv · ramène : 2 boissons')
             ->assertJsonPath('items.0.kind', 'rsvp')
             ->assertJsonPath('items.0.href', "/soiree/{$this->party->id}")
             ->assertJsonPath('items.0.actor.initials', 'SA')
