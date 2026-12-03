@@ -68,6 +68,8 @@ interface PartyBase {
   /** Adresse exacte : visible par l'organisateur, et par l'invité après sa réponse. */
   address: string | null;
   description: string | null;
+  /** Derniers messages de l'organisateur, du plus récent au plus ancien. */
+  messages: PartyMessage[];
   bringEnabled: boolean;
   kittyEnabled: boolean;
   kittyUrl: string | null;
@@ -92,4 +94,12 @@ export interface Invitation extends PartyBase {
   items: (BringItem & { mine: boolean })[];
   /** L'invité qui regarde, reconnu par son jeton. */
   me: { name: string; rsvp: Rsvp | null } | null;
+}
+
+/** Un message de l'organisateur à tous, affiché sur la page d'invitation. */
+export interface PartyMessage {
+  id: string;
+  body: string;
+  /** Date d'envoi, ISO 8601. */
+  at: string;
 }

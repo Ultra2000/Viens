@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\PartyController;
+use App\Http\Controllers\Api\V1\PartyMessageController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('v1.')->group(function () {
@@ -25,5 +26,9 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::get('me', [MeController::class, 'show'])->name('me.show');
         Route::patch('me', [MeController::class, 'update'])->name('me.update');
         Route::apiResource('parties', PartyController::class);
+        Route::post('parties/{party}/messages', [PartyMessageController::class, 'store'])->name('parties.messages.store');
+        Route::delete('parties/{party}/messages/{message}', [PartyMessageController::class, 'destroy'])
+            ->scopeBindings()
+            ->name('parties.messages.destroy');
     });
 });

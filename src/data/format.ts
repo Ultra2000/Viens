@@ -42,6 +42,16 @@ export function formatRelative(iso: string, now = new Date()) {
   return `dans ${days} jours`;
 }
 
+/** Ancienneté d'un message : « à l'instant », « il y a 5 min », « hier », « le 3 déc. ». */
+export function formatAgo(iso: string, now = new Date()) {
+  const minutes = Math.round((now.getTime() - new Date(iso).getTime()) / 60_000);
+  if (minutes < 1) return 'à l’instant';
+  if (minutes < 60) return `il y a ${minutes} min`;
+  if (minutes < 24 * 60) return `il y a ${Math.round(minutes / 60)} h`;
+  if (minutes < 48 * 60) return 'hier';
+  return `le ${new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`;
+}
+
 /** Les prochains vendredis et samedis à 20h, pour proposer des dates. */
 export function upcomingWeekendEvenings(count: number, from = new Date()) {
   const out: string[] = [];

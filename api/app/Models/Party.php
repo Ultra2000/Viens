@@ -95,6 +95,14 @@ class Party extends Model
         return $this->hasMany(BringItem::class)->orderBy('position');
     }
 
+    /**
+     * @return HasMany<PartyMessage, $this>
+     */
+    public function messages(): HasMany
+    {
+        return $this->hasMany(PartyMessage::class)->latest()->latest('id');
+    }
+
     public function isPoll(): bool
     {
         return $this->starts_at === null;
@@ -116,6 +124,7 @@ class Party extends Model
             'guests.votes:party_date_options.id',
             'items.guest:id,name',
             'dateOptions' => fn ($query) => $query->withCount('voters'),
+            'messages' => fn ($query) => $query->limit(PartyMessage::SHOWN),
         ]);
     }
 

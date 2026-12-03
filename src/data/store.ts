@@ -171,6 +171,17 @@ export async function updateParty(partyId: string, patch: PartyPatch): Promise<P
   return party;
 }
 
+/** « Envoyer un message à tous » : affiché sur la page d'invitation. */
+export async function sendPartyMessage(partyId: string, body: string) {
+  putParty(
+    await request<Party>(`/parties/${partyId}/messages`, { method: 'POST', token: authToken(), body: { body: body.trim() } }),
+  );
+}
+
+export async function deletePartyMessage(partyId: string, messageId: string) {
+  putParty(await request<Party>(`/parties/${partyId}/messages/${messageId}`, { method: 'DELETE', token: authToken() }));
+}
+
 /** Supprime la soirée : son lien d'invitation ne marche plus. */
 export async function deleteParty(partyId: string) {
   await request(`/parties/${partyId}`, { method: 'DELETE', token: authToken() });

@@ -59,12 +59,8 @@ export default function GestionSoiree() {
       gap={14}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} tintColor={colors.ink} />}
       footer={
-        <Button
-          icon="send"
-          shadowColor={accent}
-          onPress={() => notify('Message à tous', 'L’envoi de messages arrive bientôt.')}
-        >
-          Envoyer un message à tous
+        <Button icon="send" shadowColor={accent} href={`/soiree/${party.id}/message`}>
+          {party.messages.length ? 'Message à tous' : 'Envoyer un message à tous'}
         </Button>
       }
     >

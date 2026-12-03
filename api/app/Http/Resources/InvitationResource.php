@@ -57,6 +57,7 @@ class InvitationResource extends JsonResource
             'city' => $this->city,
             'address' => $hasAnswered ? $this->address : null,
             'description' => $this->description,
+            'messages' => PartyMessageResource::collection($this->messages),
             'bringEnabled' => $this->bring_enabled,
             'items' => $this->items->map(fn (BringItem $item): array => [
                 'id' => (string) $item->id,

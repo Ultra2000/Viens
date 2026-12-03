@@ -7,6 +7,7 @@ import { addToCalendar, notify } from '@/data/notify';
 import { respond } from '@/data/store';
 import type { Invitation, Rsvp } from '@/data/types';
 import { colors, posterColors } from '@/theme';
+import { HostMessages } from './HostMessages';
 import { FormError } from './StateViews';
 
 const DONE: Record<Rsvp, string> = {
@@ -89,6 +90,8 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
         pop
         style={{ boxShadow: `5px 5px 0px ${colors.ink}`, borderRadius: 26 }}
       />
+
+      <HostMessages host={invitation.host} messages={invitation.messages} accent={accent} />
 
       <View style={{ gap: 8 }}>
         {invitation.at ? (
