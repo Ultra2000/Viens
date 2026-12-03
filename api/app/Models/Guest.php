@@ -91,6 +91,16 @@ class Guest extends Model
     }
 
     /**
+     * L'idée de cadeau commun pour laquelle il a voté.
+     *
+     * @return BelongsTo<GiftIdea, $this>
+     */
+    public function giftIdea(): BelongsTo
+    {
+        return $this->belongsTo(GiftIdea::class);
+    }
+
+    /**
      * @return BelongsToMany<PartyDateOption, $this>
      */
     public function votes(): BelongsToMany

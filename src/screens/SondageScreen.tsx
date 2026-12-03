@@ -5,6 +5,7 @@ import { formatDay, formatShort } from '@/data/format';
 import { voteDates } from '@/data/store';
 import type { Invitation } from '@/data/types';
 import { colors, fonts, posterColors, shadow, stroke } from '@/theme';
+import { GiftSection } from './GiftSection';
 import { HostMessages } from './HostMessages';
 import { FormError } from './StateViews';
 
@@ -63,6 +64,8 @@ export function SondageScreen({ code, invitation }: { code: string; invitation: 
       <EventPoster title={invitation.title} color={invitation.color} height={110} titleSize={32} isHeading pop />
 
       <HostMessages host={invitation.host} messages={invitation.messages} accent={posterColors[invitation.color]} />
+
+      {invitation.gift ? <GiftSection code={code} invitation={invitation} gift={invitation.gift} /> : null}
 
       {invitation.description ? (
         <T variant="body" color={colors.inkSoft} style={{ lineHeight: 21 }}>

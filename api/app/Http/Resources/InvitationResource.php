@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Http\Controllers\Api\V1\InvitationController;
 use App\Models\BringItem;
 use App\Models\Guest;
 use App\Models\Party;
@@ -68,6 +69,10 @@ class InvitationResource extends JsonResource
             'kittyEnabled' => $this->kitty_enabled,
             'kittyUrl' => $hasAnswered ? $this->kitty_url : null,
             'counts' => $this->rsvpCounts(),
+            // Avec le mode surprise, seulement pour le lien des complices (clé dans X-Gift-Key).
+            'gift' => $this->giftVisibleWith($request->header(InvitationController::GIFT_KEY_HEADER))
+                ? new PartyGiftResource($this->resource, false, $guest)
+                : null,
             'me' => $guest ? [
                 'name' => $guest->name,
                 'rsvp' => $guest->rsvp?->value,

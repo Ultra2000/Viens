@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable([
     'title', 'color', 'kind', 'starts_at', 'place', 'city', 'address',
     'description', 'bring_enabled', 'kitty_enabled', 'kitty_url',
+    'gift_enabled', 'gift_for', 'gift_goal', 'gift_surprise', 'gift_url',
 ])]
 class Party extends Model
 {
@@ -26,6 +27,16 @@ class Party extends Model
 
     /** Caractères des codes d'invitation : sans 0/O, 1/l/i, pour être lus à voix haute. */
     public const CODE_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+
+    /**
+     * Valeurs par défaut, comme en base, pour qu'une soirée tout juste créée les renvoie.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'gift_enabled' => false,
+        'gift_surprise' => true,
+    ];
 
     /**
      * @return array<string, string>
@@ -38,6 +49,9 @@ class Party extends Model
             'starts_at' => 'datetime',
             'bring_enabled' => 'boolean',
             'kitty_enabled' => 'boolean',
+            'gift_enabled' => 'boolean',
+            'gift_goal' => 'integer',
+            'gift_surprise' => 'boolean',
         ];
     }
 
@@ -103,6 +117,35 @@ class Party extends Model
         return $this->hasMany(PartyMessage::class)->latest()->latest('id');
     }
 
+    /**
+     * Les idées du cadeau commun, dans l'ordre où elles ont été proposées.
+     *
+     * @return HasMany<GiftIdea, $this>
+     */
+    public function giftIdeas(): HasMany
+    {
+        return $this->hasMany(GiftIdea::class)->orderBy('id');
+    }
+
+    /**
+     * La partie « cadeau commun » se montre-t-elle à qui présente cette clé ?
+     * Sans mode surprise, à tout le monde ; avec, seulement au lien des complices.
+     */
+    public function giftVisibleWith(?string $key): bool
+    {
+        if (! $this->gift_enabled) {
+            return false;
+        }
+
+        return ! $this->gift_surprise || ($key !== null && $this->gift_key !== null && hash_equals($this->gift_key, $key));
+    }
+
+    /** Le lien des complices : l'invitation, plus la clé qui montre le cadeau. */
+    public function giftShareUrl(): ?string
+    {
+        return $this->gift_key ? $this->shareUrl().'?k='.$this->gift_key : null;
+    }
+
     public function isPoll(): bool
     {
         return $this->starts_at === null;
@@ -125,6 +168,7 @@ class Party extends Model
             'items.guest:id,name',
             'dateOptions' => fn ($query) => $query->withCount('voters'),
             'messages' => fn ($query) => $query->limit(PartyMessage::SHOWN),
+            'giftIdeas' => fn ($query) => $query->withCount('voters'),
         ]);
     }
 

@@ -67,6 +67,8 @@ class PartyResource extends JsonResource
             'kittyEnabled' => $this->kitty_enabled,
             'kittyUrl' => $isHost || $myEntry ? $this->kitty_url : null,
             'counts' => $this->rsvpCounts(),
+            // Le cadeau commun n'est visible ici que par l'organisateur (les invités passent par le lien).
+            'gift' => $isHost ? new PartyGiftResource($this->resource, true) : null,
             'guests' => $isHost ? GuestResource::collection($this->guests) : [],
         ];
     }

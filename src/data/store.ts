@@ -187,6 +187,30 @@ export async function deletePartyMessage(partyId: string, messageId: string) {
   putParty(await request<Party>(`/parties/${partyId}/messages/${messageId}`, { method: 'DELETE', token: authToken() }));
 }
 
+/** Réglages du cadeau commun ; seuls les champs fournis sont envoyés. */
+export interface GiftPatch {
+  enabled?: boolean;
+  for?: string | null;
+  goal?: number | null;
+  surprise?: boolean;
+  url?: string | null;
+  chosenIdeaId?: number | null;
+}
+
+export async function updatePartyGift(partyId: string, patch: GiftPatch) {
+  putParty(await request<Party>(`/parties/${partyId}/gift`, { method: 'PATCH', token: authToken(), body: patch }));
+}
+
+export async function addGiftIdea(partyId: string, label: string) {
+  putParty(
+    await request<Party>(`/parties/${partyId}/gift/ideas`, { method: 'POST', token: authToken(), body: { label: label.trim() } }),
+  );
+}
+
+export async function deleteGiftIdea(partyId: string, ideaId: string) {
+  putParty(await request<Party>(`/parties/${partyId}/gift/ideas/${ideaId}`, { method: 'DELETE', token: authToken() }));
+}
+
 /** Supprime la soirée : son lien d'invitation ne marche plus. */
 export async function deleteParty(partyId: string) {
   await request(`/parties/${partyId}`, { method: 'DELETE', token: authToken() });
@@ -203,15 +227,25 @@ export async function deleteParty(partyId: string) {
 /* ---------------------------------------------------------------- Invité (lien public) */
 
 const guestTokenKey = (code: string) => `viens.guest.${code}`;
+/** Clé du lien des complices : gardée une fois reçue, pour revoir le cadeau sans le lien. */
+const giftKeyKey = (code: string) => `viens.giftkey.${code}`;
 
-async function loadInvitation(code: string) {
+async function guestHeaders(code: string) {
+  const [guestToken, giftKey] = await Promise.all([
+    getItem(guestTokenKey(code)).catch(() => null),
+    getItem(giftKeyKey(code)).catch(() => null),
+  ]);
+  return { token: authToken(), guestToken, giftKey };
+}
+
+async function loadInvitation(code: string, giftKey?: string) {
+  if (giftKey) await setItem(giftKeyKey(code), giftKey).catch(() => undefined);
   set((s) => ({
     ...s,
     invitations: { ...s.invitations, [code]: { ...(s.invitations[code] ?? empty), loading: true, error: null } },
   }));
   try {
-    const guestToken = await getItem(guestTokenKey(code)).catch(() => null);
-    const data = await request<Invitation>(`/invitations/${code}`, { token: authToken(), guestToken });
+    const data = await request<Invitation>(`/invitations/${code}`, await guestHeaders(code));
     set((s) => ({ ...s, invitations: { ...s.invitations, [code]: { data, loading: false, error: null } } }));
   } catch (e) {
     const error = e instanceof ApiError && e.status === 404 ? 'not_found' : message(e);
@@ -222,15 +256,18 @@ async function loadInvitation(code: string) {
   }
 }
 
-/** Une invitation ouverte depuis son lien. error vaut 'not_found' si le code n'existe pas. */
-export function useInvitation(code: string | undefined) {
+/**
+ * Une invitation ouverte depuis son lien. error vaut 'not_found' si le code n'existe pas.
+ * giftKey : la clé du lien des complices (?k=…), qui montre le cadeau commun.
+ */
+export function useInvitation(code: string | undefined, giftKey?: string) {
   const resource = useStore((s) => (code ? s.invitations[code] : undefined));
   const session = useSession();
   const ready = session.status !== 'loading';
 
   useEffect(() => {
-    if (code && ready) loadInvitation(code);
-  }, [code, ready]);
+    if (code && ready) loadInvitation(code, giftKey);
+  }, [code, ready, giftKey]);
 
   return {
     data: resource?.data ?? null,
@@ -241,11 +278,9 @@ export function useInvitation(code: string | undefined) {
 }
 
 async function sendAsGuest(code: string, path: 'response' | 'votes', body: object) {
-  const guestToken = await getItem(guestTokenKey(code)).catch(() => null);
   const res = await request<{ guestToken: string | null; invitation: Invitation }>(`/invitations/${code}/${path}`, {
     method: 'POST',
-    token: authToken(),
-    guestToken,
+    ...(await guestHeaders(code)),
     body,
   });
   if (res.guestToken) await setItem(guestTokenKey(code), res.guestToken);
@@ -262,6 +297,20 @@ export function respond(code: string, input: { name: string; rsvp: Rsvp; itemId?
     rsvp: input.rsvp,
     itemId: input.rsvp === 'yes' && input.itemId ? Number(input.itemId) : null,
   });
+}
+
+/** Cadeau commun : voter pour une idée et/ou déclarer ma participation (0 = je ne participe plus). */
+export async function contributeGift(code: string, body: { ideaId?: string | null; amount?: number | null }) {
+  const invitation = await request<Invitation>(`/invitations/${code}/gift`, {
+    method: 'POST',
+    ...(await guestHeaders(code)),
+    body: {
+      ...(body.ideaId !== undefined ? { ideaId: body.ideaId === null ? null : Number(body.ideaId) } : {}),
+      ...(body.amount !== undefined ? { amount: body.amount } : {}),
+    },
+  });
+  set((s) => ({ ...s, invitations: { ...s.invitations, [code]: { data: invitation, loading: false, error: null } } }));
+  return invitation;
 }
 
 /** Dispos d'un invité au sondage de dates. */

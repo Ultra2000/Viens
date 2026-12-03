@@ -40,6 +40,7 @@ class PartyController extends Controller
                 'guests.votes:party_date_options.id',
                 'items.guest:id,name',
                 'dateOptions' => fn ($query) => $query->withCount('voters'),
+                'giftIdeas' => fn ($query) => $query->withCount('voters'),
             ])
             ->get()
             ->sortBy(fn (Party $party): string => ($party->starts_at ?? $party->dateOptions->first()?->starts_at)?->toIso8601String() ?? '9999')

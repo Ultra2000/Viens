@@ -28,6 +28,8 @@ export interface Guest extends Person {
   /** « Vient avec +1 », « Ramène : chips »… */
   note: string | null;
   bring: string | null;
+  /** Ce qu'il déclare donner au cadeau commun, en euros. */
+  giftAmount: number | null;
   respondedAt: string | null;
 }
 
@@ -86,6 +88,8 @@ export interface Party extends PartyBase {
   items: BringItem[];
   /** Vide si je ne suis pas l'organisateur. */
   guests: Guest[];
+  /** Le cadeau commun (organisateur seulement). */
+  gift: PartyGift | null;
 }
 
 /** Une soirée vue depuis le lien public, sans compte (GET /invitations/<code>). */
@@ -94,6 +98,47 @@ export interface Invitation extends PartyBase {
   items: (BringItem & { mine: boolean })[];
   /** L'invité qui regarde, reconnu par son jeton. */
   me: { name: string; rsvp: Rsvp | null } | null;
+  /** Le cadeau commun, s'il est visible avec ce lien (mode surprise : lien des complices). */
+  gift: InvitationGift | null;
+}
+
+/* ---------------------------------------------------------------- Cadeau commun */
+
+export interface GiftIdea {
+  id: string;
+  label: string;
+  votes: number;
+  /** Mon vote (vue invité). */
+  mine: boolean;
+}
+
+interface GiftBase {
+  enabled: boolean;
+  /** Pour qui est le cadeau (« Inès »). */
+  for: string | null;
+  /** Objectif en euros. */
+  goal: number | null;
+  /** La personne fêtée ne voit pas le cadeau. */
+  surprise: boolean;
+  /** Lien de paiement de l'organisateur (Lydia, Wero, PayPal…). */
+  url: string | null;
+  /** Total déclaré par les invités, en euros. */
+  raised: number;
+  contributors: number;
+  /** L'idée validée par l'organisateur : les votes sont alors fermés. */
+  chosenIdeaId: string | null;
+  ideas: GiftIdea[];
+}
+
+/** Le cadeau commun vu par l'organisateur. */
+export interface PartyGift extends GiftBase {
+  /** Lien à envoyer à tout le monde sauf la personne fêtée. */
+  accompliceUrl: string | null;
+}
+
+/** Le cadeau commun vu par un invité. */
+export interface InvitationGift extends GiftBase {
+  me: { ideaId: string | null; amount: number | null } | null;
 }
 
 /** Un message de l'organisateur à tous, affiché sur la page d'invitation. */

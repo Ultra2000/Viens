@@ -40,3 +40,21 @@ export function drawShareMessage(g: GiftSummary & { shareUrl: string; host: { na
   const budget = g.budget ? ` Budget : ${g.budget} €.` : '';
   return `${who}${budget} Choisis ton prénom et découvre à qui tu offres : ${g.shareUrl}`;
 }
+
+/** « Lydia », « PayPal »… d'après le lien de paiement ; null si on ne reconnaît pas le service. */
+export function paymentLabel(url: string | null) {
+  if (!url) return null;
+  const host = url.toLowerCase();
+  if (host.includes('lydia')) return 'Lydia';
+  if (host.includes('paypal')) return 'PayPal';
+  if (host.includes('wero')) return 'Wero';
+  if (host.includes('leetchi')) return 'Leetchi';
+  if (host.includes('lyf')) return 'Lyf';
+  return null;
+}
+
+/** Les idées triées par votes, et celle en tête (s'il y a au moins un vote). */
+export function leadingIdea<T extends { votes: number }>(ideas: T[]) {
+  const top = ideas.reduce<T | null>((a, b) => (!a || b.votes > a.votes ? b : a), null);
+  return top && top.votes > 0 ? top : null;
+}

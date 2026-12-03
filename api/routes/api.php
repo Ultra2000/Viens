@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\GiftExchangeController;
 use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\PartyController;
+use App\Http\Controllers\Api\V1\PartyGiftController;
 use App\Http\Controllers\Api\V1\PartyMessageController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,6 +22,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::get('calendar.ics', [InvitationController::class, 'calendar'])->name('calendar');
         Route::post('response', [InvitationController::class, 'respond'])->name('respond');
         Route::post('votes', [InvitationController::class, 'vote'])->name('vote');
+        Route::post('gift', [InvitationController::class, 'gift'])->name('gift');
     });
 
     Route::middleware('throttle:invitations')->prefix('tirages/{giftExchange:code}')->name('draws.')->group(function () {
@@ -35,6 +37,11 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::get('me', [MeController::class, 'show'])->name('me.show');
         Route::patch('me', [MeController::class, 'update'])->name('me.update');
         Route::apiResource('parties', PartyController::class);
+        Route::patch('parties/{party}/gift', [PartyGiftController::class, 'update'])->name('parties.gift.update');
+        Route::post('parties/{party}/gift/ideas', [PartyGiftController::class, 'storeIdea'])->name('parties.gift.ideas.store');
+        Route::delete('parties/{party}/gift/ideas/{giftIdea}', [PartyGiftController::class, 'destroyIdea'])
+            ->scopeBindings()
+            ->name('parties.gift.ideas.destroy');
         Route::apiResource('gift-exchanges', GiftExchangeController::class)->except('update');
         Route::post('parties/{party}/messages', [PartyMessageController::class, 'store'])->name('parties.messages.store');
         Route::delete('parties/{party}/messages/{message}', [PartyMessageController::class, 'destroy'])

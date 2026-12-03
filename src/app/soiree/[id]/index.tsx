@@ -152,6 +152,21 @@ export default function GestionSoiree() {
         </View>
       ) : null}
 
+      <Link href={`/soiree/${party.id}/cadeau`} asChild>
+        <Pressable style={styles.guestsLink} accessibilityRole="link">
+          <Icon name="gift" />
+          <View style={{ flex: 1 }}>
+            <T variant="label">Cadeau commun</T>
+            <T variant="small" color={colors.inkMuted}>
+              {party.gift?.enabled
+                ? `${party.gift.raised} €${party.gift.goal ? ` sur ${party.gift.goal} €` : ''} · ${party.gift.ideas.length} idée${party.gift.ideas.length > 1 ? 's' : ''}${party.gift.surprise ? ' · surprise' : ''}`
+                : 'Cagnotte, idées et votes, en surprise'}
+            </T>
+          </View>
+          <Icon name="chevronRight" size={18} strokeWidth={2} />
+        </Pressable>
+      </Link>
+
       <Link href={`/soiree/${party.id}/invites`} asChild>
         <Pressable style={styles.guestsLink} accessibilityRole="link">
           {answered.length ? <AvatarStack people={answered.slice(0, 3)} /> : <Icon name="users" />}

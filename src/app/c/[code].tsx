@@ -11,8 +11,9 @@ import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
  * ensuite, il répond à l'invitation.
  */
 export default function LienInvitation() {
-  const { code } = useLocalSearchParams<{ code: string }>();
-  const { data, loading, error, reload } = useInvitation(code);
+  // k : clé du lien des complices, qui montre le cadeau commun en mode surprise.
+  const { code, k } = useLocalSearchParams<{ code: string; k?: string }>();
+  const { data, loading, error, reload } = useInvitation(code, k);
 
   if (!data && loading) return <LoadingScreen />;
   if (!data && error === 'not_found') return <NotFound guest />;

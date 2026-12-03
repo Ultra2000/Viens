@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Enums\PosterColor;
 use App\Enums\Rsvp;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ContributeToGiftRequest;
 use App\Http\Requests\RespondToInvitationRequest;
 use App\Http\Requests\VoteDatesRequest;
 use App\Http\Resources\InvitationResource;
@@ -27,6 +28,9 @@ use Illuminate\Validation\ValidationException;
 class InvitationController extends Controller
 {
     public const TOKEN_HEADER = 'X-Guest-Token';
+
+    /** Clé du lien des complices, qui montre le cadeau commun en mode surprise. */
+    public const GIFT_KEY_HEADER = 'X-Gift-Key';
 
     public function show(Request $request, Party $party): InvitationResource
     {
@@ -99,6 +103,40 @@ class InvitationController extends Controller
         });
 
         return $this->invitationResponse($party, $guest, $token);
+    }
+
+    /**
+     * Cadeau commun : voter pour une idée et/ou déclarer combien je donne.
+     * Il faut avoir répondu à l'invitation, et voir le cadeau (lien des complices en mode surprise).
+     */
+    public function gift(ContributeToGiftRequest $request, Party $party): InvitationResource
+    {
+        abort_unless($party->giftVisibleWith($request->header(self::GIFT_KEY_HEADER)), Response::HTTP_NOT_FOUND);
+
+        $guest = $this->currentGuest($request, $party)
+            ?? abort(Response::HTTP_FORBIDDEN, 'Réponds d’abord à l’invitation pour participer au cadeau.');
+        $data = $request->validated();
+
+        if (array_key_exists('ideaId', $data)) {
+            if ($party->giftIdeas()->whereNotNull('chosen_at')->exists()) {
+                throw ValidationException::withMessages(['ideaId' => 'Le cadeau est déjà choisi : les votes sont fermés.']);
+            }
+
+            if ($data['ideaId'] !== null && ! $party->giftIdeas()->whereKey($data['ideaId'])->exists()) {
+                throw ValidationException::withMessages(['ideaId' => 'Cette idée n’existe plus.']);
+            }
+
+            $guest->gift_idea_id = $data['ideaId'];
+        }
+
+        if (array_key_exists('amount', $data)) {
+            $guest->gift_amount = $data['amount'] ?: null;
+        }
+
+        $guest->save();
+        $party->loadDetails();
+
+        return new InvitationResource($party, $party->guests->find($guest->id));
     }
 
     /**

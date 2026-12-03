@@ -26,6 +26,7 @@ class GuestResource extends JsonResource
             'rsvp' => $this->rsvp?->value,
             'note' => $this->note,
             'bring' => $this->whenLoaded('item', fn () => $this->item?->label),
+            'giftAmount' => $this->gift_amount,
             'respondedAt' => $this->updated_at?->toIso8601String(),
         ];
     }

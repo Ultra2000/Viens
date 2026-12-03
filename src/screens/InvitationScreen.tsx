@@ -7,6 +7,7 @@ import { addToCalendar, notify } from '@/data/notify';
 import { respond } from '@/data/store';
 import type { Invitation, Rsvp } from '@/data/types';
 import { colors, posterColors } from '@/theme';
+import { GiftSection } from './GiftSection';
 import { HostMessages } from './HostMessages';
 import { FormError } from './StateViews';
 
@@ -92,6 +93,8 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
       />
 
       <HostMessages host={invitation.host} messages={invitation.messages} accent={accent} />
+
+      {invitation.gift ? <GiftSection code={code} invitation={invitation} gift={invitation.gift} /> : null}
 
       <View style={{ gap: 8 }}>
         {invitation.at ? (
