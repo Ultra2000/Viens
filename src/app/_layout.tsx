@@ -54,6 +54,9 @@ export default function RootLayout() {
         <Stack.Screen name="soiree/[id]/modifier" options={{ title: 'Modifier la soirée', presentation: 'modal' }} />
         <Stack.Screen name="soiree/[id]/message" options={{ title: 'Message à tous', presentation: 'modal' }} />
         <Stack.Screen name="c/[code]" options={{ title: 'Invitation' }} />
+        <Stack.Screen name="tirage/creer" options={{ title: 'Tirage de cadeaux', presentation: 'modal' }} />
+        <Stack.Screen name="tirage/[id]" options={{ title: 'Suivi du tirage' }} />
+        <Stack.Screen name="t/[code]" options={{ title: 'Ton tirage' }} />
         <Stack.Screen name="profil" options={{ title: 'Mon profil', presentation: 'modal' }} />
         <Stack.Screen name="connexion" options={{ title: 'Connexion' }} />
       </Stack>

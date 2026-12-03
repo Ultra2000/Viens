@@ -7,7 +7,7 @@ import { ApiError, request } from '@/api/client';
 import { getItem, setItem } from '@/api/storage';
 import type { PosterColor } from '@/theme';
 import { authToken, useSession } from './session';
-import type { Invitation, Party, PartyKind, Rsvp } from './types';
+import type { GiftDraw, GiftExchange, GiftTheme, Invitation, Party, PartyKind, Rsvp } from './types';
 
 interface Resource<T> {
   data: T | null;
@@ -19,11 +19,16 @@ interface State {
   parties: Resource<Party[]>;
   details: Record<string, Resource<Party>>;
   invitations: Record<string, Resource<Invitation>>;
+  /** Mes tirages de cadeaux (organisateur). */
+  gifts: Resource<GiftExchange[]>;
+  giftDetails: Record<string, Resource<GiftExchange>>;
+  /** Tirages ouverts depuis leur lien de groupe, par code. */
+  draws: Record<string, Resource<GiftDraw>>;
 }
 
 const empty = { data: null, loading: false, error: null };
 
-let state: State = { parties: empty, details: {}, invitations: {} };
+let state: State = { parties: empty, details: {}, invitations: {}, gifts: empty, giftDetails: {}, draws: {} };
 const listeners = new Set<() => void>();
 
 function set(fn: (s: State) => State) {
@@ -264,7 +269,186 @@ export function voteDates(code: string, input: { name: string; optionIds: string
   return sendAsGuest(code, 'votes', { name: input.name.trim(), optionIds: input.optionIds.map(Number) });
 }
 
+/* ---------------------------------------------------------------- Tirage de cadeaux (organisateur) */
+
+function putGift(gift: GiftExchange) {
+  set((s) => ({
+    ...s,
+    giftDetails: { ...s.giftDetails, [gift.id]: { data: gift, loading: false, error: null } },
+    gifts: s.gifts.data
+      ? {
+          ...s.gifts,
+          data: s.gifts.data.some((g) => g.id === gift.id)
+            ? s.gifts.data.map((g) => (g.id === gift.id ? gift : g))
+            : [gift, ...s.gifts.data],
+        }
+      : s.gifts,
+  }));
+}
+
+export async function loadGiftExchanges() {
+  set((s) => ({ ...s, gifts: { ...s.gifts, loading: true, error: null } }));
+  try {
+    const data = await request<GiftExchange[]>('/gift-exchanges', { token: authToken() });
+    set((s) => ({ ...s, gifts: { data, loading: false, error: null } }));
+  } catch (e) {
+    set((s) => ({ ...s, gifts: { ...s.gifts, loading: false, error: message(e) } }));
+  }
+}
+
+/** Les tirages de cadeaux que j'organise. */
+export function useGiftExchanges() {
+  const session = useSession();
+  const gifts = useStore((s) => s.gifts);
+  const signedIn = session.status === 'signedIn';
+
+  useEffect(() => {
+    if (signedIn) loadGiftExchanges();
+  }, [signedIn, session.token]);
+
+  return { ...gifts, reload: loadGiftExchanges };
+}
+
+async function loadGiftExchange(id: string) {
+  set((s) => ({
+    ...s,
+    giftDetails: { ...s.giftDetails, [id]: { ...(s.giftDetails[id] ?? empty), loading: true, error: null } },
+  }));
+  try {
+    putGift(await request<GiftExchange>(`/gift-exchanges/${id}`, { token: authToken() }));
+  } catch (e) {
+    set((s) => ({
+      ...s,
+      giftDetails: { ...s.giftDetails, [id]: { ...(s.giftDetails[id] ?? empty), loading: false, error: message(e) } },
+    }));
+  }
+}
+
+/** Le suivi d'un de mes tirages. */
+export function useGiftExchange(id: string | undefined) {
+  const session = useSession();
+  const detail = useStore((s) => (id ? s.giftDetails[id] : undefined));
+  const fromList = useStore((s) => s.gifts.data?.find((g) => g.id === id));
+  const signedIn = session.status === 'signedIn';
+
+  useEffect(() => {
+    if (id && signedIn) loadGiftExchange(id);
+  }, [id, signedIn]);
+
+  return {
+    data: detail?.data ?? fromList ?? null,
+    loading: detail?.loading ?? true,
+    error: detail?.error ?? null,
+    reload: useCallback(() => (id ? loadGiftExchange(id) : Promise.resolve()), [id]),
+  };
+}
+
+export interface NewGiftExchange {
+  title: string;
+  theme: GiftTheme;
+  budget: number | null;
+  /** Une de mes soirées, ou une date libre (ISO 8601), ou rien. */
+  partyId: string | null;
+  exchangeAt: string | null;
+  hostTakesPart: boolean;
+  /** Prénoms des autres participants. */
+  participants: string[];
+  exclusions: [string, string][];
+}
+
+/** Crée le tirage et tire au sort tout de suite. */
+export async function createGiftExchange(input: NewGiftExchange): Promise<GiftExchange> {
+  const gift = await request<GiftExchange>('/gift-exchanges', {
+    method: 'POST',
+    token: authToken(),
+    body: { ...input, title: input.title.trim() },
+  });
+  putGift(gift);
+  return gift;
+}
+
+export async function deleteGiftExchange(id: string) {
+  await request(`/gift-exchanges/${id}`, { method: 'DELETE', token: authToken() });
+  set((s) => {
+    const { [id]: _removed, ...giftDetails } = s.giftDetails;
+    return {
+      ...s,
+      giftDetails,
+      gifts: s.gifts.data ? { ...s.gifts, data: s.gifts.data.filter((g) => g.id !== id) } : s.gifts,
+    };
+  });
+}
+
+/* ---------------------------------------------------------------- Tirage de cadeaux (lien de groupe) */
+
+const giftTokenKey = (code: string) => `viens.gift.${code}`;
+
+function putDraw(code: string, data: GiftDraw) {
+  set((s) => ({ ...s, draws: { ...s.draws, [code]: { data, loading: false, error: null } } }));
+}
+
+async function drawRequest(code: string, path: '' | '/claim' | '/reveal' | '/wishes', body?: object) {
+  const giftToken = await getItem(giftTokenKey(code)).catch(() => null);
+  return request<GiftDraw>(`/tirages/${code}${path}`, {
+    method: path === '' ? 'GET' : 'POST',
+    token: authToken(),
+    giftToken,
+    body,
+  });
+}
+
+async function loadDraw(code: string) {
+  set((s) => ({ ...s, draws: { ...s.draws, [code]: { ...(s.draws[code] ?? empty), loading: true, error: null } } }));
+  try {
+    putDraw(code, await drawRequest(code, ''));
+  } catch (e) {
+    const error = e instanceof ApiError && e.status === 404 ? 'not_found' : message(e);
+    set((s) => ({ ...s, draws: { ...s.draws, [code]: { ...(s.draws[code] ?? empty), loading: false, error } } }));
+  }
+}
+
+/** Un tirage ouvert depuis son lien de groupe. error vaut 'not_found' si le code n'existe pas. */
+export function useDraw(code: string | undefined) {
+  const resource = useStore((s) => (code ? s.draws[code] : undefined));
+  const session = useSession();
+  const ready = session.status !== 'loading';
+
+  useEffect(() => {
+    if (code && ready) loadDraw(code);
+  }, [code, ready]);
+
+  return {
+    data: resource?.data ?? null,
+    loading: resource?.loading ?? true,
+    error: resource?.error ?? null,
+    reload: useCallback(() => (code ? loadDraw(code) : Promise.resolve()), [code]),
+  };
+}
+
+/** « C'est moi » : cet appareil devient celui de ce participant. */
+export async function claimDraw(code: string, participantId: string) {
+  const giftToken = await getItem(giftTokenKey(code)).catch(() => null);
+  const res = await request<{ participantToken: string; draw: GiftDraw }>(`/tirages/${code}/claim`, {
+    method: 'POST',
+    token: authToken(),
+    giftToken,
+    body: { participantId: Number(participantId) },
+  });
+  await setItem(giftTokenKey(code), res.participantToken);
+  putDraw(code, res.draw);
+}
+
+/** « Appuie pour ouvrir » : découvre à qui j'offre. */
+export async function revealDraw(code: string) {
+  putDraw(code, await drawRequest(code, '/reveal', {}));
+}
+
+/** Enregistre toute ma liste d'envies. */
+export async function saveWishes(code: string, wishes: string[]) {
+  putDraw(code, await drawRequest(code, '/wishes', { wishes }));
+}
+
 /** Vide le cache (déconnexion). */
 export function resetStore() {
-  set(() => ({ parties: empty, details: {}, invitations: {} }));
+  set(() => ({ parties: empty, details: {}, invitations: {}, gifts: empty, giftDetails: {}, draws: {} }));
 }

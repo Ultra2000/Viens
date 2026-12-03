@@ -53,6 +53,16 @@ class User extends Authenticatable
         return $this->hasMany(Guest::class);
     }
 
+    /**
+     * Les tirages de cadeaux qu'il organise.
+     *
+     * @return HasMany<GiftExchange, $this>
+     */
+    public function giftExchanges(): HasMany
+    {
+        return $this->hasMany(GiftExchange::class);
+    }
+
     public function initials(): string
     {
         $parts = preg_split('/\s+/', trim($this->name)) ?: [];

@@ -103,3 +103,53 @@ export interface PartyMessage {
   /** Date d'envoi, ISO 8601. */
   at: string;
 }
+
+/* ---------------------------------------------------------------- Tirage de cadeaux */
+
+export type GiftTheme = 'noel' | 'bureau' | 'coloc' | 'libre';
+
+/** Ce que l'organisateur et les participants voient tous d'un tirage. */
+interface GiftBase {
+  code: string;
+  title: string;
+  theme: GiftTheme;
+  /** Budget par cadeau en euros, nul si libre. */
+  budget: number | null;
+  /** Date de l'échange (ISO 8601) : celle de la soirée choisie, ou une date libre. */
+  exchangeAt: string | null;
+  /** La soirée où se fait l'échange, s'il y en a une. */
+  party: { title: string; place: string | null; city: string } | null;
+  host: Person;
+}
+
+/** Un tirage vu par son organisateur (GET /gift-exchanges/<id>). Jamais qui offre à qui. */
+export interface GiftExchange extends GiftBase {
+  id: string;
+  shareUrl: string;
+  participants: (Person & {
+    id: string;
+    isHost: boolean;
+    /** Quelqu'un s'est reconnu dans la liste (« C'est moi »). */
+    claimed: boolean;
+    /** A ouvert son tirage. */
+    revealed: boolean;
+    wishesCount: number;
+  })[];
+  /** Paires de prénoms qui ne se tirent pas entre eux. */
+  exclusions: [string, string][];
+}
+
+/** Un tirage vu depuis le lien de groupe, sans compte (GET /tirages/<code>). */
+export interface GiftDraw extends GiftBase {
+  participants: (Person & { id: string; claimed: boolean })[];
+  /** La personne qui regarde, une fois qu'elle s'est reconnue. */
+  me:
+    | (Person & {
+        id: string;
+        wishes: string[];
+        revealed: boolean;
+        /** À qui j'offre : seulement après avoir ouvert mon tirage. */
+        recipient: (Person & { wishes: string[] }) | null;
+      })
+    | null;
+}

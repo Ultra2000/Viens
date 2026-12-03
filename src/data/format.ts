@@ -19,6 +19,18 @@ export function formatShort(iso: string) {
   return `${DAYS_SHORT[d.getDay()]} ${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} · ${hour(d)}`;
 }
 
+/** « Mer. 24 déc. », sans l'heure */
+export function formatDate(iso: string) {
+  const d = new Date(iso);
+  return `${DAYS_SHORT[d.getDay()]} ${d.getDate()} ${MONTHS_SHORT[d.getMonth()]}`;
+}
+
+/** « 24 déc. » */
+export function formatDayMonth(iso: string) {
+  const d = new Date(iso);
+  return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]}`;
+}
+
 /** « Samedi 12 décembre · 20h » */
 export function formatLong(iso: string) {
   const d = new Date(iso);

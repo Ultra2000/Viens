@@ -10,8 +10,11 @@ export function notify(title: string, message?: string) {
   }
 }
 
-/** Demande une confirmation (bouton destructif en rouge sur iOS). Résout à true si l'utilisateur confirme. */
-export function confirmAction(title: string, message: string, actionLabel: string): Promise<boolean> {
+/**
+ * Demande une confirmation. Résout à true si l'utilisateur confirme.
+ * Le bouton est rouge sur iOS quand l'action est destructive (par défaut).
+ */
+export function confirmAction(title: string, message: string, actionLabel: string, destructive = true): Promise<boolean> {
   if (Platform.OS === 'web') {
     return Promise.resolve(globalThis.confirm?.(`${title}
 
@@ -23,16 +26,20 @@ ${message}`) ?? false);
       message,
       [
         { text: 'Annuler', style: 'cancel', onPress: () => resolve(false) },
-        { text: actionLabel, style: 'destructive', onPress: () => resolve(true) },
+        { text: actionLabel, style: destructive ? 'destructive' : 'default', onPress: () => resolve(true) },
       ],
       { cancelable: true, onDismiss: () => resolve(false) },
     );
   });
 }
 
-/** Partage natif du lien ; copie dans le presse-papiers sur le web si besoin. */
-export async function shareLink(title: string, url: string) {
-  const message = `${title} : tu viens ? ${url}`;
+/** Partage natif du lien d'une soirée ; copie dans le presse-papiers sur le web si besoin. */
+export function shareLink(title: string, url: string) {
+  return shareMessage(title, `${title} : tu viens ? ${url}`, url);
+}
+
+/** Partage natif d'un message qui contient un lien ; copie le message sur le web si besoin. */
+export async function shareMessage(title: string, message: string, url: string) {
   try {
     if (Platform.OS === 'web') {
       const nav = globalThis.navigator as Navigator | undefined;
@@ -40,8 +47,8 @@ export async function shareLink(title: string, url: string) {
         await nav.share({ title, text: message, url });
         return;
       }
-      await nav?.clipboard?.writeText(url);
-      notify('Lien copié', url);
+      await nav?.clipboard?.writeText(message);
+      notify('Message copié', message);
       return;
     }
     await Share.share({ message });

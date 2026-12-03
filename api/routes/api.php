@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\GiftDrawController;
+use App\Http\Controllers\Api\V1\GiftExchangeController;
 use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\PartyController;
@@ -21,11 +23,19 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::post('votes', [InvitationController::class, 'vote'])->name('vote');
     });
 
+    Route::middleware('throttle:invitations')->prefix('tirages/{giftExchange:code}')->name('draws.')->group(function () {
+        Route::get('/', [GiftDrawController::class, 'show'])->name('show');
+        Route::post('claim', [GiftDrawController::class, 'claim'])->name('claim');
+        Route::post('reveal', [GiftDrawController::class, 'reveal'])->name('reveal');
+        Route::post('wishes', [GiftDrawController::class, 'wishes'])->name('wishes');
+    });
+
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
         Route::get('me', [MeController::class, 'show'])->name('me.show');
         Route::patch('me', [MeController::class, 'update'])->name('me.update');
         Route::apiResource('parties', PartyController::class);
+        Route::apiResource('gift-exchanges', GiftExchangeController::class)->except('update');
         Route::post('parties/{party}/messages', [PartyMessageController::class, 'store'])->name('parties.messages.store');
         Route::delete('parties/{party}/messages/{message}', [PartyMessageController::class, 'destroy'])
             ->scopeBindings()

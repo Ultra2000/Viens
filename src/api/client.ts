@@ -29,13 +29,16 @@ export interface RequestOptions {
   body?: unknown;
   token?: string | null;
   guestToken?: string | null;
+  /** Jeton d'un participant à un tirage de cadeaux. */
+  giftToken?: string | null;
 }
 
-export async function request<T>(path: string, { method = 'GET', body, token, guestToken }: RequestOptions = {}): Promise<T> {
+export async function request<T>(path: string, { method = 'GET', body, token, guestToken, giftToken }: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
   if (guestToken) headers['X-Guest-Token'] = guestToken;
+  if (giftToken) headers['X-Gift-Token'] = giftToken;
 
   let response: Response;
   try {

@@ -1,0 +1,124 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\UpdateGiftWishesRequest;
+use App\Http\Resources\GiftDrawResource;
+use App\Models\GiftExchange;
+use App\Models\GiftParticipant;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Le lien de groupe d'un tirage (viens.fr/t/<code>), ouvert sans compte.
+ *
+ * Chacun se reconnaît dans la liste (« C'est moi »). Son appareil reçoit alors un jeton,
+ * renvoyé ensuite dans l'en-tête X-Gift-Token. L'organisateur est reconnu par son compte.
+ */
+class GiftDrawController extends Controller
+{
+    public const TOKEN_HEADER = 'X-Gift-Token';
+
+    public function show(Request $request, GiftExchange $giftExchange): GiftDrawResource
+    {
+        return $this->view($giftExchange, $this->currentParticipant($request, $giftExchange));
+    }
+
+    /**
+     * « C'est moi, Sarah » : réserve ce prénom pour cet appareil.
+     */
+    public function claim(Request $request, GiftExchange $giftExchange): JsonResponse
+    {
+        $data = $request->validate([
+            'participantId' => ['required', 'integer'],
+        ]);
+
+        if ($this->currentParticipant($request, $giftExchange)) {
+            throw ValidationException::withMessages([
+                'participantId' => 'Tu fais déjà partie de ce tirage sur cet appareil.',
+            ]);
+        }
+
+        [$participant, $token] = DB::transaction(function () use ($giftExchange, $data): array {
+            $participant = $giftExchange->participants()->whereKey($data['participantId'])->lockForUpdate()->first();
+
+            if (! $participant) {
+                throw ValidationException::withMessages(['participantId' => 'Ce prénom ne fait pas partie du tirage.']);
+            }
+
+            if ($participant->isClaimed()) {
+                throw ValidationException::withMessages([
+                    'participantId' => 'Quelqu’un a déjà choisi ce prénom. Si c’est une erreur, demande à l’organisateur.',
+                ]);
+            }
+
+            $token = $participant->claim();
+            $participant->save();
+
+            return [$participant, $token];
+        });
+
+        return response()->json([
+            'participantToken' => $token,
+            'draw' => $this->view($giftExchange, $participant),
+        ], Response::HTTP_CREATED);
+    }
+
+    /**
+     * « Appuie pour ouvrir » : découvre à qui on offre. Compté dans le suivi de l'organisateur.
+     */
+    public function reveal(Request $request, GiftExchange $giftExchange): GiftDrawResource
+    {
+        $participant = $this->participantOrFail($request, $giftExchange);
+        $participant->revealed_at ??= now();
+        $participant->save();
+
+        return $this->view($giftExchange, $participant);
+    }
+
+    public function wishes(UpdateGiftWishesRequest $request, GiftExchange $giftExchange): GiftDrawResource
+    {
+        $participant = $this->participantOrFail($request, $giftExchange);
+        $wishes = collect($request->validated('wishes'))
+            ->map(fn (string $wish): string => trim($wish))
+            ->filter()
+            ->unique(fn (string $wish): string => mb_strtolower($wish))
+            ->values()
+            ->all();
+
+        $participant->update(['wishes' => $wishes]);
+
+        return $this->view($giftExchange, $participant);
+    }
+
+    private function currentParticipant(Request $request, GiftExchange $exchange): ?GiftParticipant
+    {
+        $byToken = GiftParticipant::findByToken($exchange, $request->header(self::TOKEN_HEADER));
+
+        if ($byToken) {
+            return $byToken;
+        }
+
+        $user = $request->user('sanctum');
+
+        return $user ? $exchange->participants()->whereBelongsTo($user)->first() : null;
+    }
+
+    private function participantOrFail(Request $request, GiftExchange $exchange): GiftParticipant
+    {
+        return $this->currentParticipant($request, $exchange)
+            ?? abort(Response::HTTP_FORBIDDEN, 'Dis-nous d’abord qui tu es dans la liste.');
+    }
+
+    private function view(GiftExchange $exchange, ?GiftParticipant $me): GiftDrawResource
+    {
+        $exchange->load(['host', 'party', 'participants']);
+        $me = $me ? $exchange->participants->find($me->id)?->load('recipient') : null;
+
+        return new GiftDrawResource($exchange, $me);
+    }
+}
