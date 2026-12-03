@@ -74,6 +74,8 @@ export function Screen({ children, footer, gap = space[4], refreshControl }: Scr
   }, [hasFooter, footerH]);
 
   const revealFocused = useCallback(() => {
+    // Sur le web, le navigateur gère seul le clavier virtuel (et TextInput.State n'y existe pas).
+    if (Platform.OS === 'web') return;
     const input = TextInput.State.currentlyFocusedInput();
     const limit = keyboardTop.current;
     if (!input || limit === null) return;

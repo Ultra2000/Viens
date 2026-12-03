@@ -28,7 +28,7 @@ export function ErrorScreen({ message, onRetry }: { message: string; onRetry: ()
 export function FormError({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <T variant="captionStrong" color="#B3261E" accessibilityRole="alert">
+    <T variant="captionStrong" color={colors.danger} accessibilityRole="alert">
       {message}
     </T>
   );

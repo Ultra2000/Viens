@@ -16,6 +16,8 @@ export const colors = {
   inkSoft: '#3B3550',
   /** Infos secondaires : lieu, compteurs, aides. */
   inkMuted: '#5E5872',
+  /** Messages d'erreur. */
+  danger: '#B3261E',
   /** Texte d'exemple dans les champs. */
   placeholder: '#6E6884',
   /** Contour pointillé des éléments libres. Jamais pour du texte. */

@@ -1,0 +1,276 @@
+import { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { ApiError } from '@/api/client';
+import { Button, Card, CardRow, IconButton, Screen, Switch, T, TextField } from '@/components';
+import { formatDay, formatShort, upcomingWeekendEvenings } from '@/data/format';
+import { confirmAction } from '@/data/notify';
+import { deleteParty, updateParty, useParty, type PartyPatch } from '@/data/store';
+import type { Party } from '@/data/types';
+import { NotFound } from '@/screens/NotFound';
+import { ErrorScreen, FormError, LoadingScreen } from '@/screens/StateViews';
+import { colors, fonts, posterColorLabels, posterColors, radius, stroke, type PosterColor } from '@/theme';
+
+const COLORS: PosterColor[] = ['pink', 'lime', 'lilac', 'tangerine'];
+
+/** Modifier ou supprimer une soirée (vue hôte). */
+export default function ModifierSoiree() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { data: party, loading, error, reload } = useParty(id);
+
+  if (!party && loading) return <LoadingScreen />;
+  if (!party && error === 'Introuvable.') return <NotFound />;
+  if (!party) return <ErrorScreen message={error ?? 'Soirée introuvable.'} onRetry={reload} />;
+  // La clé recrée le formulaire si la soirée change d'identifiant.
+  return <Formulaire key={party.id} party={party} />;
+}
+
+function Formulaire({ party }: { party: Party }) {
+  const router = useRouter();
+  const [title, setTitle] = useState(party.title);
+  const [color, setColor] = useState<PosterColor>(party.color);
+  const [at, setAt] = useState(party.at);
+  const [place, setPlace] = useState(party.place ?? '');
+  const [city, setCity] = useState(party.city);
+  const [address, setAddress] = useState(party.address ?? '');
+  const [description, setDescription] = useState(party.description ?? '');
+  const [bring, setBring] = useState(party.bringEnabled);
+  const [kitty, setKitty] = useState(party.kittyEnabled);
+  const [kittyUrl, setKittyUrl] = useState(party.kittyUrl ?? '');
+  const [busy, setBusy] = useState<'save' | 'delete' | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  // Date actuelle + les prochains week-ends, sans doublon.
+  const dateChoices = useMemo(() => {
+    const next = upcomingWeekendEvenings(6);
+    return party.at && !next.some((d) => sameTime(d, party.at!)) ? [party.at, ...next] : next;
+  }, [party.at]);
+
+  const accent = posterColors[color];
+  const kittyValid = !kitty || !kittyUrl.trim() || /^https:\/\/\S+\.\S+/.test(kittyUrl.trim());
+  const canSave = title.trim().length > 0 && city.trim().length > 0 && kittyValid && !busy;
+
+  function close() {
+    if (router.canGoBack()) router.back();
+    else router.replace(`/soiree/${party.id}`);
+  }
+
+  /** N'envoie que ce qui a changé. */
+  function changes(): PartyPatch {
+    const patch: PartyPatch = {};
+    const text = (v: string) => v.trim() || null;
+    if (title.trim() !== party.title) patch.title = title.trim();
+    if (color !== party.color) patch.color = color;
+    if (at && party.at && !sameTime(at, party.at)) patch.startsAt = at;
+    if (text(place) !== party.place) patch.place = text(place);
+    if (city.trim() !== party.city) patch.city = city.trim();
+    if (text(address) !== party.address) patch.address = text(address);
+    if (text(description) !== party.description) patch.description = text(description);
+    if (bring !== party.bringEnabled) patch.bringEnabled = bring;
+    if (kitty !== party.kittyEnabled) patch.kittyEnabled = kitty;
+    if (text(kittyUrl) !== party.kittyUrl) patch.kittyUrl = text(kittyUrl);
+    return patch;
+  }
+
+  async function save() {
+    const patch = changes();
+    if (Object.keys(patch).length === 0) return close();
+    setBusy('save');
+    setError(null);
+    try {
+      await updateParty(party.id, patch);
+      close();
+    } catch (e) {
+      setError(
+        e instanceof ApiError
+          ? (e.field('kittyUrl') ?? e.field('title') ?? e.field('city') ?? e.field('startsAt') ?? e.message)
+          : 'Une erreur est survenue.',
+      );
+      setBusy(null);
+    }
+  }
+
+  async function remove() {
+    const ok = await confirmAction(
+      'Supprimer la soirée ?',
+      `« ${party.title} » et toutes les réponses seront effacées. Le lien d’invitation ne marchera plus.`,
+      'Supprimer',
+    );
+    if (!ok) return;
+    setBusy('delete');
+    setError(null);
+    try {
+      await deleteParty(party.id);
+      router.dismissTo('/');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Une erreur est survenue.');
+      setBusy(null);
+    }
+  }
+
+  return (
+    <Screen
+      gap={16}
+      footer={
+        <Button onPress={save} disabled={!canSave} shadowColor={accent}>
+          {busy === 'save' ? 'Enregistrement…' : 'Enregistrer'}
+        </Button>
+      }
+    >
+      <View style={styles.header}>
+        <IconButton icon="chevronLeft" label="Retour" onPress={close} />
+        <T variant="cardTitle" accessibilityRole="header">Modifier la soirée</T>
+      </View>
+
+      <TextField label="Nom de la soirée" value={title} onChangeText={setTitle} maxLength={40} />
+
+      <View style={{ gap: 6 }}>
+        <T variant="label">Couleur de l’affiche</T>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Couleur de l'affiche" style={styles.row}>
+          {COLORS.map((c) => (
+            <Pressable
+              key={c}
+              accessibilityRole="radio"
+              accessibilityLabel={posterColorLabels[c]}
+              accessibilityState={{ checked: c === color }}
+              onPress={() => setColor(c)}
+              hitSlop={4}
+              style={[styles.swatch, { backgroundColor: posterColors[c], borderWidth: c === color ? 3 : stroke }]}
+            />
+          ))}
+        </View>
+      </View>
+
+      <View style={{ gap: 6 }}>
+        <T variant="label" accessibilityRole="header">Quand ?</T>
+        {at ? (
+          <>
+            <View style={styles.dates} accessibilityRole="radiogroup" accessibilityLabel="Date de la soirée">
+              {dateChoices.map((d) => {
+                const on = sameTime(d, at);
+                return (
+                  <Pressable
+                    key={d}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: on }}
+                    accessibilityLabel={formatShort(d)}
+                    onPress={() => setAt(d)}
+                    style={[styles.date, { backgroundColor: on ? accent : colors.surface }]}
+                  >
+                    <T variant="captionStrong" style={{ fontFamily: fonts.sansBold }}>{formatDay(d)}</T>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <T variant="small" color={colors.inkMuted}>
+              {formatShort(at)}
+            </T>
+          </>
+        ) : (
+          <T variant="body" color={colors.inkSoft}>
+            Date en sondage : choisis-la depuis la page de la soirée, quand tes invités auront voté.
+          </T>
+        )}
+      </View>
+
+      <TextField label="Lieu" value={place} onChangeText={setPlace} placeholder="Ex. Chez moi" maxLength={120} />
+      <TextField label="Ville" value={city} onChangeText={setCity} placeholder="Ex. Juvisy-sur-Orge" maxLength={120} />
+      <View style={{ gap: 4 }}>
+        <TextField
+          label="Adresse exacte"
+          value={address}
+          onChangeText={setAddress}
+          placeholder="Numéro, rue, code, étage…"
+          maxLength={255}
+          autoComplete="street-address"
+          textContentType="fullStreetAddress"
+        />
+        <T variant="small" color={colors.inkMuted}>
+          Visible seulement par les invités qui ont répondu.
+        </T>
+      </View>
+      <TextField
+        label="Un mot pour tes invités"
+        value={description}
+        onChangeText={setDescription}
+        placeholder="Le programme, le dress code, le code de la porte…"
+        maxLength={2000}
+        multiline
+      />
+
+      <Card>
+        <CardRow>
+          <View style={{ flex: 1 }}>
+            <T variant="label">Qui ramène quoi</T>
+            <T variant="small" color={colors.inkMuted} style={{ fontFamily: fonts.sans }}>
+              Les invités choisissent dans ta liste
+            </T>
+          </View>
+          <Switch label="Activer qui ramène quoi" value={bring} onValueChange={setBring} knobColor={accent} />
+        </CardRow>
+        <CardRow last>
+          <View style={{ flex: 1 }}>
+            <T variant="label">Cagnotte</T>
+            <T variant="small" color={colors.inkMuted} style={{ fontFamily: fonts.sans }}>
+              Lien Lydia, Wero ou PayPal
+            </T>
+          </View>
+          <Switch label="Activer la cagnotte" value={kitty} onValueChange={setKitty} knobColor={accent} />
+        </CardRow>
+      </Card>
+
+      {kitty ? (
+        <View style={{ gap: 4 }}>
+          <TextField
+            label="Lien de la cagnotte"
+            value={kittyUrl}
+            onChangeText={setKittyUrl}
+            placeholder="https://…"
+            keyboardType="url"
+            autoCapitalize="none"
+            autoCorrect={false}
+            maxLength={255}
+          />
+          {!kittyValid ? (
+            <T variant="small" color={colors.danger}>
+              Le lien doit commencer par https://
+            </T>
+          ) : null}
+        </View>
+      ) : null}
+
+      <FormError message={error} />
+
+      <Button
+        variant="ghost"
+        onPress={remove}
+        disabled={!!busy}
+        style={{ alignSelf: 'flex-start', marginLeft: -8 }}
+      >
+        {busy === 'delete' ? 'Suppression…' : 'Supprimer la soirée'}
+      </Button>
+    </Screen>
+  );
+}
+
+function sameTime(a: string, b: string) {
+  return new Date(a).getTime() === new Date(b).getTime();
+}
+
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  swatch: { width: 36, height: 36, borderRadius: 18, borderColor: colors.ink },
+  dates: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  date: {
+    minWidth: 76,
+    flexGrow: 1,
+    height: 40,
+    borderRadius: radius.sm,
+    borderWidth: stroke,
+    borderColor: colors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
+});

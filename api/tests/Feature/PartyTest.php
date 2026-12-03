@@ -162,6 +162,45 @@ class PartyTest extends TestCase
             ->assertJsonPath('dateOptions', null);
     }
 
+    public function test_host_edits_the_details_of_a_party(): void
+    {
+        $host = User::factory()->device()->create();
+        $party = Party::factory()->for($host, 'host')->create(['bring_enabled' => false]);
+        Sanctum::actingAs($host);
+
+        $this->patchJson("/api/v1/parties/{$party->id}", [
+            'title' => 'Crémaillère 2.0',
+            'color' => 'lime',
+            'place' => 'Chez Fréjus',
+            'city' => 'Juvisy-sur-Orge',
+            'address' => '12 rue des Lilas',
+            'description' => 'Apporte tes chaussons.',
+            'kittyEnabled' => true,
+            'kittyUrl' => 'https://lydia.example/cremaillere',
+        ])
+            ->assertOk()
+            ->assertJsonPath('title', 'Crémaillère 2.0')
+            ->assertJsonPath('color', 'lime')
+            ->assertJsonPath('address', '12 rue des Lilas')
+            ->assertJsonPath('description', 'Apporte tes chaussons.')
+            ->assertJsonPath('kittyUrl', 'https://lydia.example/cremaillere');
+    }
+
+    public function test_turning_on_bring_items_later_starts_from_the_default_list(): void
+    {
+        $host = User::factory()->device()->create();
+        $party = Party::factory()->for($host, 'host')->create(['bring_enabled' => false]);
+        Sanctum::actingAs($host);
+
+        $this->patchJson("/api/v1/parties/{$party->id}", ['bringEnabled' => true])
+            ->assertOk()
+            ->assertJsonPath('bringEnabled', true)
+            ->assertJsonCount(4, 'items')
+            ->assertJsonPath('items.0.label', 'Chips');
+
+        $this->patchJson("/api/v1/parties/{$party->id}", ['bringEnabled' => true])->assertJsonCount(4, 'items');
+    }
+
     public function test_host_deletes_a_party(): void
     {
         $host = User::factory()->device()->create();

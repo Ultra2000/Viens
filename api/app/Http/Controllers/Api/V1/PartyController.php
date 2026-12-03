@@ -75,11 +75,7 @@ class PartyController extends Controller
             }
 
             if ($data['bringEnabled']) {
-                $labels = $data['items'] ?? self::DEFAULT_ITEMS;
-                $party->items()->createMany(collect($labels)->map(fn (string $label, int $i): array => [
-                    'label' => trim($label),
-                    'position' => $i,
-                ])->all());
+                $this->createItems($party, $data['items'] ?? self::DEFAULT_ITEMS);
             }
 
             return $party;
@@ -115,7 +111,23 @@ class PartyController extends Controller
 
         $party->save();
 
+        // « Qui ramène quoi » activé après coup : on part de la liste par défaut.
+        if ($party->bring_enabled && ! $party->items()->exists()) {
+            $this->createItems($party, self::DEFAULT_ITEMS);
+        }
+
         return new PartyResource($party->loadDetails());
+    }
+
+    /**
+     * @param  list<string>  $labels
+     */
+    private function createItems(Party $party, array $labels): void
+    {
+        $party->items()->createMany(collect($labels)->map(fn (string $label, int $i): array => [
+            'label' => trim($label),
+            'position' => $i,
+        ])->all());
     }
 
     public function destroy(Party $party): Response

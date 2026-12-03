@@ -7,7 +7,7 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   label: string;
 }
 
-/** Libellé + champ cerné d'ink. */
+/** Libellé + champ cerné d'ink. Avec multiline, le champ grandit avec le texte. */
 export function TextField({ label, onFocus, ...input }: TextFieldProps) {
   const revealFocused = useRevealFocused();
   return (
@@ -25,7 +25,7 @@ export function TextField({ label, onFocus, ...input }: TextFieldProps) {
           // Clavier déjà ouvert (passage d'un champ à l'autre) : on garde le nouveau champ en vue.
           revealFocused();
         }}
-        style={styles.input}
+        style={[styles.input, input.multiline && styles.multiline]}
       />
     </View>
   );
@@ -43,4 +43,5 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.ink,
   },
+  multiline: { height: undefined, minHeight: 96, paddingTop: 12, paddingBottom: 12, textAlignVertical: 'top' },
 });

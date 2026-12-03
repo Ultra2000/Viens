@@ -151,6 +151,39 @@ export async function fixDate(partyId: string, at: string) {
   putParty(await request<Party>(`/parties/${partyId}`, { method: 'PATCH', token: authToken(), body: { startsAt: at } }));
 }
 
+/** Ce que l'organisateur peut modifier ; seuls les champs fournis sont envoyés. */
+export interface PartyPatch {
+  title?: string;
+  color?: PosterColor;
+  startsAt?: string;
+  place?: string | null;
+  city?: string;
+  address?: string | null;
+  description?: string | null;
+  bringEnabled?: boolean;
+  kittyEnabled?: boolean;
+  kittyUrl?: string | null;
+}
+
+export async function updateParty(partyId: string, patch: PartyPatch): Promise<Party> {
+  const party = await request<Party>(`/parties/${partyId}`, { method: 'PATCH', token: authToken(), body: patch });
+  putParty(party);
+  return party;
+}
+
+/** Supprime la soirée : son lien d'invitation ne marche plus. */
+export async function deleteParty(partyId: string) {
+  await request(`/parties/${partyId}`, { method: 'DELETE', token: authToken() });
+  set((s) => {
+    const { [partyId]: _removed, ...details } = s.details;
+    return {
+      ...s,
+      details,
+      parties: s.parties.data ? { ...s.parties, data: s.parties.data.filter((p) => p.id !== partyId) } : s.parties,
+    };
+  });
+}
+
 /* ---------------------------------------------------------------- Invité (lien public) */
 
 const guestTokenKey = (code: string) => `viens.guest.${code}`;

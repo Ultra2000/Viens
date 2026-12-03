@@ -78,6 +78,7 @@ export default function GestionSoiree() {
             {subtitle}
           </T>
         </View>
+        <IconButton icon="edit" label="Modifier la soirée" href={`/soiree/${party.id}/modifier`} />
       </View>
 
       <View style={[styles.linkCard, { backgroundColor: accent }]}>
