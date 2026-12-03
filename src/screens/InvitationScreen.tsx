@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { ApiError } from '@/api/client';
 import { Avatar, Button, Card, Chip, EventPoster, Icon, RsvpPicker, Screen, T, TextField } from '@/components';
 import { formatLong, formatRelative, placeLabel } from '@/data/format';
-import { notify } from '@/data/notify';
+import { addToCalendar, notify } from '@/data/notify';
 import { respond } from '@/data/store';
 import type { Invitation, Rsvp } from '@/data/types';
 import { colors, posterColors } from '@/theme';
@@ -55,7 +55,11 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
             <Button
               icon="calendar"
               shadowColor={accent}
-              onPress={() => notify('Ajouter à l’agenda', 'L’ajout au calendrier arrive bientôt.')}
+              onPress={() =>
+                invitation.at
+                  ? addToCalendar(code)
+                  : notify('Pas encore de date', 'Tu pourras l’ajouter à ton agenda dès que la date sera fixée.')
+              }
             >
               Ajouter à l’agenda
             </Button>

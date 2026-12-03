@@ -10,6 +10,7 @@ use App\Http\Requests\VoteDatesRequest;
 use App\Http\Resources\InvitationResource;
 use App\Models\Guest;
 use App\Models\Party;
+use App\Support\PartyCalendar;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -98,6 +99,21 @@ class InvitationController extends Controller
         });
 
         return $this->invitationResponse($party, $guest, $token);
+    }
+
+    /**
+     * La soirée en fichier .ics, à ouvrir dans l'agenda du téléphone. Seulement une fois la date fixée.
+     */
+    public function calendar(Party $party): Response
+    {
+        abort_if($party->starts_at === null, Response::HTTP_NOT_FOUND, 'La date n’est pas encore fixée.');
+
+        $calendar = new PartyCalendar($party);
+
+        return response($calendar->render(), Response::HTTP_OK, [
+            'Content-Type' => 'text/calendar; charset=utf-8',
+            'Content-Disposition' => 'inline; filename="'.$calendar->filename().'"',
+        ]);
     }
 
     /**

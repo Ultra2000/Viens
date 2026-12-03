@@ -15,6 +15,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
 
     Route::middleware('throttle:invitations')->prefix('invitations/{party:code}')->name('invitations.')->group(function () {
         Route::get('/', [InvitationController::class, 'show'])->name('show');
+        Route::get('calendar.ics', [InvitationController::class, 'calendar'])->name('calendar');
         Route::post('response', [InvitationController::class, 'respond'])->name('respond');
         Route::post('votes', [InvitationController::class, 'vote'])->name('vote');
     });

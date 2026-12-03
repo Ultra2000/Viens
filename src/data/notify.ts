@@ -1,4 +1,5 @@
-import { Alert, Platform, Share } from 'react-native';
+import { Alert, Linking, Platform, Share } from 'react-native';
+import { API_URL } from '@/api/client';
 
 /** Message simple, qui marche aussi sur le web (Alert y est muet). */
 export function notify(title: string, message?: string) {
@@ -26,5 +27,18 @@ export async function shareLink(title: string, url: string) {
     await Share.share({ message });
   } catch {
     // Partage annulé par l'utilisateur : rien à faire.
+  }
+}
+
+/**
+ * Ouvre la soirée en fichier agenda (.ics) servi par l'API.
+ * Sur iPhone, Safari propose « Ajouter au calendrier » ; ailleurs, le fichier s'ouvre
+ * avec l'agenda. Pas de module natif : marche aussi dans Expo Go et sur le web.
+ */
+export async function addToCalendar(code: string) {
+  try {
+    await Linking.openURL(`${API_URL}/invitations/${encodeURIComponent(code)}/calendar.ics`);
+  } catch {
+    notify('Impossible d’ouvrir l’agenda', 'Réessaie dans un instant.');
   }
 }
