@@ -1,5 +1,26 @@
-import { useState, type ReactElement, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View, type RefreshControlProps } from 'react-native';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
+import {
+  Keyboard,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+  type HostInstance,
+  type KeyboardEvent,
+  type RefreshControlProps,
+  type ScrollViewInstance,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, maxContentWidth, space } from '@/theme';
 
@@ -13,36 +34,108 @@ export interface ScreenProps {
   refreshControl?: ReactElement<RefreshControlProps>;
 }
 
+/** Marge laissée entre le champ actif et le haut du clavier (ou du pied). */
+const FOCUS_MARGIN = 16;
+
+const ScreenContext = createContext<{ revealFocused: () => void }>({ revealFocused: () => {} });
+
+/** Fait défiler l'écran pour que le champ en cours de saisie reste visible. */
+export function useRevealFocused() {
+  return useContext(ScreenContext).revealFocused;
+}
+
+// iOS annonce le clavier avant son animation ; Android, une fois affiché.
+const SHOW = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+const HIDE = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+
 /**
  * Cadre commun : fond ground, marges de 20 px, contenu défilant
  * et action principale collée en bas. Centré sur grand écran (web).
+ * Quand le clavier s'ouvre, le pied remonte au-dessus et le champ actif reste visible.
  */
 export function Screen({ children, footer, gap = space[4], refreshControl }: ScreenProps) {
   const insets = useSafeAreaInsets();
-  const bottomPad = Math.max(insets.bottom, 14) + 14;
+  const rootRef = useRef<HostInstance>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const scrollY = useRef(0);
+  const keyboardTop = useRef<number | null>(null);
+  // Hauteur du clavier qui recouvre cet écran (0 si fermé).
+  const [overlap, setOverlap] = useState(0);
+  const keyboardOpen = overlap > 0;
+  // Clavier ouvert : la zone de sécurité du bas est déjà cachée dessous.
+  const bottomPad = keyboardOpen ? 14 : Math.max(insets.bottom, 14) + 14;
   // Hauteur réelle du pied (bouton seul, ou bouton + légende).
   const [footerH, setFooterH] = useState(56 + 14 + bottomPad);
+  // Lue au moment de défiler (hors rendu), d'où la ref.
+  const hasFooter = !!footer;
+  const footerHRef = useRef(0);
+  useEffect(() => {
+    footerHRef.current = hasFooter ? footerH : 0;
+  }, [hasFooter, footerH]);
+
+  const revealFocused = useCallback(() => {
+    const input = TextInput.State.currentlyFocusedInput();
+    const limit = keyboardTop.current;
+    if (!input || limit === null) return;
+    input.measureInWindow((_x, y, _w, h) => {
+      const visibleBottom = limit - footerHRef.current - FOCUS_MARGIN;
+      const hidden = y + h - visibleBottom;
+      if (hidden > 0) scrollRef.current?.scrollTo({ y: scrollY.current + hidden, animated: true });
+    });
+  }, []);
+
+  useEffect(() => {
+    const onShow = (e: KeyboardEvent) => {
+      keyboardTop.current = e.endCoordinates.screenY;
+      // Mesure dans la fenêtre : juste aussi pour les écrans présentés en feuille (modal).
+      rootRef.current?.measureInWindow((_x, y, _w, h) => {
+        Keyboard.scheduleLayoutAnimation(e);
+        setOverlap(Math.max(0, y + h - e.endCoordinates.screenY));
+        // Une fois la mise en page refaite, on ramène le champ actif en vue.
+        setTimeout(revealFocused, Platform.OS === 'ios' ? e.duration + 20 : 60);
+      });
+    };
+    const onHide = (e: KeyboardEvent) => {
+      keyboardTop.current = null;
+      Keyboard.scheduleLayoutAnimation(e);
+      setOverlap(0);
+    };
+    const subs = [Keyboard.addListener(SHOW, onShow), Keyboard.addListener(HIDE, onHide)];
+    return () => subs.forEach((s) => s.remove());
+  }, [revealFocused]);
+
+  const context = useMemo(() => ({ revealFocused }), [revealFocused]);
+
   return (
-    <View style={styles.root}>
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        refreshControl={refreshControl}
-        contentContainerStyle={{
-          paddingTop: insets.top + space[5],
-          paddingBottom: footer ? footerH + space[4] : bottomPad,
-        }}
-      >
-        <View style={[styles.column, { gap }]}>{children}</View>
-      </ScrollView>
-      {footer ? (
-        <View
-          style={[styles.footer, { paddingBottom: bottomPad }]}
-          onLayout={(e) => setFooterH(e.nativeEvent.layout.height)}
+    <ScreenContext.Provider value={context}>
+      <View ref={rootRef} style={styles.root}>
+        <ScrollView
+          ref={scrollRef}
+          style={{ marginBottom: overlap }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          refreshControl={refreshControl}
+          scrollEventThrottle={16}
+          onScroll={(e) => {
+            scrollY.current = e.nativeEvent.contentOffset.y;
+          }}
+          contentContainerStyle={{
+            paddingTop: insets.top + space[5],
+            paddingBottom: footer ? footerH + space[4] : bottomPad,
+          }}
         >
-          <View style={styles.footerInner}>{footer}</View>
-        </View>
-      ) : null}
-    </View>
+          <View style={[styles.column, { gap }]}>{children}</View>
+        </ScrollView>
+        {footer ? (
+          <View
+            style={[styles.footer, { bottom: overlap, paddingBottom: bottomPad }]}
+            onLayout={(e) => setFooterH(e.nativeEvent.layout.height)}
+          >
+            <View style={styles.footerInner}>{footer}</View>
+          </View>
+        ) : null}
+      </View>
+    </ScreenContext.Provider>
   );
 }
 
@@ -58,7 +151,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: 0,
     paddingTop: 14,
     paddingHorizontal: space[5],
     backgroundColor: colors.ground,

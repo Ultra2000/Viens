@@ -1,5 +1,6 @@
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import { colors, fonts, radius, stroke } from '@/theme';
+import { useRevealFocused } from './Screen';
 import { T } from './T';
 
 export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
@@ -7,7 +8,8 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
 }
 
 /** Libellé + champ cerné d'ink. */
-export function TextField({ label, ...input }: TextFieldProps) {
+export function TextField({ label, onFocus, ...input }: TextFieldProps) {
+  const revealFocused = useRevealFocused();
   return (
     <View style={{ gap: 6 }}>
       <T variant="label" nativeID={`label-${label}`}>
@@ -18,6 +20,11 @@ export function TextField({ label, ...input }: TextFieldProps) {
         aria-labelledby={`label-${label}`}
         placeholderTextColor={colors.placeholder}
         {...input}
+        onFocus={(e) => {
+          onFocus?.(e);
+          // Clavier déjà ouvert (passage d'un champ à l'autre) : on garde le nouveau champ en vue.
+          revealFocused();
+        }}
         style={styles.input}
       />
     </View>
