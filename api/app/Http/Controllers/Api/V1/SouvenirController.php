@@ -27,7 +27,7 @@ class SouvenirController extends Controller
                 ->whereBelongsTo($user, 'host')
                 ->orWhereHas('guests', fn (Builder $guests) => $guests->whereBelongsTo($user)))
             ->whereHas('photos')
-            ->withCount([...Party::photoCounts(), 'photos as album_count' => fn ($query) => $query->where('in_album', true)])
+            ->withCount(Party::photoCounts())
             ->orderByDesc('starts_at')
             ->get();
 

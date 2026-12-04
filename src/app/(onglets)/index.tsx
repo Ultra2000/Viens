@@ -1,15 +1,15 @@
 import { useCallback, useState } from 'react';
-import { AppState, RefreshControl, StyleSheet, View } from 'react-native';
-import { Link, useFocusEffect } from 'expo-router';
-import { Chip, EventCard, IconButton, Screen, T } from '@/components';
-import { countLabel, formatShort, placeLabel } from '@/data/format';
+import { AppState, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { Link, useFocusEffect, type Href } from 'expo-router';
+import { Chip, EventCard, IconButton, PastEventCard, Screen, T } from '@/components';
+import { countLabel, formatDate, formatShort, placeLabel } from '@/data/format';
 import { isUpcoming } from '@/data/parties';
 import { useSession } from '@/data/session';
 import { loadActivity, useActivity, useParties } from '@/data/store';
-import type { User } from '@/data/types';
+import type { Party, User } from '@/data/types';
 import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
 import { WelcomeScreen } from '@/screens/WelcomeScreen';
-import { colors, space } from '@/theme';
+import { colors, space, stroke } from '@/theme';
 
 /** 1 · Mes soirées */
 /** Rafraîchissement de la cloche tant que l'accueil est affiché. */
@@ -50,6 +50,7 @@ function MesSoirees({ user }: { user: User }) {
   const upcoming = parties.filter((p) => isUpcoming(p));
   const past = parties.filter((p) => !isUpcoming(p)).reverse();
   const list = tab === 'upcoming' ? upcoming : past;
+  const upcomingList = tab === 'upcoming' ? upcoming : [];
 
   return (
     <Screen
@@ -70,7 +71,7 @@ function MesSoirees({ user }: { user: User }) {
             Salut {user.name}
           </T>
           <T variant="screenTitle" accessibilityRole="header" style={{ marginTop: 2 }}>
-            Tes prochaines{'\n'}soirées
+            {tab === 'past' ? 'Tes soirées\npassées' : 'Tes prochaines\nsoirées'}
           </T>
         </View>
         <View style={styles.headerActions}>
@@ -83,7 +84,7 @@ function MesSoirees({ user }: { user: User }) {
           {`À venir · ${upcoming.length}`}
         </Chip>
         <Chip role="tab" variant={tab === 'past' ? 'selected' : 'default'} onPress={() => setTab('past')}>
-          Passées
+          {`Passées · ${past.length}`}
         </Chip>
       </View>
 
@@ -93,7 +94,21 @@ function MesSoirees({ user }: { user: User }) {
         </T>
       ) : null}
 
-      {list.map((p, i) => {
+      {tab === 'past'
+        ? past.map((p, i) => <PastEventCard key={p.id} pop={i === 0} {...pastCard(p)} />)
+        : null}
+
+      {tab === 'past' && past.some((p) => p.isHost) ? (
+        <Link href={{ pathname: '/nouveau', params: { choix: 'reprendre' } }} asChild>
+          <Pressable accessibilityRole="link" style={styles.reuse}>
+            <T variant="label" style={{ textAlign: 'center' }}>
+              Reprendre une soirée pour en organiser une nouvelle
+            </T>
+          </Pressable>
+        </Link>
+      ) : null}
+
+      {upcomingList.map((p, i) => {
         const when = p.at ? formatShort(p.at) : 'Date en sondage';
         if (p.isHost) {
           const yes = p.guests.filter((g) => g.rsvp === 'yes');
@@ -150,7 +165,34 @@ function MesSoirees({ user }: { user: User }) {
   );
 }
 
+/** Une soirée passée : combien sont venus, et où en sont les photos. */
+function pastCard(p: Party): { title: string; color: Party['color']; details: string; tag: string; tagHighlight: boolean; href: Href } {
+  const came = p.counts.yes;
+  const details = [p.at ? formatDate(p.at) : null, came ? `${came} venu${came > 1 ? 's' : ''}` : null].filter(Boolean).join(' · ');
+  const { count, album } = p.photos;
+  const photos = `${count} photo${count > 1 ? 's' : ''}`;
+  let tag = 'Pas encore de photo';
+  let tagHighlight = false;
+  if (album) tag = 'Album souvenir prêt';
+  else if (count && p.isHost) {
+    tag = `${photos} · album à créer`;
+    tagHighlight = true;
+  } else if (count) tag = photos;
+  return { title: p.title, color: p.color, details, tag, tagHighlight, href: p.isHost ? `/soiree/${p.id}` : `/c/${p.code}` };
+}
+
 const styles = StyleSheet.create({
+  reuse: {
+    minHeight: 48,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 16,
+    borderWidth: stroke,
+    borderStyle: 'dashed',
+    borderColor: colors.ink,
+  },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 8 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   tabs: { flexDirection: 'row', gap: 8 },

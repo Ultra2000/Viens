@@ -154,7 +154,7 @@ class Party extends Model
     }
 
     /**
-     * Compteurs de photos à charger avec la soirée : photos_count et photo_authors_count.
+     * Compteurs de photos à charger avec la soirée : photos_count, photo_authors_count et album_count.
      *
      * @return array<int|string, mixed>
      */
@@ -163,11 +163,12 @@ class Party extends Model
         return [
             'photos',
             'photos as photo_authors_count' => fn ($query) => $query->select(DB::raw('count(distinct author_name)')),
+            'photos as album_count' => fn ($query) => $query->where('in_album', true),
         ];
     }
 
     /**
-     * @return array{count: int, authors: int}
+     * @return array{count: int, authors: int, album: int}
      */
     public function photoStats(): array
     {
@@ -178,6 +179,7 @@ class Party extends Model
         return [
             'count' => (int) $this->photos_count,
             'authors' => (int) $this->photo_authors_count,
+            'album' => (int) $this->album_count,
         ];
     }
 

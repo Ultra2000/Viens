@@ -102,8 +102,8 @@ interface PartyBase {
   maxPlusOnes: number;
   /** yes compte des personnes, accompagnants compris. */
   counts: RsvpCounts;
-  /** Photos de la soirée, et nombre de personnes qui en ont partagé. */
-  photos: { count: number; authors: number };
+  /** Photos de la soirée, nombre de personnes qui en ont partagé, photos de l'album souvenir. */
+  photos: { count: number; authors: number; album: number };
 }
 
 /** Une soirée dans « Mes soirées » (GET /parties). */

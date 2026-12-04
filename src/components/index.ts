@@ -9,6 +9,7 @@ export * from './GiftArt';
 export * from './HandNote';
 export * from './Icon';
 export * from './IconButton';
+export * from './PastEventCard';
 export * from './Progress';
 export * from './QrCode';
 export * from './RsvpPicker';

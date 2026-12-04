@@ -128,7 +128,7 @@ class PartyPhotoTest extends TestCase
 
         Sanctum::actingAs($party->host);
         $this->getJson("/api/v1/parties/{$party->id}")
-            ->assertJsonPath('photos', ['count' => 3, 'authors' => 2]);
+            ->assertJsonPath('photos', ['count' => 3, 'authors' => 2, 'album' => 0]);
     }
 
     public function test_the_host_picks_the_album_and_can_remove_any_photo(): void
@@ -144,6 +144,8 @@ class PartyPhotoTest extends TestCase
 
         $this->assertTrue($first->fresh()->in_album);
         $this->assertFalse($third->fresh()->in_album);
+
+        $this->getJson("/api/v1/parties/{$party->id}")->assertJsonPath('photos.album', 2);
 
         $this->deleteJson("/api/v1/invitations/{$party->code}/photos/{$third->id}")->assertNoContent();
         $this->assertModelMissing($third);
