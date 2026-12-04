@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\ActivityController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\ChatController;
 use App\Http\Controllers\Api\V1\GiftDrawController;
 use App\Http\Controllers\Api\V1\GiftExchangeController;
 use App\Http\Controllers\Api\V1\InvitationController;
@@ -31,6 +32,15 @@ Route::prefix('v1')->name('v1.')->group(function () {
         // Lien en bas des e-mails : l'invité ne reçoit plus les infos de la soirée.
         Route::get('guests/{guest}/unsubscribe', [InvitationController::class, 'unsubscribe'])
             ->middleware('signed')->scopeBindings()->name('unsubscribe');
+    });
+
+    // 20 · La discussion, avec le lien : l'app la recharge régulièrement quand elle est ouverte.
+    Route::middleware('throttle:chat')->prefix('invitations/{party:code}/chat')->name('invitations.chat.')->scopeBindings()->group(function () {
+        Route::get('/', [ChatController::class, 'index'])->name('index');
+        Route::post('/', [ChatController::class, 'store'])->name('store');
+        Route::post('{chatMessage}/vote', [ChatController::class, 'vote'])->name('vote');
+        Route::post('{chatMessage}/pin', [ChatController::class, 'pin'])->name('pin');
+        Route::delete('{chatMessage}', [ChatController::class, 'destroy'])->name('destroy');
     });
 
     // Photos de la soirée, avec le lien : limite plus large (envoi en rafale).

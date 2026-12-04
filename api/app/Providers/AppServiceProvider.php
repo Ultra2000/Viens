@@ -31,6 +31,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('auth', fn (Request $request): Limit => Limit::perMinute(10)->by($request->ip()));
 
         RateLimiter::for('invitations', fn (Request $request): Limit => Limit::perMinute(60)->by($request->ip()));
+        RateLimiter::for('chat', fn (Request $request): Limit => Limit::perMinute(120)->by($request->ip()));
         RateLimiter::for('photos', fn (Request $request): Limit => Limit::perMinute(200)->by($request->ip()));
     }
 }

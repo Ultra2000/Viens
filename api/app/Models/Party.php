@@ -136,6 +136,16 @@ class Party extends Model
     }
 
     /**
+     * La discussion de la soirée.
+     *
+     * @return HasMany<ChatMessage, $this>
+     */
+    public function chatMessages(): HasMany
+    {
+        return $this->hasMany(ChatMessage::class);
+    }
+
+    /**
      * @return HasMany<PartyPhoto, $this>
      */
     public function photos(): HasMany

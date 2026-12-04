@@ -13,6 +13,7 @@ use App\Models\Guest;
 use App\Models\Party;
 use App\Support\Activity;
 use App\Support\BringList;
+use App\Support\Chat;
 use App\Support\PartyCalendar;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -64,6 +65,8 @@ class InvitationController extends Controller
 
         [$guest, $token, $summary] = DB::transaction(function () use ($request, $party, $data, $rsvp, $plusOnes): array {
             [$guest, $token] = $this->findOrNewGuest($request, $party, $data['name']);
+            $before = $guest->exists ? $guest->getOriginal('rsvp') : null;
+            $bringBefore = $guest->exists ? $guest->load('claims.item')->bringSummary() : null;
             $guest->rsvp = $rsvp;
             $guest->plus_ones = $plusOnes;
             $guest->plus_one_names = $request->plusOneNames($plusOnes);
@@ -82,6 +85,7 @@ class InvitationController extends Controller
 
             $summary = $guest->load('claims.item')->bringSummary();
             $guest->update(['note' => $summary ? 'Ramène : '.$summary : null]);
+            Chat::responded($party, $guest, $before, $bringBefore);
 
             return [$guest, $token, $summary];
         });

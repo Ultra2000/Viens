@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
-import { Link, useLocalSearchParams } from 'expo-router';
+import { Link, useLocalSearchParams, type Href } from 'expo-router';
 import {
   AvatarStack,
   Button,
@@ -10,6 +10,7 @@ import {
   HandNote,
   Icon,
   IconButton,
+  type IconName,
   Progress,
   Screen,
   StatCard,
@@ -65,8 +66,8 @@ export default function GestionSoiree() {
       gap={14}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} tintColor={colors.ink} />}
       footer={
-        <Button icon="send" shadowColor={accent} href={`/soiree/${party.id}/message`}>
-          {party.messages.length ? 'Message à tous' : 'Envoyer un message à tous'}
+        <Button icon="chat" shadowColor={accent} href={`/c/${party.code}/discussion`}>
+          Ouvrir la discussion
         </Button>
       }
     >
@@ -80,6 +81,7 @@ export default function GestionSoiree() {
             {subtitle}
           </T>
         </View>
+        <IconButton icon="send" label="Message à tous" href={`/soiree/${party.id}/message`} />
         <IconButton icon="edit" label="Modifier la soirée" href={`/soiree/${party.id}/modifier`} />
       </View>
 
@@ -177,20 +179,20 @@ export default function GestionSoiree() {
         </View>
       ) : null}
 
-      <Link href={`/soiree/${party.id}/cadeau`} asChild>
-        <Pressable style={styles.guestsLink} accessibilityRole="link">
-          <Icon name="gift" />
-          <View style={{ flex: 1 }}>
-            <T variant="label">Cadeau commun</T>
-            <T variant="small" color={colors.inkMuted}>
-              {party.gift?.enabled
-                ? `${party.gift.raised} €${party.gift.goal ? ` sur ${party.gift.goal} €` : ''} · ${party.gift.ideas.length} idée${party.gift.ideas.length > 1 ? 's' : ''}${party.gift.surprise ? ' · surprise' : ''}`
-                : 'Cagnotte, idées et votes, en surprise'}
-            </T>
-          </View>
-          <Icon name="chevronRight" size={18} strokeWidth={2} />
-        </Pressable>
-      </Link>
+      {party.gift?.enabled ? (
+        <Link href={`/soiree/${party.id}/cadeau`} asChild>
+          <Pressable style={styles.guestsLink} accessibilityRole="link">
+            <Icon name="gift" />
+            <View style={{ flex: 1 }}>
+              <T variant="label">Cadeau commun</T>
+              <T variant="small" color={colors.inkMuted}>
+                {`${party.gift.raised} €${party.gift.goal ? ` sur ${party.gift.goal} €` : ''} · ${party.gift.ideas.length} idée${party.gift.ideas.length > 1 ? 's' : ''}${party.gift.surprise ? ' · surprise' : ''}`}
+              </T>
+            </View>
+            <Icon name="chevronRight" size={18} strokeWidth={2} />
+          </Pressable>
+        </Link>
+      ) : null}
 
       <Link href={`/soiree/${party.id}/invites`} asChild>
         <Pressable style={styles.guestsLink} accessibilityRole="link">
@@ -201,7 +203,25 @@ export default function GestionSoiree() {
           <Icon name="chevronRight" size={18} strokeWidth={2} />
         </Pressable>
       </Link>
+
+      <View accessibilityRole="menu" accessibilityLabel="Ajouter à la soirée" style={styles.addRow}>
+        {party.gift?.enabled ? null : <AddTile icon="gift" label="Cadeau commun" href={`/soiree/${party.id}/cadeau`} />}
+        <AddTile icon="draw" label="Tirage" href="/tirage/creer" />
+        <AddTile icon="poll" label="Sondage" href={`/c/${party.code}/discussion?sondage=1`} />
+      </View>
     </Screen>
+  );
+}
+
+/** Une tuile en pointillés : de quoi ajouter quelque chose à la soirée. */
+function AddTile({ icon, label, href }: { icon: IconName; label: string; href: Href }) {
+  return (
+    <Link href={href} asChild>
+      <Pressable accessibilityRole="link" style={styles.addTile}>
+        <Icon name={icon} />
+        <T variant="smallBold">{label}</T>
+      </Pressable>
+    </Link>
   );
 }
 
@@ -229,6 +249,19 @@ const styles = StyleSheet.create({
   shareBtn: { borderRadius: radius.sm },
   linkNote: { position: 'absolute', right: 16, top: 6 },
   stats: { flexDirection: 'row', gap: 8 },
+  addRow: { flexDirection: 'row', gap: 8 },
+  addTile: {
+    flex: 1,
+    height: 64,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    borderRadius: 16,
+    borderWidth: stroke,
+    borderStyle: 'dashed',
+    borderColor: colors.ink,
+    backgroundColor: colors.surface,
+  },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   takenPill: { backgroundColor: colors.lime, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
   freePill: {

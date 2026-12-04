@@ -18,7 +18,11 @@ export type IconName =
   | 'gift'
   | 'euro'
   | 'bell'
-  | 'image';
+  | 'image'
+  | 'chat'
+  | 'pushpin'
+  | 'poll'
+  | 'draw';
 
 const shapes: Record<IconName, ReactNode> = {
   plus: <Path d="M12 5v14M5 12h14" />,
@@ -56,6 +60,10 @@ const shapes: Record<IconName, ReactNode> = {
   ),
   euro: <Path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9" />,
   bell: <Path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" />,
+  chat: <Path d="M4 5h16v11H9l-5 4z" />,
+  pushpin: <Path d="M12 17v5M8 3h8l-1 6 3 3H6l3-3z" />,
+  poll: <Path d="M5 20V10M12 20V4M19 20v-7" />,
+  draw: <Path d="M4 7h11l-3-3M20 17H9l3 3" />,
   image: (
     <>
       <Rect x={3} y={4} width={18} height={16} rx={3} />

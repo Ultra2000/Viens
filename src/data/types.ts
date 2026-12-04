@@ -310,3 +310,30 @@ export interface ActivityFeed {
   unread: number;
   items: ActivityItem[];
 }
+
+/** 20 · Un message de la discussion. event : « Yanis ramène le dessert » ; poll : body est la question. */
+export interface ChatMessage {
+  id: string;
+  kind: 'text' | 'event' | 'poll';
+  body: string;
+  author: Person;
+  byHost: boolean;
+  mine: boolean;
+  at: string;
+  poll: { total: number; options: { id: string; label: string; votes: number; mine: boolean }[] } | null;
+}
+
+export interface Chat {
+  /** Pour l'organisateur seulement. */
+  partyId: string | null;
+  code: string;
+  title: string;
+  color: PosterColor;
+  host: string;
+  /** L'organisateur et les invités qui ne disent pas « non ». */
+  people: number;
+  me: { name: string; isHost: boolean };
+  pinned: ChatMessage | null;
+  /** Du plus ancien au plus récent. */
+  messages: ChatMessage[];
+}

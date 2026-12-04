@@ -12,14 +12,24 @@ export function LoadingScreen() {
 }
 
 /** Écran quand le chargement a échoué, avec un bouton pour réessayer. */
-export function ErrorScreen({ message, onRetry }: { message: string; onRetry: () => void }) {
+export function ErrorScreen({
+  message,
+  onRetry,
+  title = 'Oups, ça n’a pas chargé',
+  retryLabel = 'Réessayer',
+}: {
+  message: string;
+  onRetry: () => void;
+  title?: string;
+  retryLabel?: string;
+}) {
   return (
     <Screen>
       <View style={{ gap: 8, paddingTop: 40 }}>
-        <T variant="section" accessibilityRole="header">Oups, ça n’a pas chargé</T>
+        <T variant="section" accessibilityRole="header">{title}</T>
         <T variant="body" color={colors.inkSoft}>{message}</T>
       </View>
-      <Button variant="secondary" onPress={onRetry}>Réessayer</Button>
+      <Button variant="secondary" onPress={onRetry}>{retryLabel}</Button>
     </Screen>
   );
 }

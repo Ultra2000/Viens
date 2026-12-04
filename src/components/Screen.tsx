@@ -32,7 +32,16 @@ export interface ScreenProps {
   gap?: number;
   /** Tirer vers le bas pour recharger. */
   refreshControl?: ReactElement<RefreshControlProps>;
+  /** Fixé en haut, hors du défilement (en-tête d'une discussion). */
+  header?: ReactNode;
+  /** Comme une messagerie : s'ouvre en bas et y reste quand du contenu arrive (si on y était). */
+  stickToBottom?: boolean;
+  /** Quand cette valeur change, on descend tout en bas (après un envoi de ma part). */
+  endKey?: number;
 }
+
+/** En deçà de cette distance du bas, on considère qu'on est « en bas ». */
+const BOTTOM_SLACK = 80;
 
 /** Marge laissée entre le champ actif et le haut du clavier (ou du pied). */
 const FOCUS_MARGIN = 16;
@@ -53,11 +62,14 @@ const HIDE = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
  * et action principale collée en bas. Centré sur grand écran (web).
  * Quand le clavier s'ouvre, le pied remonte au-dessus et le champ actif reste visible.
  */
-export function Screen({ children, footer, gap = space[4], refreshControl }: ScreenProps) {
+export function Screen({ children, footer, gap = space[4], refreshControl, header, stickToBottom, endKey }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const rootRef = useRef<HostInstance>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const scrollY = useRef(0);
+  /** stickToBottom : on est en bas (vrai au départ, pour s'ouvrir sur les derniers messages). */
+  const atBottom = useRef(true);
+  const scrolledOnce = useRef(false);
   const keyboardTop = useRef<number | null>(null);
   // Hauteur du clavier qui recouvre cet écran (0 si fermé).
   const [overlap, setOverlap] = useState(0);
@@ -95,6 +107,7 @@ export function Screen({ children, footer, gap = space[4], refreshControl }: Scr
         setOverlap(Math.max(0, y + h - e.endCoordinates.screenY));
         // Une fois la mise en page refaite, on ramène le champ actif en vue.
         setTimeout(revealFocused, Platform.OS === 'ios' ? e.duration + 20 : 60);
+        if (stickToBottom) setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), Platform.OS === 'ios' ? e.duration + 20 : 60);
       });
     };
     const onHide = (e: KeyboardEvent) => {
@@ -104,13 +117,28 @@ export function Screen({ children, footer, gap = space[4], refreshControl }: Scr
     };
     const subs = [Keyboard.addListener(SHOW, onShow), Keyboard.addListener(HIDE, onHide)];
     return () => subs.forEach((s) => s.remove());
-  }, [revealFocused]);
+  }, [revealFocused, stickToBottom]);
+
+  // Après mon propre envoi : en bas, une fois le pied et le contenu remis en page.
+  useEffect(() => {
+    if (!endKey) return;
+    const timer = setTimeout(() => {
+      atBottom.current = true;
+      scrollRef.current?.scrollToEnd({ animated: true });
+    }, 120);
+    return () => clearTimeout(timer);
+  }, [endKey]);
 
   const context = useMemo(() => ({ revealFocused }), [revealFocused]);
 
   return (
     <ScreenContext.Provider value={context}>
       <View ref={rootRef} style={styles.root}>
+        {header ? (
+          <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+            <View style={styles.headerInner}>{header}</View>
+          </View>
+        ) : null}
         <ScrollView
           ref={scrollRef}
           style={{ marginBottom: overlap }}
@@ -119,10 +147,17 @@ export function Screen({ children, footer, gap = space[4], refreshControl }: Scr
           refreshControl={refreshControl}
           scrollEventThrottle={16}
           onScroll={(e) => {
-            scrollY.current = e.nativeEvent.contentOffset.y;
+            const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+            scrollY.current = contentOffset.y;
+            atBottom.current = contentSize.height - layoutMeasurement.height - contentOffset.y < BOTTOM_SLACK;
+          }}
+          onContentSizeChange={() => {
+            if (!stickToBottom || !atBottom.current) return;
+            scrollRef.current?.scrollToEnd({ animated: scrolledOnce.current });
+            scrolledOnce.current = true;
           }}
           contentContainerStyle={{
-            paddingTop: insets.top + space[5],
+            paddingTop: header ? space[3] : insets.top + space[5],
             paddingBottom: footer ? footerH + space[4] : bottomPad,
           }}
         >
@@ -157,5 +192,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[5],
     backgroundColor: colors.ground,
   },
+  header: {
+    paddingHorizontal: space[5],
+    paddingBottom: 12,
+    borderBottomWidth: 1.5,
+    borderColor: colors.line,
+    backgroundColor: colors.ground,
+  },
+  headerInner: { width: '100%', maxWidth: maxContentWidth - space[5] * 2, alignSelf: 'center' },
   footerInner: { width: '100%', maxWidth: maxContentWidth - space[5] * 2, alignSelf: 'center' },
 });

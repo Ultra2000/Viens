@@ -175,6 +175,21 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
         </Link>
       ) : null}
 
+      {invitation.me?.rsvp && !over ? (
+        <Link href={`/c/${code}/discussion`} asChild>
+          <Pressable accessibilityRole="link" style={styles.photos}>
+            <Icon name="chat" />
+            <View style={{ flex: 1 }}>
+              <T variant="label">Discussion de la soirée</T>
+              <T variant="small" color={colors.inkMuted}>
+                Covoit, courses, sondages : parle à tout le monde
+              </T>
+            </View>
+            <Icon name="chevronRight" size={18} strokeWidth={2} />
+          </Pressable>
+        </Link>
+      ) : null}
+
       {invitation.gift ? <GiftSection code={code} invitation={invitation} gift={invitation.gift} /> : null}
 
       <View style={{ gap: 8 }}>
