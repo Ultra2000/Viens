@@ -24,11 +24,16 @@ class PartyMessageController extends Controller
     {
         $message = $party->messages()->create(['body' => trim($request->validated('body'))]);
 
-        // Les invités qui ont répondu depuis l'app (et ne viennent pas « non ») reçoivent le message.
+        // Les invités qui ont répondu depuis l'app reçoivent le message : ceux qui ne disent pas « non »,
+        // ou seulement ceux qui sont venus pour un remerciement.
         Push::send(
             $party->guests()
                 ->whereNotNull('user_id')
-                ->where(fn ($query) => $query->whereNull('rsvp')->orWhere('rsvp', '!=', Rsvp::No->value))
+                ->when(
+                    $request->validated('audience') === 'came',
+                    fn ($query) => $query->where('rsvp', Rsvp::Yes->value),
+                    fn ($query) => $query->where(fn ($query) => $query->whereNull('rsvp')->orWhere('rsvp', '!=', Rsvp::No->value)),
+                )
                 ->pluck('user_id')->reject(fn (int $id): bool => $id === $party->user_id),
             "{$party->host->name} · {$party->title}",
             Str::limit($message->body, 140),

@@ -20,7 +20,9 @@ import { formatRelative, formatShort } from '@/data/format';
 import { notify, shareLink } from '@/data/notify';
 import { fixDate, useParty } from '@/data/store';
 import type { DateOption } from '@/data/types';
+import { isOver } from '@/data/parties';
 import { NotFound } from '@/screens/NotFound';
+import { PartyOverScreen } from '@/screens/PartyOverScreen';
 import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
 import { colors, posterColors, radius, shadow, stroke } from '@/theme';
 
@@ -33,6 +35,7 @@ export default function GestionSoiree() {
   if (!party && loading) return <LoadingScreen />;
   if (!party && error === 'Introuvable.') return <NotFound />;
   if (!party) return <ErrorScreen message={error ?? 'Soirée introuvable.'} onRetry={reload} />;
+  if (isOver(party)) return <PartyOverScreen party={party} />;
 
   const link = party.shareUrl;
   const accent = posterColors[party.color];

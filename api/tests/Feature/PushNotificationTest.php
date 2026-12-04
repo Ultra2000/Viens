@@ -125,6 +125,69 @@ class PushNotificationTest extends TestCase
             && $job->data === ['href' => "/c/{$party->code}"]);
     }
 
+    public function test_a_thank_you_reaches_only_the_guests_who_came(): void
+    {
+        Bus::fake();
+        $host = User::factory()->device()->create();
+        $party = Party::factory()->for($host, 'host')->create();
+        $came = User::factory()->device()->create();
+        $maybe = User::factory()->device()->create();
+        Guest::factory()->for($party)->for($came)->create(['rsvp' => Rsvp::Yes]);
+        Guest::factory()->for($party)->for($maybe)->create(['rsvp' => Rsvp::Maybe]);
+        PushToken::factory()->for($came)->create();
+        Sanctum::actingAs($host);
+
+        $this->postJson("/api/v1/parties/{$party->id}/messages", ['body' => 'Merci d’être venus !', 'audience' => 'came'])->assertCreated();
+
+        Bus::assertDispatched(SendPushNotification::class, fn (SendPushNotification $job): bool => $job->userIds === [$came->id]);
+    }
+
+    public function test_starting_again_notifies_the_guests_who_came_last_time(): void
+    {
+        Bus::fake();
+        $host = User::factory()->device()->create(['name' => 'Fréjus']);
+        $old = Party::factory()->for($host, 'host')->create();
+        $came = User::factory()->device()->create();
+        $declined = User::factory()->device()->create();
+        Guest::factory()->for($old)->for($came)->create(['rsvp' => Rsvp::Yes]);
+        Guest::factory()->for($old)->for($declined)->create(['rsvp' => Rsvp::No]);
+        Guest::factory()->for($old)->create(['rsvp' => Rsvp::Yes]);
+        PushToken::factory()->for($came)->create();
+        PushToken::factory()->for($declined)->create();
+        Sanctum::actingAs($host);
+
+        $code = $this->postJson('/api/v1/parties', [
+            'title' => 'Crémaillère, le retour', 'color' => 'pink', 'kind' => 'cremaillere', 'poll' => false,
+            'dates' => [now()->addDays(10)->toIso8601String()], 'bringEnabled' => false, 'kittyEnabled' => false,
+            'fromPartyId' => $old->id, 'reinvite' => 'came',
+        ])->assertCreated()->json('code');
+
+        Bus::assertDispatched(SendPushNotification::class, fn (SendPushNotification $job): bool => $job->userIds === [$came->id]
+            && $job->title === 'Fréjus remet ça !'
+            && $job->data === ['href' => "/c/{$code}"]);
+    }
+
+    public function test_starting_again_can_notify_every_former_guest(): void
+    {
+        Bus::fake();
+        $host = User::factory()->device()->create();
+        $old = Party::factory()->for($host, 'host')->create();
+        $came = User::factory()->device()->create();
+        $declined = User::factory()->device()->create();
+        Guest::factory()->for($old)->for($came)->create(['rsvp' => Rsvp::Yes]);
+        Guest::factory()->for($old)->for($declined)->create(['rsvp' => Rsvp::No]);
+        PushToken::factory()->for($declined)->create();
+        Sanctum::actingAs($host);
+
+        $this->postJson('/api/v1/parties', [
+            'title' => 'Encore', 'color' => 'pink', 'kind' => 'cremaillere', 'poll' => false,
+            'dates' => [now()->addDays(10)->toIso8601String()], 'bringEnabled' => false, 'kittyEnabled' => false,
+            'fromPartyId' => $old->id, 'reinvite' => 'all',
+        ])->assertCreated();
+
+        Bus::assertDispatched(SendPushNotification::class, fn (SendPushNotification $job): bool => $job->userIds === [$came->id, $declined->id]);
+    }
+
     public function test_the_job_sends_through_expo_and_forgets_uninstalled_phones(): void
     {
         $user = User::factory()->device()->create();

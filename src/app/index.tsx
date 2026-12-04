@@ -3,22 +3,14 @@ import { AppState, Pressable, RefreshControl, StyleSheet, View } from 'react-nat
 import { Link, useFocusEffect, useRouter } from 'expo-router';
 import { Avatar, Button, Chip, EventCard, Icon, IconButton, Screen, T } from '@/components';
 import { countLabel, formatShort, placeLabel } from '@/data/format';
+import { isUpcoming } from '@/data/parties';
 import { useSession } from '@/data/session';
 import { exchangeLabel, themeColor } from '@/data/gifts';
 import { loadActivity, useActivity, useGiftExchanges, useParties } from '@/data/store';
-import type { GiftExchange, Party, User } from '@/data/types';
+import type { GiftExchange, User } from '@/data/types';
 import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
 import { WelcomeScreen } from '@/screens/WelcomeScreen';
 import { colors, posterColors, radius, space, stroke } from '@/theme';
-
-function whenOf(p: Party) {
-  return p.at ?? p.dateOptions?.at(-1)?.at ?? null;
-}
-
-function isUpcoming(p: Party) {
-  const when = whenOf(p);
-  return !when || new Date(when).getTime() >= Date.now() - 6 * 3600_000;
-}
 
 /** 1 · Mes soirées */
 /** Rafraîchissement de la cloche tant que l'accueil est affiché. */

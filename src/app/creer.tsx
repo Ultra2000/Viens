@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import Svg, { Circle } from 'react-native-svg';
 import { Button, Card, CardRow, Chip, HandNote, IconButton, Screen, Switch, T, TextField } from '@/components';
 import { formatDay, formatShort, upcomingWeekendEvenings } from '@/data/format';
@@ -30,19 +30,36 @@ const KINDS: { id: PartyKind; label: string; title: string }[] = [
 
 const COLORS: PosterColor[] = ['pink', 'lime', 'lilac', 'tangerine'];
 
+/** Préremplissage quand on part d'une ancienne soirée (15 · « Organiser une nouvelle soirée »). */
+type FromParams = {
+  from?: string;
+  fromTitle?: string;
+  title?: string;
+  color?: PosterColor;
+  kind?: PartyKind;
+  where?: string;
+  city?: string;
+  address?: string;
+  bring?: '0' | '1';
+  copyItems?: '0' | '1';
+  reinvite?: 'came' | 'all' | '';
+  invited?: string;
+};
+
 /** 2 · Créer une soirée */
 export default function Creer() {
   const router = useRouter();
+  const from = useLocalSearchParams<FromParams>();
   const suggestions = useMemo(() => upcomingWeekendEvenings(8), []);
 
-  const [title, setTitle] = useState('Crémaillère');
-  const [kind, setKind] = useState<PartyKind>('cremaillere');
-  const [color, setColor] = useState<PosterColor>('pink');
+  const [title, setTitle] = useState(from.title || 'Crémaillère');
+  const [kind, setKind] = useState<PartyKind>(KINDS.some((k) => k.id === from.kind) ? from.kind! : 'cremaillere');
+  const [color, setColor] = useState<PosterColor>(COLORS.includes(from.color!) ? from.color! : 'pink');
   const [poll, setPoll] = useState(true);
   const [dateCount, setDateCount] = useState(3);
   const [dates, setDates] = useState<string[]>(suggestions.slice(0, 2));
-  const [where, setWhere] = useState('');
-  const [bring, setBring] = useState(true);
+  const [where, setWhere] = useState(from.where || from.city || '');
+  const [bring, setBring] = useState(from.bring !== '0');
   const [kitty, setKitty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,7 +88,26 @@ export default function Creer() {
     setBusy(true);
     setError(null);
     try {
-      const party = await createParty({ title, color, kind, dates, poll, where, bringEnabled: bring, kittyEnabled: kitty });
+      // L'adresse privée de l'ancienne soirée ne suit que si le lieu n'a pas changé.
+      const samePlace = !!from.from && where.trim() === (from.where || from.city || '');
+      const party = await createParty({
+        title,
+        color,
+        kind,
+        dates,
+        poll,
+        where,
+        bringEnabled: bring,
+        kittyEnabled: kitty,
+        ...(samePlace ? { city: from.city, address: from.address } : {}),
+        ...(from.from
+          ? {
+              fromPartyId: from.from,
+              copyItems: from.copyItems === '1',
+              reinvite: from.reinvite || undefined,
+            }
+          : {}),
+      });
       router.replace(`/soiree/${party.id}`);
       // Le bon moment pour demander : il veut savoir quand ses invités répondent.
       registerForPush({ ask: true });
@@ -92,7 +128,14 @@ export default function Creer() {
     >
       <View style={styles.header}>
         <IconButton icon="chevronLeft" label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-        <T variant="cardTitle" accessibilityRole="header">Nouvelle soirée</T>
+        <View style={{ flex: 1 }}>
+          <T variant="cardTitle" accessibilityRole="header">Nouvelle soirée</T>
+          {from.from ? (
+            <T variant="caption" color={colors.inkMuted} numberOfLines={1}>
+              {`À partir de : ${from.fromTitle ?? ''}`}
+            </T>
+          ) : null}
+        </View>
       </View>
 
       <View style={[styles.cover, { backgroundColor: cover }]}>
@@ -228,6 +271,11 @@ export default function Creer() {
           <Switch label="Activer la cagnotte" value={kitty} onValueChange={setKitty} knobColor={cover} />
         </CardRow>
       </Card>
+      {from.from && from.reinvite && Number(from.invited) > 0 ? (
+        <T variant="small" color={colors.inkMuted}>
+          {`${from.invited} ancien${Number(from.invited) > 1 ? 's' : ''} invité${Number(from.invited) > 1 ? 's' : ''} prévenu${Number(from.invited) > 1 ? 's' : ''} à la création, s’ils ont l’app. Aux autres, partage le lien.`}
+        </T>
+      ) : null}
       <FormError message={error} />
     </Screen>
   );

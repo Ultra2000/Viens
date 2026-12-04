@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\Rsvp;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StorePartyRequest;
 use App\Http\Requests\UpdatePartyRequest;
 use App\Http\Resources\PartyResource;
+use App\Models\BringItem;
 use App\Models\Party;
 use App\Support\Activity;
+use App\Support\Push;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -53,7 +56,9 @@ class PartyController extends Controller
     {
         $data = $request->validated();
 
-        $party = DB::transaction(function () use ($request, $data): Party {
+        $source = isset($data['fromPartyId']) ? $request->user()->parties()->findOrFail($data['fromPartyId']) : null;
+
+        $party = DB::transaction(function () use ($request, $data, $source): Party {
             $dates = collect($data['dates'])->map(fn (string $date): Carbon => Carbon::parse($date)->utc())->sort()->values();
             $where = $data['place'] ?? null;
 
@@ -80,8 +85,20 @@ class PartyController extends Controller
                 $this->createItems($party, $data['items']);
             }
 
+            if ($source && $data['bringEnabled'] && ($data['copyItems'] ?? false)) {
+                $party->items()->createMany($source->items()->get()->map(fn (BringItem $item): array => [
+                    'label' => $item->label,
+                    'quantity' => $item->quantity,
+                    'position' => $item->position,
+                ])->all());
+            }
+
             return $party;
         });
+
+        if ($source && isset($data['reinvite'])) {
+            $this->reinvite($source, $party, $data['reinvite']);
+        }
 
         return new PartyResource($party->loadDetails());
     }
@@ -114,6 +131,23 @@ class PartyController extends Controller
         $party->save();
 
         return new PartyResource($party->loadDetails());
+    }
+
+    /**
+     * Prévient les invités de l'ancienne soirée qui ont l'app (ceux venus, ou tous).
+     * Les autres n'ont pas de compte : l'organisateur leur partage le lien.
+     *
+     * @param  'came'|'all'  $who
+     */
+    private function reinvite(Party $source, Party $party, string $who): void
+    {
+        $userIds = $source->guests()
+            ->whereNotNull('user_id')
+            ->when($who === 'came', fn ($query) => $query->where('rsvp', Rsvp::Yes->value))
+            ->pluck('user_id')
+            ->reject(fn (int $id): bool => $id === $party->user_id);
+
+        Push::send($userIds, "{$party->host->name} remet ça !", "{$party->title} · réponds en un geste", ['href' => "/c/{$party->code}"]);
     }
 
     /**

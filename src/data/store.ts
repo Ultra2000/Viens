@@ -131,8 +131,17 @@ export interface NewParty {
   dates: string[];
   poll: boolean;
   where: string;
+  /** Repris d'une ancienne soirée (« Même lieu »). */
+  city?: string;
+  address?: string | null;
   bringEnabled: boolean;
   kittyEnabled: boolean;
+  /** Nouvelle soirée à partir d'une ancienne. */
+  fromPartyId?: string;
+  /** Reprendre la liste « qui ramène quoi » de l'ancienne soirée. */
+  copyItems?: boolean;
+  /** Prévenir par notification ceux qui sont venus, ou tous les anciens invités. */
+  reinvite?: 'came' | 'all';
 }
 
 export async function createParty(input: NewParty): Promise<Party> {
@@ -146,8 +155,13 @@ export async function createParty(input: NewParty): Promise<Party> {
       poll: input.poll,
       dates: input.dates,
       place: input.where.trim() || null,
+      city: input.city || null,
+      address: input.address || null,
       bringEnabled: input.bringEnabled,
       kittyEnabled: input.kittyEnabled,
+      fromPartyId: input.fromPartyId ?? null,
+      copyItems: input.copyItems ?? false,
+      reinvite: input.reinvite ?? null,
     },
   });
   putParty(party);
@@ -180,9 +194,14 @@ export async function updateParty(partyId: string, patch: PartyPatch): Promise<P
 }
 
 /** « Envoyer un message à tous » : affiché sur la page d'invitation. */
-export async function sendPartyMessage(partyId: string, body: string) {
+/** audience « came » : un remerciement, notifié seulement à ceux qui sont venus. */
+export async function sendPartyMessage(partyId: string, body: string, audience: 'all' | 'came' = 'all') {
   putParty(
-    await request<Party>(`/parties/${partyId}/messages`, { method: 'POST', token: authToken(), body: { body: body.trim() } }),
+    await request<Party>(`/parties/${partyId}/messages`, {
+      method: 'POST',
+      token: authToken(),
+      body: { body: body.trim(), audience },
+    }),
   );
 }
 

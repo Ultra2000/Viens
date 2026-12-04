@@ -203,6 +203,45 @@ class PartyTest extends TestCase
      * @param  array<string, mixed>  $overrides
      * @return array<string, mixed>
      */
+    public function test_a_new_party_can_start_from_an_old_one_with_its_bring_list(): void
+    {
+        $me = User::factory()->device()->create();
+        $old = Party::factory()->for($me, 'host')->create();
+        BringItem::factory()->for($old)->create(['label' => 'Boissons', 'quantity' => 6, 'position' => 0]);
+        BringItem::factory()->for($old)->create(['label' => 'Chips', 'quantity' => 3, 'position' => 1]);
+        Sanctum::actingAs($me);
+
+        $this->postJson('/api/v1/parties', $this->payload(['title' => 'Crémaillère, le retour', 'fromPartyId' => $old->id, 'copyItems' => true]))
+            ->assertCreated()
+            ->assertJsonPath('title', 'Crémaillère, le retour')
+            ->assertJsonCount(2, 'items')
+            ->assertJsonPath('items.0.label', 'Boissons')
+            ->assertJsonPath('items.0.quantity', 6);
+
+        $this->assertSame(2, $old->items()->count());
+    }
+
+    public function test_the_bring_list_is_not_copied_when_asked_not_to(): void
+    {
+        $me = User::factory()->device()->create();
+        $old = Party::factory()->for($me, 'host')->create();
+        BringItem::factory()->for($old)->create();
+        Sanctum::actingAs($me);
+
+        $this->postJson('/api/v1/parties', $this->payload(['fromPartyId' => $old->id, 'copyItems' => false]))
+            ->assertCreated()
+            ->assertJsonCount(0, 'items');
+    }
+
+    public function test_you_cannot_start_from_someone_elses_party(): void
+    {
+        $theirs = Party::factory()->create();
+        Sanctum::actingAs(User::factory()->device()->create());
+
+        $this->postJson('/api/v1/parties', $this->payload(['fromPartyId' => $theirs->id, 'copyItems' => true]))
+            ->assertJsonValidationErrors('fromPartyId');
+    }
+
     private function payload(array $overrides = []): array
     {
         return [

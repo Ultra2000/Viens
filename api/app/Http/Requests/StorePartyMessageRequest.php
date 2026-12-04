@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * Un message de l'organisateur à tous ses invités.
@@ -22,6 +23,8 @@ class StorePartyMessageRequest extends FormRequest
     {
         return [
             'body' => ['required', 'string', 'max:500'],
+            // « came » : un remerciement, notifié seulement à ceux qui sont venus.
+            'audience' => ['sometimes', Rule::in(['all', 'came'])],
         ];
     }
 

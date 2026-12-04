@@ -1,0 +1,22 @@
+/**
+ * Où en est une soirée dans le temps : à venir, ou terminée.
+ */
+import type { Party } from './types';
+
+/** Une soirée compte encore « à venir » jusqu'à 6 h après son début. */
+const PARTY_LENGTH_MS = 6 * 3600_000;
+
+/** Date fixée, ou la dernière date proposée tant que le sondage est ouvert. */
+export function whenOf(party: Party) {
+  return party.at ?? party.dateOptions?.at(-1)?.at ?? null;
+}
+
+export function isUpcoming(party: Party, now = Date.now()) {
+  const when = whenOf(party);
+  return !when || new Date(when).getTime() >= now - PARTY_LENGTH_MS;
+}
+
+/** La soirée a eu lieu (date fixée et passée) : l'écran de gestion devient « Après la soirée ». */
+export function isOver(party: Party, now = Date.now()) {
+  return !!party.at && new Date(party.at).getTime() < now - PARTY_LENGTH_MS;
+}

@@ -15,18 +15,20 @@ const MAX_LENGTH = 500;
 
 /** Envoyer un message à tous les invités (vue hôte). */
 export default function MessageATous() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, merci } = useLocalSearchParams<{ id: string; merci?: string }>();
   const { data: party, loading, error, reload } = useParty(id);
 
   if (!party && loading) return <LoadingScreen />;
   if (!party && error === 'Introuvable.') return <NotFound />;
   if (!party) return <ErrorScreen message={error ?? 'Soirée introuvable.'} onRetry={reload} />;
-  return <Formulaire party={party} />;
+  return <Formulaire party={party} thanks={merci === '1'} />;
 }
 
-function Formulaire({ party }: { party: Party }) {
+/** thanks : le remerciement après la soirée, notifié seulement à ceux qui sont venus. */
+function Formulaire({ party, thanks }: { party: Party; thanks: boolean }) {
   const router = useRouter();
-  const [body, setBody] = useState('');
+  const [body, setBody] = useState(thanks ? `Merci d’être venus à ${party.title} ! C’était trop bien, on remet ça vite.` : '');
+  const came = party.guests.filter((g) => g.rsvp === 'yes').length;
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -41,8 +43,9 @@ function Formulaire({ party }: { party: Party }) {
     setBusy(true);
     setError(null);
     try {
-      await sendPartyMessage(party.id, body);
+      await sendPartyMessage(party.id, body, thanks ? 'came' : 'all');
       setBody('');
+      if (thanks) close();
     } catch (e) {
       setError(e instanceof ApiError ? (e.field('body') ?? e.message) : 'Une erreur est survenue.');
     } finally {
@@ -69,14 +72,16 @@ function Formulaire({ party }: { party: Party }) {
       gap={16}
       footer={
         <Button icon="send" onPress={send} disabled={!body.trim() || busy} shadowColor={accent}>
-          {busy ? 'Envoi…' : 'Envoyer à tous'}
+          {busy ? 'Envoi…' : thanks ? 'Envoyer le merci' : 'Envoyer à tous'}
         </Button>
       }
     >
       <View style={styles.header}>
         <IconButton icon="chevronLeft" label="Retour" onPress={close} />
         <View style={{ flex: 1 }}>
-          <T variant="cardTitle" accessibilityRole="header">Message à tous</T>
+          <T variant="cardTitle" accessibilityRole="header">
+            {thanks ? 'Message de remerciement' : 'Message à tous'}
+          </T>
           <T variant="caption" color={colors.inkMuted} numberOfLines={1}>
             {party.title}
           </T>
@@ -94,8 +99,9 @@ function Formulaire({ party }: { party: Party }) {
         />
         <View style={styles.hintRow}>
           <T variant="small" color={colors.inkMuted} style={{ flex: 1 }}>
-            Affiché en haut de l’invitation, pour tous ceux qui ont le lien. Garde l’adresse et les codes pour le champ
-            « Adresse exacte ».
+            {thanks
+              ? `Affiché en haut de l’invitation. Ceux qui ont l’app et sont venus${came ? ` (${came})` : ''} reçoivent une notification.`
+              : 'Affiché en haut de l’invitation, pour tous ceux qui ont le lien. Garde l’adresse et les codes pour le champ « Adresse exacte ».'}
           </T>
           <T variant="small" color={body.length > MAX_LENGTH - 50 ? colors.danger : colors.inkMuted}>
             {body.length}/{MAX_LENGTH}
@@ -122,7 +128,7 @@ function Formulaire({ party }: { party: Party }) {
             ))}
           </Card>
         </View>
-      ) : (
+      ) : thanks ? null : (
         <T variant="body" color={colors.inkMuted}>
           Pas encore de message. Un changement d’heure, un truc à apporter, un rappel la veille : c’est ici.
         </T>
