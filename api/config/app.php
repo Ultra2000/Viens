@@ -62,6 +62,7 @@ return [
     | frontend_url : adresse de l'app (web) où mènent les liens magiques.
     | share_url : préfixe des liens d'invitation partagés (suivi du code).
 | draw_share_url : idem pour les liens de groupe des tirages de cadeaux.
+    | wishlist_share_url : idem pour les listes d'envies.
     |
     */
 
@@ -71,6 +72,9 @@ return [
 
     // Préfixe des liens de groupe des tirages de cadeaux.
     'draw_share_url' => env('DRAW_SHARE_URL', 'https://viens.fr/t/'),
+
+    // Préfixe des liens des listes d'envies.
+    'wishlist_share_url' => env('WISHLIST_SHARE_URL', 'https://viens.fr/l/'),
 
     /*
     |--------------------------------------------------------------------------

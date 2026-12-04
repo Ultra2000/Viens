@@ -8,7 +8,19 @@ import { getItem, setItem } from '@/api/storage';
 import type { PosterColor } from '@/theme';
 import { authToken, useSession } from './session';
 import { clearBadge } from './push';
-import type { ActivityFeed, GiftDraw, GiftExchange, GiftTheme, Invitation, Party, PartyKind, Rsvp } from './types';
+import type {
+  ActivityFeed,
+  GiftDraw,
+  GiftExchange,
+  GiftTheme,
+  Invitation,
+  Party,
+  PartyKind,
+  Rsvp,
+  WishItem,
+  Wishlist,
+  WishlistView,
+} from './types';
 
 interface Resource<T> {
   data: T | null;
@@ -25,13 +37,29 @@ interface State {
   giftDetails: Record<string, Resource<GiftExchange>>;
   /** Tirages ouverts depuis leur lien de groupe, par code. */
   draws: Record<string, Resource<GiftDraw>>;
+  wishlists: Resource<Wishlist[]>;
+  wishlistDetails: Record<string, Resource<Wishlist>>;
+  wishlistViews: Record<string, Resource<WishlistView>>;
   /** Mon fil d'activité (organisateur). */
   activity: Resource<ActivityFeed>;
 }
 
 const empty = { data: null, loading: false, error: null };
 
-let state: State = { parties: empty, details: {}, invitations: {}, gifts: empty, giftDetails: {}, draws: {}, activity: empty };
+const initialState: State = {
+  parties: empty,
+  details: {},
+  invitations: {},
+  gifts: empty,
+  giftDetails: {},
+  draws: {},
+  wishlists: empty,
+  wishlistDetails: {},
+  wishlistViews: {},
+  activity: empty,
+};
+
+let state: State = initialState;
 const listeners = new Set<() => void>();
 
 function set(fn: (s: State) => State) {
@@ -572,6 +600,194 @@ export async function saveWishes(code: string, wishes: string[]) {
   putDraw(code, await drawRequest(code, '/wishes', { wishes }));
 }
 
+/* ---------------------------------------------------------------- Liste d'envies (personne fêtée) */
+
+function putWishlist(wishlist: Wishlist) {
+  set((s) => ({
+    ...s,
+    wishlistDetails: { ...s.wishlistDetails, [wishlist.id]: { data: wishlist, loading: false, error: null } },
+    wishlists: s.wishlists.data
+      ? {
+          ...s.wishlists,
+          data: s.wishlists.data.some((w) => w.id === wishlist.id)
+            ? s.wishlists.data.map((w) => (w.id === wishlist.id ? wishlist : w))
+            : [wishlist, ...s.wishlists.data],
+        }
+      : s.wishlists,
+  }));
+}
+
+export async function loadWishlists() {
+  set((s) => ({ ...s, wishlists: { ...s.wishlists, loading: true, error: null } }));
+  try {
+    const data = await request<Wishlist[]>('/wishlists', { token: authToken() });
+    set((s) => ({ ...s, wishlists: { data, loading: false, error: null } }));
+  } catch (e) {
+    set((s) => ({ ...s, wishlists: { ...s.wishlists, loading: false, error: message(e) } }));
+  }
+}
+
+/** Mes listes d'envies. */
+export function useWishlists() {
+  const session = useSession();
+  const wishlists = useStore((s) => s.wishlists);
+  const signedIn = session.status === 'signedIn';
+
+  useEffect(() => {
+    if (signedIn) loadWishlists();
+  }, [signedIn, session.token]);
+
+  return { ...wishlists, reload: loadWishlists };
+}
+
+async function loadWishlist(id: string) {
+  set((s) => ({
+    ...s,
+    wishlistDetails: { ...s.wishlistDetails, [id]: { ...(s.wishlistDetails[id] ?? empty), loading: true, error: null } },
+  }));
+  try {
+    putWishlist(await request<Wishlist>(`/wishlists/${id}`, { token: authToken() }));
+  } catch (e) {
+    set((s) => ({
+      ...s,
+      wishlistDetails: { ...s.wishlistDetails, [id]: { ...(s.wishlistDetails[id] ?? empty), loading: false, error: message(e) } },
+    }));
+  }
+}
+
+/** Une de mes listes d'envies. */
+export function useWishlist(id: string | undefined) {
+  const session = useSession();
+  const detail = useStore((s) => (id ? s.wishlistDetails[id] : undefined));
+  const fromList = useStore((s) => s.wishlists.data?.find((w) => w.id === id));
+  const signedIn = session.status === 'signedIn';
+
+  useEffect(() => {
+    if (id && signedIn) loadWishlist(id);
+  }, [id, signedIn]);
+
+  return {
+    data: detail?.data ?? fromList ?? null,
+    loading: detail?.loading ?? true,
+    error: detail?.error ?? null,
+    reload: useCallback(() => (id ? loadWishlist(id) : Promise.resolve()), [id]),
+  };
+}
+
+export type WishItemInput = Pick<WishItem, 'label' | 'url' | 'price'>;
+
+export interface NewWishlist {
+  title: string;
+  color: PosterColor;
+  occasionOn: string | null;
+  note: string | null;
+  items: WishItemInput[];
+}
+
+export async function createWishlist(input: NewWishlist): Promise<Wishlist> {
+  const wishlist = await request<Wishlist>('/wishlists', {
+    method: 'POST',
+    token: authToken(),
+    body: { ...input, title: input.title.trim() },
+  });
+  putWishlist(wishlist);
+  return wishlist;
+}
+
+export async function updateWishlist(id: string, patch: Partial<Omit<NewWishlist, 'items'>>) {
+  putWishlist(await request<Wishlist>(`/wishlists/${id}`, { method: 'PATCH', token: authToken(), body: patch }));
+}
+
+export async function addWishItem(id: string, item: WishItemInput) {
+  putWishlist(await request<Wishlist>(`/wishlists/${id}/items`, { method: 'POST', token: authToken(), body: item }));
+}
+
+export async function updateWishItem(id: string, itemId: string, patch: Partial<WishItemInput>) {
+  putWishlist(
+    await request<Wishlist>(`/wishlists/${id}/items/${itemId}`, { method: 'PATCH', token: authToken(), body: patch }),
+  );
+}
+
+export async function deleteWishItem(id: string, itemId: string) {
+  putWishlist(await request<Wishlist>(`/wishlists/${id}/items/${itemId}`, { method: 'DELETE', token: authToken() }));
+}
+
+export async function deleteWishlist(id: string) {
+  await request(`/wishlists/${id}`, { method: 'DELETE', token: authToken() });
+  set((s) => {
+    const { [id]: _removed, ...wishlistDetails } = s.wishlistDetails;
+    return {
+      ...s,
+      wishlistDetails,
+      wishlists: s.wishlists.data ? { ...s.wishlists, data: s.wishlists.data.filter((w) => w.id !== id) } : s.wishlists,
+    };
+  });
+}
+
+/* ---------------------------------------------------------------- Liste d'envies (lien des amis) */
+
+const wishTokenKey = (code: string) => `viens.wish.${code}`;
+
+function putWishlistView(code: string, data: WishlistView) {
+  set((s) => ({ ...s, wishlistViews: { ...s.wishlistViews, [code]: { data, loading: false, error: null } } }));
+}
+
+async function loadWishlistView(code: string) {
+  set((s) => ({
+    ...s,
+    wishlistViews: { ...s.wishlistViews, [code]: { ...(s.wishlistViews[code] ?? empty), loading: true, error: null } },
+  }));
+  try {
+    const wishToken = await getItem(wishTokenKey(code)).catch(() => null);
+    putWishlistView(code, await request<WishlistView>(`/listes/${code}`, { token: authToken(), wishToken }));
+  } catch (e) {
+    const error = e instanceof ApiError && e.status === 404 ? 'not_found' : message(e);
+    set((s) => ({
+      ...s,
+      wishlistViews: { ...s.wishlistViews, [code]: { ...(s.wishlistViews[code] ?? empty), loading: false, error } },
+    }));
+  }
+}
+
+/** Une liste d'envies ouverte depuis son lien. error vaut 'not_found' si le code n'existe pas. */
+export function useWishlistView(code: string | undefined) {
+  const resource = useStore((s) => (code ? s.wishlistViews[code] : undefined));
+  const session = useSession();
+  const ready = session.status !== 'loading';
+
+  useEffect(() => {
+    if (code && ready) loadWishlistView(code);
+  }, [code, ready]);
+
+  return {
+    data: resource?.data ?? null,
+    loading: resource?.loading ?? true,
+    error: resource?.error ?? null,
+    reload: useCallback(() => (code ? loadWishlistView(code) : Promise.resolve()), [code]),
+  };
+}
+
+/** « Je l'offre » : le cadeau devient pris pour tout le monde. */
+export async function reserveWish(code: string, itemId: string) {
+  const wishToken = await getItem(wishTokenKey(code)).catch(() => null);
+  const res = await request<{ wishToken: string; wishlist: WishlistView }>(`/listes/${code}/items/${itemId}/reserve`, {
+    method: 'POST',
+    token: authToken(),
+    wishToken,
+  });
+  await setItem(wishTokenKey(code), res.wishToken);
+  putWishlistView(code, res.wishlist);
+}
+
+/** « Finalement non » : le cadeau redevient libre. */
+export async function releaseWish(code: string, itemId: string) {
+  const wishToken = await getItem(wishTokenKey(code)).catch(() => null);
+  putWishlistView(
+    code,
+    await request<WishlistView>(`/listes/${code}/items/${itemId}/reserve`, { method: 'DELETE', token: authToken(), wishToken }),
+  );
+}
+
 /* ---------------------------------------------------------------- Activité */
 
 /** Recharge le fil ; renvoie les données reçues (null en cas d'erreur). */
@@ -603,5 +819,5 @@ export async function markActivityRead() {
 
 /** Vide le cache (déconnexion). */
 export function resetStore() {
-  set(() => ({ parties: empty, details: {}, invitations: {}, gifts: empty, giftDetails: {}, draws: {}, activity: empty }));
+  set(() => initialState);
 }

@@ -33,15 +33,18 @@ export interface RequestOptions {
   giftToken?: string | null;
   /** Clé du lien des complices (cadeau commun en mode surprise). */
   giftKey?: string | null;
+  /** Jeton de l'appareil d'un ami sur une liste d'envies. */
+  wishToken?: string | null;
 }
 
-export async function request<T>(path: string, { method = 'GET', body, token, guestToken, giftToken, giftKey }: RequestOptions = {}): Promise<T> {
+export async function request<T>(path: string, { method = 'GET', body, token, guestToken, giftToken, giftKey, wishToken }: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
   if (guestToken) headers['X-Guest-Token'] = guestToken;
   if (giftToken) headers['X-Gift-Token'] = giftToken;
   if (giftKey) headers['X-Gift-Key'] = giftKey;
+  if (wishToken) headers['X-Wish-Token'] = wishToken;
 
   let response: Response;
   try {

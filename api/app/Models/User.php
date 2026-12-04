@@ -73,6 +73,16 @@ class User extends Authenticatable
         return $this->hasMany(GiftExchange::class);
     }
 
+    /**
+     * Ses listes d'envies.
+     *
+     * @return HasMany<Wishlist, $this>
+     */
+    public function wishlists(): HasMany
+    {
+        return $this->hasMany(Wishlist::class);
+    }
+
     public function initials(): string
     {
         $parts = preg_split('/\s+/', trim($this->name)) ?: [];

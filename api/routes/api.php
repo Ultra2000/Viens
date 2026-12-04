@@ -14,6 +14,9 @@ use App\Http\Controllers\Api\V1\PartyMessageController;
 use App\Http\Controllers\Api\V1\PartyPhotoController;
 use App\Http\Controllers\Api\V1\PushTokenController;
 use App\Http\Controllers\Api\V1\SouvenirController;
+use App\Http\Controllers\Api\V1\WishItemController;
+use App\Http\Controllers\Api\V1\WishlistController;
+use App\Http\Controllers\Api\V1\WishlistLinkController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('v1.')->group(function () {
@@ -59,6 +62,13 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::post('wishes', [GiftDrawController::class, 'wishes'])->name('wishes');
     });
 
+    // Le lien d'une liste d'envies : chaque ami réserve le cadeau qu'il offre.
+    Route::middleware('throttle:invitations')->prefix('listes/{wishlist:code}')->name('wishlists.link.')->scopeBindings()->group(function () {
+        Route::get('/', [WishlistLinkController::class, 'show'])->name('show');
+        Route::post('items/{item}/reserve', [WishlistLinkController::class, 'reserve'])->name('reserve');
+        Route::delete('items/{item}/reserve', [WishlistLinkController::class, 'release'])->name('release');
+    });
+
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
         Route::get('me', [MeController::class, 'show'])->name('me.show');
@@ -82,6 +92,14 @@ Route::prefix('v1')->name('v1.')->group(function () {
             ->scopeBindings()
             ->name('parties.gift.ideas.destroy');
         Route::apiResource('gift-exchanges', GiftExchangeController::class)->except('update');
+        Route::apiResource('wishlists', WishlistController::class);
+        Route::post('wishlists/{wishlist}/items', [WishItemController::class, 'store'])->name('wishlists.items.store');
+        Route::patch('wishlists/{wishlist}/items/{item}', [WishItemController::class, 'update'])
+            ->scopeBindings()
+            ->name('wishlists.items.update');
+        Route::delete('wishlists/{wishlist}/items/{item}', [WishItemController::class, 'destroy'])
+            ->scopeBindings()
+            ->name('wishlists.items.destroy');
         Route::put('parties/{party}/photos/album', [PartyPhotoController::class, 'album'])->name('parties.photos.album');
         Route::post('parties/{party}/messages', [PartyMessageController::class, 'store'])->name('parties.messages.store');
         Route::delete('parties/{party}/messages/{message}', [PartyMessageController::class, 'destroy'])

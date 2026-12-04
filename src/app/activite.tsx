@@ -15,9 +15,10 @@ const KIND_ICON: Record<ActivityItem['kind'], IconName> = {
   gift: 'euro',
   draw: 'gift',
   photo: 'image',
+  wish: 'heart',
 };
 
-/** Fil d'activité de l'organisateur : réponses, votes, participations, tirages. */
+/** Fil d'activité de l'organisateur : réponses, votes, participations, tirages, listes d'envies. */
 export default function Activite() {
   const router = useRouter();
   const { data, loading, error, reload } = useActivity();

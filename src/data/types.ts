@@ -235,6 +235,45 @@ export interface GiftDraw extends GiftBase {
     | null;
 }
 
+/* ---------------------------------------------------------------- Liste d'envies */
+
+/** Un cadeau de la liste. taken : un ami l'a réservé (on ne sait jamais qui). */
+export interface WishItem {
+  id: string;
+  label: string;
+  /** Lien vers le produit. */
+  url: string | null;
+  /** Prix indicatif, en euros. */
+  price: number | null;
+  taken: boolean;
+}
+
+interface WishlistBase {
+  code: string;
+  title: string;
+  color: PosterColor;
+  /** Le jour J (AAAA-MM-JJ), facultatif. */
+  occasionOn: string | null;
+  /** Un petit mot pour les amis. */
+  note: string | null;
+  owner: Person;
+}
+
+/** Une liste d'envies vue par la personne fêtée (GET /wishlists/<id>). */
+export interface Wishlist extends WishlistBase {
+  id: string;
+  shareUrl: string;
+  items: WishItem[];
+}
+
+/** Une liste d'envies vue depuis son lien, sans compte (GET /listes/<code>). */
+export interface WishlistView extends WishlistBase {
+  /** La personne qui regarde est la personne fêtée : elle ne réserve pas. */
+  isOwner: boolean;
+  /** mine : c'est moi qui l'offre. */
+  items: (WishItem & { mine: boolean })[];
+}
+
 /* ---------------------------------------------------------------- Photos */
 
 /** Une photo de la soirée (GET /invitations/<code>/photos). */
@@ -293,7 +332,7 @@ export interface Souvenir {
 /** Une ligne du fil d'activité de l'organisateur (GET /me/activity). */
 export interface ActivityItem {
   id: string;
-  kind: 'rsvp' | 'poll' | 'gift' | 'draw' | 'photo';
+  kind: 'rsvp' | 'poll' | 'gift' | 'draw' | 'photo' | 'wish';
   /** « Sarah vient », « Yanis participe 15 € »… */
   title: string;
   /** « Mon anniv · ramène : chips » */

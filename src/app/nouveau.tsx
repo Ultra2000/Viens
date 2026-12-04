@@ -11,7 +11,7 @@ import { colors, posterColors, radius, shadow, stroke } from '@/theme';
 
 type Choice = 'reprendre' | 'cadeau';
 
-/** 19 · Menu du bouton + : une soirée, en reprendre une, un tirage, un cadeau commun. */
+/** 19 · Menu du bouton + : une soirée, en reprendre une, une liste d'envies, un tirage, un cadeau commun. */
 export default function Nouveau() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -74,6 +74,13 @@ export default function Nouveau() {
               onPick={(p) => go(`/soiree/${p.id}/refaire`)}
             />
           ) : null}
+          <Option
+            icon="heart"
+            iconBg={colors.partyPink}
+            title="Une liste d’envies"
+            text="Pour ton anniv : chacun choisit quoi t’offrir"
+            onPress={() => go('/liste/creer')}
+          />
           <Option
             icon="draw"
             iconBg={colors.tangerine}

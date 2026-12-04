@@ -3,26 +3,30 @@ import { Link, type Href } from 'expo-router';
 import { Progress, Screen, T } from '@/components';
 import { exchangeLabel, leadingIdea, themeColor } from '@/data/gifts';
 import { isOver } from '@/data/parties';
-import { useGiftExchanges, useParties } from '@/data/store';
-import type { GiftExchange, Party, PartyGift } from '@/data/types';
+import { useGiftExchanges, useParties, useWishlists } from '@/data/store';
+import type { GiftExchange, Party, PartyGift, Wishlist } from '@/data/types';
+import { occasionLabel } from '@/data/wishes';
 import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
 import { colors, posterColors, radius, shadow, stroke } from '@/theme';
 
-/** Onglet Cadeaux : les tirages et les cagnottes en cours, et de quoi en lancer. */
+/** Onglet Cadeaux : mes listes d'envies, les tirages et les cagnottes en cours, et de quoi en lancer. */
 export default function Cadeaux() {
   const exchanges = useGiftExchanges();
   const parties = useParties();
+  const wishlists = useWishlists();
 
-  const loading = exchanges.loading || parties.loading;
-  const error = exchanges.error ?? parties.error;
-  if (!exchanges.data && !parties.data && loading) return <LoadingScreen />;
-  if (!exchanges.data && !parties.data && error) {
+  const loading = exchanges.loading || parties.loading || wishlists.loading;
+  const error = exchanges.error ?? parties.error ?? wishlists.error;
+  const anyData = !!(exchanges.data || parties.data || wishlists.data);
+  if (!anyData && loading) return <LoadingScreen />;
+  if (!anyData && error) {
     return (
       <ErrorScreen
         message={error}
         onRetry={() => {
           exchanges.reload();
           parties.reload();
+          wishlists.reload();
         }}
       />
     );
@@ -33,17 +37,19 @@ export default function Cadeaux() {
   const pots = (parties.data ?? []).filter(
     (p): p is Party & { gift: PartyGift } => p.isHost && !!p.gift?.enabled && !isOver(p),
   );
-  const empty = draws.length + pots.length === 0;
+  const lists = wishlists.data ?? [];
+  const empty = lists.length + draws.length + pots.length === 0;
 
   return (
     <Screen
       gap={10}
       refreshControl={
         <RefreshControl
-          refreshing={loading && !!(exchanges.data || parties.data)}
+          refreshing={loading && anyData}
           onRefresh={() => {
             exchanges.reload();
             parties.reload();
+            wishlists.reload();
           }}
           tintColor={colors.ink}
         />
@@ -51,25 +57,29 @@ export default function Cadeaux() {
     >
       <View style={styles.header}>
         <T variant="screenTitle" accessibilityRole="header">Cadeaux</T>
-        <T variant="body" color={colors.inkMuted}>Tirages et cagnottes en cours</T>
+        <T variant="body" color={colors.inkMuted}>Listes d’envies, tirages et cagnottes</T>
       </View>
 
       {empty ? (
         <T variant="body" color={colors.inkMuted} style={{ paddingVertical: 8 }}>
-          Rien en cours. Lance un tirage entre potes, ou un cadeau commun pour une de tes soirées.
+          Rien en cours. Crée ta liste d’envies, lance un tirage entre potes, ou un cadeau commun pour une de tes soirées.
         </T>
       ) : null}
 
+      {lists.map((w, i) => (
+        <WishlistCard key={w.id} wishlist={w} pop={i === 0} />
+      ))}
       {draws.map((g, i) => (
-        <DrawCard key={g.id} gift={g} pop={i === 0} />
+        <DrawCard key={g.id} gift={g} pop={lists.length === 0 && i === 0} />
       ))}
       {pots.map((p, i) => (
-        <PotCard key={p.id} party={p} pop={draws.length === 0 && i === 0} />
+        <PotCard key={p.id} party={p} pop={lists.length + draws.length === 0 && i === 0} />
       ))}
 
       <View style={styles.launch}>
         <T variant="section" accessibilityRole="header">Lancer</T>
         <View style={styles.tiles}>
+          <LaunchTile href="/liste/creer" title="Liste d’envies" text="Tes amis choisissent quoi t’offrir" />
           <LaunchTile href="/tirage/creer" title="Tirage de cadeaux" text="Chacun offre à quelqu’un, au hasard" />
           <LaunchTile
             href={{ pathname: '/nouveau', params: { choix: 'cadeau' } }}
@@ -79,6 +89,40 @@ export default function Cadeaux() {
         </View>
       </View>
     </Screen>
+  );
+}
+
+/** Ma liste d'envies : combien de cadeaux sont déjà pris (jamais par qui). */
+function WishlistCard({ wishlist, pop }: { wishlist: Wishlist; pop: boolean }) {
+  const total = wishlist.items.length;
+  const taken = wishlist.items.filter((i) => i.taken).length;
+  const details = [wishlist.occasionOn ? occasionLabel(wishlist.occasionOn) : null, `${total} envie${total > 1 ? 's' : ''}`]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <Link href={`/liste/${wishlist.id}`} asChild>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={`Liste d’envies ${wishlist.title}, ${details}, ${taken} sur ${total} pris`}
+        style={StyleSheet.flatten([styles.card, { backgroundColor: posterColors[wishlist.color] }, pop && styles.pop])}
+      >
+        <View style={[styles.pill, { backgroundColor: colors.surface }]}>
+          <T variant="smallBold">Liste d’envies</T>
+        </View>
+        <T variant="cardTitle" numberOfLines={1} style={styles.title}>
+          {wishlist.title}
+        </T>
+        <T variant="captionStrong" numberOfLines={1}>
+          {details}
+        </T>
+        <View style={styles.progressRow}>
+          <View style={{ flex: 1 }}>
+            <Progress value={taken} max={Math.max(total, 1)} small />
+          </View>
+          <T variant="smallBold">{`${taken} / ${total} pris`}</T>
+        </View>
+      </Pressable>
+    </Link>
   );
 }
 
@@ -196,9 +240,10 @@ const styles = StyleSheet.create({
   title: { marginTop: 10, fontSize: 22, lineHeight: 26 },
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 },
   launch: { gap: 8, marginTop: 10 },
-  tiles: { flexDirection: 'row', gap: 8 },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: 150,
     gap: 4,
     padding: 12,
     borderRadius: radius.lg,

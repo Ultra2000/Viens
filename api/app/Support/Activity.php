@@ -10,10 +10,12 @@ use App\Models\Guest;
 use App\Models\Party;
 use App\Models\PartyPhoto;
 use App\Models\User;
+use App\Models\WishItem;
+use App\Models\Wishlist;
 use App\Notifications\ActivityNotification;
 
 /**
- * Prévient l'organisateur de ce qui se passe sur ses soirées et ses tirages.
+ * Prévient l'organisateur de ce qui se passe sur ses soirées, ses tirages et ses listes d'envies.
  *
  * Règles : on ne prévient jamais quelqu'un de ses propres actions, et quand la même personne
  * refait la même chose peu après (elle change d'avis), la ligne non lue est remplacée
@@ -128,7 +130,33 @@ class Activity
     }
 
     /**
-     * Efface les lignes qui mènent à une soirée ou un tirage supprimé (« /soiree/<id> », « /tirage/<id> »).
+     * Un ami réserve un cadeau de la liste d'envies : la personne fêtée sait quoi, jamais qui.
+     */
+    public static function wishTaken(Wishlist $wishlist, WishItem $item): void
+    {
+        self::record($wishlist->owner, $item->reserver_user_id, [
+            'key' => "wish:{$item->id}",
+            'kind' => 'wish',
+            'title' => "« {$item->label} » est pris",
+            'detail' => $wishlist->title,
+            'actor' => null,
+            'href' => "/liste/{$wishlist->id}",
+        ]);
+    }
+
+    /**
+     * L'ami annule sa réservation : la ligne disparaît si elle n'a pas encore été lue.
+     */
+    public static function wishReleased(Wishlist $wishlist, WishItem $item): void
+    {
+        $wishlist->owner->unreadNotifications()
+            ->where('type', ActivityNotification::class)
+            ->where('data->key', "wish:{$item->id}")
+            ->delete();
+    }
+
+    /**
+     * Efface les lignes qui mènent à une soirée, un tirage ou une liste supprimés (« /soiree/<id> », « /tirage/<id> », « /liste/<id> »).
      */
     public static function forget(User $host, string $href): void
     {
@@ -141,7 +169,7 @@ class Activity
     }
 
     /**
-     * @param  array{key: string, kind: string, title: string, detail: string, actor: array{name: string, initials: string, color: string}, href: string}  $activity
+     * @param  array{key: string, kind: string, title: string, detail: string, actor: array{name: string, initials: string, color: string}|null, href: string}  $activity
      */
     private static function record(User $host, ?int $actorUserId, array $activity): void
     {

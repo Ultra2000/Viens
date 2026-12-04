@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Enums\PosterColor;
+use App\Models\Wishlist;
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+/**
+ * Créer (POST) ou modifier (PATCH) une liste d'envies. À la création, les cadeaux peuvent venir avec.
+ */
+class StoreWishlistRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        $creating = $this->isMethod('POST');
+        $required = $creating ? 'required' : 'sometimes';
+
+        return [
+            'title' => [$required, 'string', 'max:60'],
+            'color' => [$required, Rule::enum(PosterColor::class)],
+            'occasionOn' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'note' => ['sometimes', 'nullable', 'string', 'max:280'],
+            ...($creating ? [
+                'items' => ['sometimes', 'array', 'max:'.Wishlist::MAX_ITEMS],
+                ...WishItemRequest::itemRules('required', 'items.*.'),
+            ] : []),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'title.required' => 'Donne un nom à ta liste.',
+            'title.max' => 'Le nom de la liste est trop long (60 caractères maximum).',
+            'note.max' => 'Le petit mot est trop long (280 caractères maximum).',
+            'items.max' => 'Pas plus de '.Wishlist::MAX_ITEMS.' cadeaux.',
+            ...WishItemRequest::itemMessages('items.*.'),
+        ];
+    }
+}
