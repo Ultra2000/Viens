@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Avatar, Button, Card, IconButton, Screen, T, TextField } from '@/components';
+import { unregisterPush } from '@/data/push';
 import { sendMagicLink, signOut, updateName, useSession } from '@/data/session';
 import { resetStore } from '@/data/store';
 import type { User } from '@/data/types';
@@ -65,6 +66,8 @@ function ProfilForm({ user }: { user: User | null }) {
   }
 
   async function logout() {
+    // Avant de perdre la session : ce téléphone ne doit plus recevoir les notifications du compte.
+    await unregisterPush();
     await signOut();
     resetStore();
     router.replace('/');

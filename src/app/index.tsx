@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { AppState, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { Link, useFocusEffect, useRouter } from 'expo-router';
 import { Avatar, Button, Chip, EventCard, Icon, IconButton, Screen, T } from '@/components';
 import { countLabel, formatShort, placeLabel } from '@/data/format';
@@ -21,6 +21,9 @@ function isUpcoming(p: Party) {
 }
 
 /** 1 · Mes soirées */
+/** Rafraîchissement de la cloche tant que l'accueil est affiché. */
+const ACTIVITY_REFRESH_MS = 30_000;
+
 export default function Accueil() {
   const session = useSession();
   if (session.status === 'loading') return <LoadingScreen />;
@@ -34,10 +37,19 @@ function MesSoirees({ user }: { user: User }) {
   const activity = useActivity();
   const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
 
-  // La pastille de la cloche se met à jour à chaque retour sur l'accueil.
+  // La pastille de la cloche se met à jour à chaque retour sur l'accueil, quand l'app revient
+  // au premier plan, et toutes les 30 s tant que l'accueil est affiché (sans push, sur le web).
   useFocusEffect(
     useCallback(() => {
       loadActivity();
+      const timer = setInterval(loadActivity, ACTIVITY_REFRESH_MS);
+      const sub = AppState.addEventListener('change', (state) => {
+        if (state === 'active') loadActivity();
+      });
+      return () => {
+        clearInterval(timer);
+        sub.remove();
+      };
     }, []),
   );
 

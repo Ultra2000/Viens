@@ -29,9 +29,27 @@
       "expo-status-bar",
       "expo-font",
       "expo-splash-screen",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "color": "#17132A",
+          "defaultChannel": "default"
+        }
+      ]
     ],
     "scheme": "viens",
-    "backgroundColor": "#F3F0FA"
+    "backgroundColor": "#F3F0FA",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "732ca663-c912-4025-9095-205a301dd7e7"
+      }
+    },
+    "owner": "ultra2k"
   }
 }

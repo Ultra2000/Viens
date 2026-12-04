@@ -3,6 +3,7 @@ import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { Avatar, Icon, IconButton, Screen, T, type IconName } from '@/components';
 import { formatAgo } from '@/data/format';
+import { openNotificationSettings, registerForPush, usePushStatus } from '@/data/push';
 import { loadActivity, markActivityRead, useActivity } from '@/data/store';
 import type { ActivityItem } from '@/data/types';
 import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
@@ -48,6 +49,8 @@ export default function Activite() {
         <T variant="cardTitle" accessibilityRole="header">Activité</T>
       </View>
 
+      <PushPrompt />
+
       {data.items.length === 0 ? (
         <View style={{ gap: 6, paddingVertical: 24 }}>
           <T variant="section">Rien de neuf pour l’instant</T>
@@ -60,6 +63,33 @@ export default function Activite() {
       {fresh.length ? <Group title="Nouveau" items={fresh} highlight /> : null}
       {older.length ? <Group title={fresh.length ? 'Plus tôt' : 'Récemment'} items={older} /> : null}
     </Screen>
+  );
+}
+
+/** Proposer les notifications push, ou rappeler qu'elles sont coupées. */
+function PushPrompt() {
+  const status = usePushStatus();
+  if (status !== 'undetermined' && status !== 'denied') return null;
+  const denied = status === 'denied';
+  return (
+    <View style={styles.prompt}>
+      <Icon name="bell" />
+      <View style={{ flex: 1, gap: 2 }}>
+        <T variant="label">{denied ? 'Notifications coupées' : 'Sois prévenu tout de suite'}</T>
+        <T variant="small" color={colors.inkSoft}>
+          {denied
+            ? 'Réactive-les dans les réglages du téléphone pour savoir qui répond.'
+            : 'Une notification quand un invité répond, vote ou participe au cadeau.'}
+        </T>
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => (denied ? openNotificationSettings() : registerForPush({ ask: true }))}
+        style={({ pressed }) => [styles.promptButton, pressed && { opacity: 0.7 }]}
+      >
+        <T variant="smallBold" color={colors.surface}>{denied ? 'Réglages' : 'Activer'}</T>
+      </Pressable>
+    </View>
   );
 }
 
@@ -138,5 +168,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  prompt: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: colors.lime,
+    borderWidth: stroke,
+    borderColor: colors.ink,
+    borderRadius: radius.lg,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  promptButton: { backgroundColor: colors.ink, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.partyPink },
 });

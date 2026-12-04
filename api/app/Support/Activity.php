@@ -130,13 +130,19 @@ class Activity
             return;
         }
 
-        $host->unreadNotifications()
+        $replaced = $host->unreadNotifications()
             ->where('type', ActivityNotification::class)
             ->where('data->key', $activity['key'])
             ->where('created_at', '>=', now()->subMinutes(self::MERGE_MINUTES))
             ->delete();
 
         $host->notify(new ActivityNotification($activity));
+
+        // Une personne qui change d'avis dans la demi-heure ne fait pas vibrer le téléphone une 2e fois.
+        if ($replaced === 0) {
+            $unread = $host->unreadNotifications()->where('type', ActivityNotification::class)->count();
+            Push::send([$host->id], $activity['title'], $activity['detail'], ['href' => $activity['href']], [$host->id => $unread]);
+        }
     }
 
     private static function giftDetail(Party $party): string

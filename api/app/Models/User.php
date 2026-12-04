@@ -34,6 +34,16 @@ class User extends Authenticatable
     }
 
     /**
+     * Les téléphones où il reçoit les notifications.
+     *
+     * @return HasMany<PushToken, $this>
+     */
+    public function pushTokens(): HasMany
+    {
+        return $this->hasMany(PushToken::class);
+    }
+
+    /**
      * Les soirées que l'utilisateur organise.
      *
      * @return HasMany<Party, $this>

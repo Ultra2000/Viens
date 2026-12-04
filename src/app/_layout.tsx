@@ -12,10 +12,18 @@ import { DMSans_700Bold } from '@expo-google-fonts/dm-sans/700Bold';
 import { DMSans_800ExtraBold } from '@expo-google-fonts/dm-sans/800ExtraBold';
 import { Caveat_700Bold } from '@expo-google-fonts/caveat/700Bold';
 
+import { usePushNotifications } from '@/data/push';
 import { restoreSession } from '@/data/session';
+import { loadActivity, loadParties } from '@/data/store';
 import { colors } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
+
+/** Une notification est arrivée app ouverte : la cloche et « Mes soirées » se mettent à jour. */
+function refreshAfterNotification() {
+  loadActivity();
+  loadParties();
+}
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
@@ -35,6 +43,8 @@ export default function RootLayout() {
   useEffect(() => {
     restoreSession();
   }, []);
+
+  usePushNotifications(!!(loaded || error), refreshAfterNotification);
 
   if (!loaded && !error) return null;
 

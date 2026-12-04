@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\PartyBringController;
 use App\Http\Controllers\Api\V1\PartyController;
 use App\Http\Controllers\Api\V1\PartyGiftController;
 use App\Http\Controllers\Api\V1\PartyMessageController;
+use App\Http\Controllers\Api\V1\PushTokenController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('v1.')->group(function () {
@@ -40,6 +41,8 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::patch('me', [MeController::class, 'update'])->name('me.update');
         Route::get('me/activity', [ActivityController::class, 'index'])->name('me.activity');
         Route::post('me/activity/read', [ActivityController::class, 'read'])->name('me.activity.read');
+        Route::post('me/push-tokens', [PushTokenController::class, 'store'])->name('me.push-tokens.store');
+        Route::delete('me/push-tokens', [PushTokenController::class, 'destroy'])->name('me.push-tokens.destroy');
         Route::apiResource('parties', PartyController::class);
         Route::post('parties/{party}/items', [PartyBringController::class, 'store'])->name('parties.items.store');
         Route::patch('parties/{party}/items/{item}', [PartyBringController::class, 'update'])

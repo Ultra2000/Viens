@@ -5,6 +5,7 @@ import { Avatar, Button, Card, EventPoster, Icon, RsvpPicker, Screen, T, TextFie
 import { missingSummary } from '@/data/bring';
 import { formatLong, formatRelative, placeLabel } from '@/data/format';
 import { addToCalendar, notify } from '@/data/notify';
+import { registerForPush } from '@/data/push';
 import { respond } from '@/data/store';
 import type { Invitation, Rsvp } from '@/data/types';
 import { colors, posterColors } from '@/theme';
@@ -53,6 +54,8 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
       setBring(myChoices(updated));
       setProposals([]);
       setEditing(false);
+      // Sur l'app (avec un compte) : proposer d'être prévenu des messages de l'organisateur.
+      if (rsvp !== 'no' && !invitation.isHost) registerForPush({ ask: true });
     } catch (e) {
       setError(
         e instanceof ApiError

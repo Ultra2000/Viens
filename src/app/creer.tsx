@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import Svg, { Circle } from 'react-native-svg';
 import { Button, Card, CardRow, Chip, HandNote, IconButton, Screen, Switch, T, TextField } from '@/components';
 import { formatDay, formatShort, upcomingWeekendEvenings } from '@/data/format';
+import { registerForPush } from '@/data/push';
 import { createParty } from '@/data/store';
 import type { PartyKind } from '@/data/types';
 import { FormError } from '@/screens/StateViews';
@@ -72,6 +73,8 @@ export default function Creer() {
     try {
       const party = await createParty({ title, color, kind, dates, poll, where, bringEnabled: bring, kittyEnabled: kitty });
       router.replace(`/soiree/${party.id}`);
+      // Le bon moment pour demander : il veut savoir quand ses invités répondent.
+      registerForPush({ ask: true });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Une erreur est survenue.');
       setBusy(false);

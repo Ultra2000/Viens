@@ -7,6 +7,7 @@ import { ApiError, request } from '@/api/client';
 import { getItem, setItem } from '@/api/storage';
 import type { PosterColor } from '@/theme';
 import { authToken, useSession } from './session';
+import { clearBadge } from './push';
 import type { ActivityFeed, GiftDraw, GiftExchange, GiftTheme, Invitation, Party, PartyKind, Rsvp } from './types';
 
 interface Resource<T> {
@@ -549,6 +550,7 @@ export function useActivity() {
 /** Tout marquer comme lu : la pastille disparaît, les lignes restent en évidence sur l'écran ouvert. */
 export async function markActivityRead() {
   await request('/me/activity/read', { method: 'POST', token: authToken() }).catch(() => undefined);
+  clearBadge();
   set((s) => (s.activity.data ? { ...s, activity: { ...s.activity, data: { ...s.activity.data, unread: 0 } } } : s));
 }
 
