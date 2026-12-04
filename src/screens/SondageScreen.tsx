@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Avatar, Button, Card, EventPoster, HandNote, Icon, Screen, T, TextField } from '@/components';
+import { Avatar, Button, Card, EventPoster, HandNote, Icon, partyMotif, Screen, T, TextField } from '@/components';
 import { formatDay, formatShort } from '@/data/format';
 import { voteDates } from '@/data/store';
 import type { Invitation } from '@/data/types';
@@ -61,7 +61,7 @@ export function SondageScreen({ code, invitation }: { code: string; invitation: 
         <T variant="captionStrong">{invitation.host.name} organise</T>
       </View>
 
-      <EventPoster title={invitation.title} color={invitation.color} height={110} titleSize={32} isHeading pop />
+      <EventPoster title={invitation.title} color={invitation.color} motif={partyMotif(invitation.kind)} height={110} titleSize={32} isHeading pop />
 
       <HostMessages host={invitation.host} messages={invitation.messages} accent={posterColors[invitation.color]} />
 

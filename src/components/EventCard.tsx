@@ -4,11 +4,14 @@ import { colors, radius, shadow, stroke, type PosterColor } from '@/theme';
 import { AvatarStack, type Person } from './AvatarStack';
 import { EventPoster } from './EventPoster';
 import { HandNote } from './HandNote';
+import type { PosterMotif } from './PosterArt';
 import { T } from './T';
 
 export interface EventCardProps {
   title: string;
   color?: PosterColor;
+  /** Le dessin de l'affiche (selon le type de soirée). */
+  motif?: PosterMotif;
   posterHeight?: number;
   badge?: string;
   badgeTone?: 'dark' | 'light';
@@ -29,6 +32,7 @@ export interface EventCardProps {
 export function EventCard({
   title,
   color,
+  motif,
   posterHeight = 118,
   badge,
   badgeTone,
@@ -52,6 +56,7 @@ export function EventCard({
         <EventPoster
           title={title}
           color={color}
+          motif={motif}
           height={posterHeight}
           titleSize={title.length > 14 ? 28 : 32}
           badge={badge}

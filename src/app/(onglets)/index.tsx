@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { AppState, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { Link, useFocusEffect, type Href } from 'expo-router';
-import { Chip, EventCard, IconButton, PastEventCard, Screen, T } from '@/components';
+import { Chip, EventCard, IconButton, PastEventCard, partyMotif, Screen, T, type PosterMotif } from '@/components';
 import { countLabel, formatDate, formatShort, placeLabel } from '@/data/format';
 import { isUpcoming } from '@/data/parties';
 import { useSession } from '@/data/session';
@@ -119,6 +119,7 @@ function MesSoirees({ user }: { user: User }) {
               href={`/soiree/${p.id}`}
               title={p.title}
               color={p.color}
+              motif={partyMotif(p.kind)}
               badge="Tu organises"
               when={when}
               where={placeLabel(p.place, p.city)}
@@ -136,6 +137,7 @@ function MesSoirees({ user }: { user: User }) {
             href={`/c/${p.code}`}
             title={p.title}
             color={p.color}
+            motif={partyMotif(p.kind)}
             posterHeight={104}
             badge={p.me?.rsvp === 'yes' ? 'Tu viens' : p.me?.rsvp === 'maybe' ? 'Peut-être' : p.me?.rsvp === 'no' ? 'Tu ne viens pas' : 'Sondage'}
             badgeTone="light"
@@ -176,7 +178,14 @@ function MesSoirees({ user }: { user: User }) {
 }
 
 /** Une soirée passée : combien sont venus, et où en sont les photos. */
-function pastCard(p: Party): { title: string; color: Party['color']; details: string; tag: string; tagHighlight: boolean; href: Href } {
+function pastCard(p: Party): {
+  title: string;
+  color: Party['color'];
+  motif: PosterMotif;
+  details: string;   tag: string;
+  tagHighlight: boolean;
+  href: Href;
+} {
   const came = p.counts.yes;
   const details = [p.at ? formatDate(p.at) : null, came ? `${came} venu${came > 1 ? 's' : ''}` : null].filter(Boolean).join(' · ');
   const { count, album } = p.photos;
@@ -188,7 +197,7 @@ function pastCard(p: Party): { title: string; color: Party['color']; details: st
     tag = `${photos} · album à créer`;
     tagHighlight = true;
   } else if (count) tag = photos;
-  return { title: p.title, color: p.color, details, tag, tagHighlight, href: p.isHost ? `/soiree/${p.id}` : `/c/${p.code}` };
+  return { title: p.title, color: p.color, motif: partyMotif(p.kind), details, tag, tagHighlight, href: p.isHost ? `/soiree/${p.id}` : `/c/${p.code}` };
 }
 
 const styles = StyleSheet.create({

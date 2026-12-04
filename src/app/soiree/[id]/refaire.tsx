@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import Svg, { Circle } from 'react-native-svg';
-import { AvatarStack, Button, Card, CardRow, HandNote, IconButton, Screen, Switch, T } from '@/components';
+import { AvatarStack, Button, Card, CardRow, HandNote, IconButton, partyMotif, PosterArt, Screen, Switch, T } from '@/components';
 import { useParty } from '@/data/store';
 import type { Party } from '@/data/types';
 import { NotFound } from '@/screens/NotFound';
@@ -83,10 +82,7 @@ function Formulaire({ party }: { party: Party }) {
       </View>
 
       <View style={[styles.cover, { backgroundColor: cover }]}>
-        <Svg width={120} height={120} viewBox="0 0 120 120" style={styles.coverShapes} aria-hidden>
-          <Circle cx={100} cy={18} r={44} fill={colors.ink} />
-          <Circle cx={52} cy={92} r={22} fill={colors.surface} stroke={colors.ink} strokeWidth={stroke} />
-        </Svg>
+        <PosterArt motif={partyMotif(party.kind)} color={party.color} size={112} style={styles.coverShapes} />
         <View style={styles.coverLabel}>
           <T variant="smallBold">Nom de la soirée</T>
         </View>
@@ -189,7 +185,7 @@ const styles = StyleSheet.create({
     boxShadow: shadow.pop,
     overflow: 'hidden',
   },
-  coverShapes: { position: 'absolute', right: 0, top: 0 },
+  coverShapes: { position: 'absolute', right: 4, top: 4 },
   coverLabel: {
     position: 'absolute',
     left: 16,

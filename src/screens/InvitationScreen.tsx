@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Link } from 'expo-router';
 import { ApiError } from '@/api/client';
-import { Avatar, Button, Card, EventPoster, Icon, RsvpPicker, Screen, T, TextField } from '@/components';
+import { Avatar, Button, Card, EventPoster, Icon, partyMotif, RsvpPicker, Screen, T, TextField } from '@/components';
 import { missingSummary } from '@/data/bring';
 import { formatLong, formatRelative, placeLabel } from '@/data/format';
 import { addToCalendar, notify } from '@/data/notify';
@@ -150,6 +150,7 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
       <EventPoster
         title={invitation.title}
         color={invitation.color}
+        motif={partyMotif(invitation.kind)}
         height={190}
         titleSize={invitation.title.length > 14 ? 36 : 44}
         note={over ? 'c’était top !' : "t'es invité·e !"}

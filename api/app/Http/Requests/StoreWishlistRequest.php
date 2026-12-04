@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\PosterColor;
+use App\Enums\WishlistOccasion;
 use App\Models\Wishlist;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -29,6 +30,7 @@ class StoreWishlistRequest extends FormRequest
         return [
             'title' => [$required, 'string', 'max:60'],
             'color' => [$required, Rule::enum(PosterColor::class)],
+            'occasion' => ['sometimes', Rule::enum(WishlistOccasion::class)],
             'occasionOn' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'note' => ['sometimes', 'nullable', 'string', 'max:280'],
             ...($creating ? [

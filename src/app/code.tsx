@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import Svg, { Circle } from 'react-native-svg';
-import { Button, HandNote, Icon, IconButton, Screen, T, useRevealFocused } from '@/components';
+import { Button, HandNote, Icon, IconButton, partyMotif, PosterArt, Screen, T, useRevealFocused } from '@/components';
 import { formatDate } from '@/data/format';
 import { useSession } from '@/data/session';
 import { findInvitation } from '@/data/store';
 import type { Invitation } from '@/data/types';
 import { FormError } from '@/screens/StateViews';
-import { colors, fonts, posterAccent, posterColors, radius, shadow, stroke } from '@/theme';
+import { colors, fonts, posterColors, radius, shadow, stroke } from '@/theme';
 
 /** Longueur des codes d'invitation (api : Party::uniqueCode). */
 const CODE_LENGTH = 5;
@@ -138,10 +137,7 @@ function FoundCard({ invitation, onPress }: { invitation: Invitation; onPress: (
       style={({ pressed }) => [styles.found, pressed && { opacity: 0.9 }]}
     >
       <View style={[styles.poster, { backgroundColor: posterColors[invitation.color] }]}>
-        <Svg width={96} height={104} viewBox="0 0 96 104" style={StyleSheet.absoluteFill} aria-hidden>
-          <Circle cx={74} cy={16} r={30} fill={colors.ink} />
-          <Circle cx={36} cy={78} r={16} fill={posterAccent[invitation.color]} stroke={colors.ink} strokeWidth={1.5} />
-        </Svg>
+        <PosterArt motif={partyMotif(invitation.kind)} color={invitation.color} size={88} style={{ alignSelf: 'center' }} />
       </View>
       <View style={styles.foundBody}>
         <T variant="smallBold" color={colors.inkMuted}>
@@ -187,7 +183,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     overflow: 'hidden',
   },
-  poster: { width: 96, borderRightWidth: stroke, borderColor: colors.ink, overflow: 'hidden' },
+  poster: { width: 96, borderRightWidth: stroke, borderColor: colors.ink, overflow: 'hidden', justifyContent: 'center' },
   foundBody: { flex: 1, paddingHorizontal: 14, paddingVertical: 12, gap: 2 },
   or: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8 },
   orLine: { flex: 1, height: 1.5, backgroundColor: colors.line },

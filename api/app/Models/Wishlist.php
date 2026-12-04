@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\PosterColor;
+use App\Enums\WishlistOccasion;
 use Database\Factories\WishlistFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -17,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * La surprise est gardée : la personne fêtée voit qu'un cadeau est « pris », jamais par qui.
  */
-#[Fillable(['title', 'color', 'occasion_on', 'note'])]
+#[Fillable(['title', 'occasion', 'color', 'occasion_on', 'note'])]
 class Wishlist extends Model
 {
     /** @use HasFactory<WishlistFactory> */
@@ -32,6 +33,7 @@ class Wishlist extends Model
     {
         return [
             'color' => PosterColor::class,
+            'occasion' => WishlistOccasion::class,
             'occasion_on' => 'date',
         ];
     }

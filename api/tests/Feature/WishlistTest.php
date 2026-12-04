@@ -50,6 +50,7 @@ class WishlistTest extends TestCase
 
         $response = $this->postJson('/api/v1/wishlists', [
             'title' => '  Mon anniv  ',
+            'occasion' => 'naissance',
             'color' => 'lilac',
             'occasionOn' => '2027-01-15',
             'note' => 'Merci d’avance !',
@@ -60,6 +61,7 @@ class WishlistTest extends TestCase
         ])
             ->assertCreated()
             ->assertJsonPath('title', 'Mon anniv')
+            ->assertJsonPath('occasion', 'naissance')
             ->assertJsonPath('color', 'lilac')
             ->assertJsonPath('occasionOn', '2027-01-15')
             ->assertJsonPath('owner.name', 'Inès')
@@ -79,10 +81,11 @@ class WishlistTest extends TestCase
 
         $this->postJson('/api/v1/wishlists', [
             'color' => 'pink',
+            'occasion' => 'bapteme',
             'items' => [['label' => 'Casque', 'url' => 'pas un lien']],
         ])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['title', 'items.0.url']);
+            ->assertJsonValidationErrors(['title', 'occasion', 'items.0.url']);
     }
 
     public function test_only_the_owner_manages_the_list(): void
@@ -99,6 +102,7 @@ class WishlistTest extends TestCase
         $this->getJson($this->url())
             ->assertOk()
             ->assertJsonPath('title', 'Mes 30 ans')
+            ->assertJsonPath('occasion', 'anniversaire')
             ->assertJsonPath('owner.name', 'Inès')
             ->assertJsonPath('isOwner', false)
             ->assertJsonPath('items.0.label', 'Console')
@@ -248,9 +252,10 @@ class WishlistTest extends TestCase
     {
         Sanctum::actingAs($this->owner);
 
-        $this->patchJson("/api/v1/wishlists/{$this->wishlist->id}", ['title' => 'Mes 31 ans', 'note' => '', 'occasionOn' => null])
+        $this->patchJson("/api/v1/wishlists/{$this->wishlist->id}", ['title' => 'Mes 31 ans', 'occasion' => 'autre', 'note' => '', 'occasionOn' => null])
             ->assertOk()
             ->assertJsonPath('title', 'Mes 31 ans')
+            ->assertJsonPath('occasion', 'autre')
             ->assertJsonPath('note', null)
             ->assertJsonPath('occasionOn', null);
 

@@ -1,6 +1,6 @@
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { Link, type Href } from 'expo-router';
-import { Progress, Screen, T } from '@/components';
+import { giftMotif, PosterArt, Progress, Screen, T, wishlistMotif } from '@/components';
 import { exchangeLabel, leadingIdea, themeColor } from '@/data/gifts';
 import { isOver } from '@/data/parties';
 import { useGiftExchanges, useParties, useWishlists } from '@/data/store';
@@ -106,6 +106,7 @@ function WishlistCard({ wishlist, pop }: { wishlist: Wishlist; pop: boolean }) {
         accessibilityLabel={`Liste d’envies ${wishlist.title}, ${details}, ${taken} sur ${total} pris`}
         style={StyleSheet.flatten([styles.card, { backgroundColor: posterColors[wishlist.color] }, pop && styles.pop])}
       >
+        <PosterArt motif={wishlistMotif(wishlist.occasion)} color={wishlist.color} size={72} style={styles.art} />
         <View style={[styles.pill, { backgroundColor: colors.surface }]}>
           <T variant="smallBold">Liste d’envies</T>
         </View>
@@ -138,6 +139,7 @@ function DrawCard({ gift, pop }: { gift: GiftExchange; pop: boolean }) {
         accessibilityLabel={`Tirage ${gift.title}, ${details}, ${seen} sur ${total} ont vu leur tirage`}
         style={StyleSheet.flatten([styles.card, { backgroundColor: posterColors[themeColor(gift.theme)] }, pop && styles.pop])}
       >
+        <PosterArt motif={giftMotif(gift.theme)} color={themeColor(gift.theme)} size={72} style={styles.art} />
         <View style={[styles.pill, { backgroundColor: colors.surface }]}>
           <T variant="smallBold">Tirage</T>
         </View>
@@ -229,6 +231,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   pop: { boxShadow: shadow.pop },
+  art: { position: 'absolute', right: 8, top: 6 },
   pill: {
     alignSelf: 'flex-start',
     borderWidth: stroke,
@@ -237,7 +240,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 3,
   },
-  title: { marginTop: 10, fontSize: 22, lineHeight: 26 },
+  title: { marginTop: 10, marginRight: 72, fontSize: 22, lineHeight: 26 },
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 },
   launch: { gap: 8, marginTop: 10 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

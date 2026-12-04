@@ -45,6 +45,7 @@ class PartyPhotoController extends Controller
             'partyId' => $isHost ? $party->id : null,
             'title' => $party->title,
             'color' => $party->color->value,
+            'kind' => $party->kind->value,
             'at' => $party->starts_at?->toIso8601String(),
             'shareUrl' => $party->shareUrl(),
             'albumCount' => $album ? $photos->count() : $photos->where('in_album', true)->count(),

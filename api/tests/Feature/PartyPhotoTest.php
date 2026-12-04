@@ -87,14 +87,15 @@ class PartyPhotoTest extends TestCase
 
     public function test_photos_wait_for_the_party_to_start(): void
     {
-        $party = Party::factory()->create(['starts_at' => now()->addDays(3)]);
+        $party = Party::factory()->create(['starts_at' => now()->addDays(3), 'kind' => 'anniv']);
 
         $this->post("/api/v1/invitations/{$party->code}/photos", [
             'photo' => UploadedFile::fake()->image('a.jpg'),
             'name' => 'Sarah',
         ], ['Accept' => 'application/json'])->assertJsonValidationErrors('photo');
 
-        $this->getJson("/api/v1/invitations/{$party->code}/photos")->assertOk()->assertJsonPath('canAdd', false);
+        $this->getJson("/api/v1/invitations/{$party->code}/photos")->assertOk()->assertJsonPath('canAdd', false)
+            ->assertJsonPath('kind', 'anniv');
     }
 
     public function test_the_host_is_told_once_per_person_when_photos_arrive(): void

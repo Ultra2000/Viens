@@ -2,7 +2,7 @@ import { useState, type ReactElement } from 'react';
 import { Pressable, RefreshControl, StyleSheet, View, type RefreshControlProps } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { ApiError } from '@/api/client';
-import { AddField, Avatar, Card, CardRow, GiftArt, HandNote, Icon, Screen, T } from '@/components';
+import { AddField, Avatar, Card, CardRow, GiftArt, giftMotif, HandNote, Icon, PosterArt, Screen, T } from '@/components';
 import { drawSubtitle, themeColor } from '@/data/gifts';
 import { confirmAction } from '@/data/notify';
 import { claimDraw, revealDraw, saveWishes, useDraw } from '@/data/store';
@@ -69,7 +69,7 @@ function QuiEsTu({ code, draw, refresh }: Props) {
       </View>
 
       <View style={[styles.cover, { backgroundColor: posterColors[themeColor(draw.theme)] }]}>
-        <GiftArt width={200} height={110} />
+        <PosterArt motif={giftMotif(draw.theme)} color={themeColor(draw.theme)} size={104} style={styles.coverArt} />
         <T variant="cardTitle" style={styles.coverTitle} accessibilityRole="header">
           {draw.title}
         </T>
@@ -280,6 +280,7 @@ function MonTirage({ code, draw, refresh }: Props) {
 }
 
 const styles = StyleSheet.create({
+  coverArt: { position: 'absolute', right: 6, top: 4 },
   hostRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   cover: {
     height: 110,

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Link, type Href } from 'expo-router';
-import { AvatarStack, Button, Card, CardRow, EventPoster, HandNote, Icon, IconButton, Screen, StatCard, T } from '@/components';
+import { AvatarStack, Button, Card, CardRow, EventPoster, HandNote, Icon, IconButton, partyMotif, Screen, StatCard, T } from '@/components';
 import type { IconName } from '@/components/Icon';
 import { formatAgo, formatLong } from '@/data/format';
 import { shareLink } from '@/data/notify';
@@ -38,7 +38,7 @@ export function PartyOverScreen({ party }: { party: Party }) {
         </View>
       </View>
 
-      <EventPoster title="Merci d’être venus" color={party.color} height={100} titleSize={28} badge="Terminée" pop />
+      <EventPoster title="Merci d’être venus" color={party.color} motif={partyMotif(party.kind)} height={100} titleSize={28} badge="Terminée" pop />
 
       <View accessibilityLabel="Bilan" style={styles.stats}>
         <StatCard value={came.length} label={came.length > 1 ? 'sont venus' : 'est venu'} highlight />

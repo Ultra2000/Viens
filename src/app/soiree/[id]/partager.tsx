@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import type Svg from 'react-native-svg';
-import { Button, EventPoster, IconButton, QrCode, T } from '@/components';
+import { Button, EventPoster, IconButton, partyMotif, QrCode, T } from '@/components';
 import { formatShort } from '@/data/format';
 import { notify, shareLink } from '@/data/notify';
 import { useParty } from '@/data/store';
@@ -114,7 +114,7 @@ function Sheet({ party, onClose }: { party: Party; onClose: () => void }) {
         <View style={{ gap: 6 }}>
           <T variant="small" color={colors.inkMuted}>Aperçu dans une conversation</T>
           <View style={styles.preview}>
-            <EventPoster title={party.title} color={party.color} height={96} titleSize={24} bare />
+            <EventPoster title={party.title} color={party.color} motif={partyMotif(party.kind)} height={96} titleSize={24} bare />
             <View style={styles.previewText}>
               <T variant="smallBold" numberOfLines={1} style={{ fontSize: 13 }}>
                 {`${party.host.name} t’invite${party.at ? ` · ${formatShort(party.at)}` : ''}`}

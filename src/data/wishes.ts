@@ -2,7 +2,17 @@
  * Liste d'envies : petites règles de saisie et d'affichage partagées par les écrans.
  */
 import { formatDate } from './format';
-import type { WishItem, Wishlist } from './types';
+import type { PosterColor } from '@/theme';
+import type { WishItem, Wishlist, WishlistOccasion } from './types';
+
+/** Les occasions proposées à la création : nom de liste et couleur suggérés. */
+export const WISHLIST_OCCASIONS: { id: WishlistOccasion; label: string; title: string; color: PosterColor; hint: string }[] = [
+  { id: 'anniversaire', label: 'Anniversaire', title: 'Mon anniversaire', color: 'pink', hint: 'Ton anniversaire, par exemple.' },
+  { id: 'noel', label: 'Noël', title: 'Ma liste de Noël', color: 'tangerine', hint: 'Le 25/12, par exemple.' },
+  { id: 'naissance', label: 'Naissance', title: 'Liste de naissance', color: 'lilac', hint: 'La date prévue, par exemple.' },
+  { id: 'mariage', label: 'Mariage', title: 'Notre liste de mariage', color: 'lime', hint: 'Le jour du mariage.' },
+  { id: 'autre', label: 'Autre', title: 'Ma liste d’envies', color: 'lilac', hint: 'Facultatif.' },
+];
 
 /** Cadeaux par liste, au plus (comme l'API). */
 export const MAX_WISH_ITEMS = 50;

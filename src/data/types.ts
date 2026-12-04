@@ -248,9 +248,13 @@ export interface WishItem {
   taken: boolean;
 }
 
+/** L'occasion d'une liste d'envies : elle choisit le dessin de l'affiche. */
+export type WishlistOccasion = 'anniversaire' | 'noel' | 'naissance' | 'mariage' | 'autre';
+
 interface WishlistBase {
   code: string;
   title: string;
+  occasion: WishlistOccasion;
   color: PosterColor;
   /** Le jour J (AAAA-MM-JJ), facultatif. */
   occasionOn: string | null;
@@ -303,6 +307,7 @@ export interface PhotoGallery {
   /** Photos de l'album souvenir. */
   albumCount: number;
   color: PosterColor;
+  kind: PartyKind;
   /** La soirée a commencé : on peut ajouter des photos. */
   canAdd: boolean;
   /** Ceux qui ont partagé, le plus généreux en premier. */

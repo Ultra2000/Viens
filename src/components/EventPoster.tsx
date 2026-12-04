@@ -2,6 +2,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { colors, posterAccent, posterColors, radius, shadow, stroke, type PosterColor } from '@/theme';
 import { HandNote } from './HandNote';
+import { PosterArt, type PosterMotif } from './PosterArt';
 import { T } from './T';
 
 export interface EventPosterProps {
@@ -17,6 +18,8 @@ export interface EventPosterProps {
   badgeTone?: 'dark' | 'light';
   /** Note manuscrite en haut à gauche (« t'es invité·e ! »). */
   note?: string;
+  /** Le dessin qui dit de quoi il s'agit (gâteau d'anniversaire, maison…) ; formes abstraites par défaut. */
+  motif?: PosterMotif;
   /** Ombre décalée shadow-pop. */
   pop?: boolean;
   /** Sans contour (quand l'affiche est le haut d'une EventCard). */
@@ -48,6 +51,7 @@ export function EventPoster({
   badge,
   badgeTone = 'dark',
   note,
+  motif = 'shapes',
   pop,
   bare,
   style,
@@ -65,6 +69,9 @@ export function EventPoster({
         style,
       ]}
     >
+      {motif !== 'shapes' ? (
+        <PosterArt motif={motif} color={color} size={Math.min(h - 6, 150)} style={styles.art} />
+      ) : (
       <Svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={styles.shapes} aria-hidden>
         <Circle cx={w - 30} cy={h * 0.16} r={big} fill={colors.ink} />
         <Circle
@@ -77,6 +84,7 @@ export function EventPoster({
         />
         <Path d={starPath(w - 138, h * 0.38, h * 0.2)} fill={colors.surface} stroke={colors.ink} strokeWidth={stroke} />
       </Svg>
+      )}
 
       {badge ? (
         <View style={[styles.badge, badgeTone === 'dark' ? styles.badgeDark : styles.badgeLight]}>
@@ -114,6 +122,7 @@ const styles = StyleSheet.create({
     borderRadius: 0,
   },
   shapes: { position: 'absolute', right: 0, top: 0 },
+  art: { position: 'absolute', right: 8, top: 3 },
   title: { position: 'absolute', left: 16, right: 16, bottom: 12 },
   badge: {
     position: 'absolute',

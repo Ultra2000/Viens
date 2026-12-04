@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Image, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Button, EventPoster, HandNote, IconButton, Screen, T } from '@/components';
+import { Button, EventPoster, HandNote, IconButton, partyMotif, Screen, T } from '@/components';
 import { formatLong } from '@/data/format';
 import { shareLink } from '@/data/notify';
 import { usePhotoGallery } from '@/data/photos';
@@ -71,7 +71,7 @@ export default function AlbumSouvenir() {
         </View>
       </View>
 
-      <EventPoster title={album.title} color={album.color} height={110} titleSize={album.title.length > 16 ? 26 : 32} note="souvenirs" pop />
+      <EventPoster title={album.title} color={album.color} motif={partyMotif(album.kind)} height={110} titleSize={album.title.length > 16 ? 26 : 32} note="souvenirs" pop />
 
       {cover ? (
         <View style={{ gap: GAP }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>

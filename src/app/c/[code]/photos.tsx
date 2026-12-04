@@ -1,15 +1,14 @@
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { Link, useLocalSearchParams } from 'expo-router';
-import Svg, { Circle } from 'react-native-svg';
-import { Avatar, Button, HandNote, Icon, IconButton, Progress, Screen, T, TextField } from '@/components';
+import { Avatar, Button, HandNote, Icon, IconButton, partyMotif, PosterArt, Progress, Screen, T, TextField } from '@/components';
 import { hasStarted } from '@/data/parties';
 import { pickPhotos, refreshPartyCounts, uploadPhoto, type PickedPhoto } from '@/data/photos';
 import { useInvitation } from '@/data/store';
 import type { Invitation } from '@/data/types';
 import { NotFound } from '@/screens/NotFound';
 import { ErrorScreen, FormError, LoadingScreen } from '@/screens/StateViews';
-import { colors, posterAccent, posterColors, shadow, stroke } from '@/theme';
+import { colors, posterColors, shadow, stroke } from '@/theme';
 
 /** 14 · Ajouter ses photos, depuis le lien de la soirée (sans compte). */
 export default function AjoutPhotos() {
@@ -101,10 +100,7 @@ function Envoi({ code, invitation }: { code: string; invitation: Invitation }) {
       </View>
 
       <View style={[styles.card, { backgroundColor: posterColors[invitation.color] }]}>
-        <Svg width={120} height={90} viewBox="0 0 120 90" style={styles.shapes} aria-hidden>
-          <Circle cx={92} cy={14} r={36} fill={colors.ink} />
-          <Circle cx={40} cy={70} r={16} fill={posterAccent[invitation.color]} stroke={colors.ink} strokeWidth={stroke} />
-        </Svg>
+        <PosterArt motif={partyMotif(invitation.kind)} color={invitation.color} size={92} style={styles.shapes} />
         <T variant="posterTitle" accessibilityRole="header" style={styles.cardTitle}>
           {`Merci pour\n${invitation.title}`}
         </T>
@@ -181,7 +177,7 @@ const styles = StyleSheet.create({
     padding: 16,
     overflow: 'hidden',
   },
-  shapes: { position: 'absolute', right: 0, top: 0 },
+  shapes: { position: 'absolute', right: 6, top: 4 },
   cardTitle: { fontSize: 28, lineHeight: 30, letterSpacing: -1, paddingRight: 70 },
   drop: {
     height: 120,

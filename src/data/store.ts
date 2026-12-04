@@ -19,6 +19,7 @@ import type {
   Rsvp,
   WishItem,
   Wishlist,
+  WishlistOccasion,
   WishlistView,
 } from './types';
 
@@ -678,6 +679,7 @@ export type WishItemInput = Pick<WishItem, 'label' | 'url' | 'price'>;
 
 export interface NewWishlist {
   title: string;
+  occasion: WishlistOccasion;
   color: PosterColor;
   occasionOn: string | null;
   note: string | null;

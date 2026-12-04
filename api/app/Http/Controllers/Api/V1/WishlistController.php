@@ -38,6 +38,7 @@ class WishlistController extends Controller
             $wishlist = $request->user()->wishlists()->create([
                 'title' => trim($data['title']),
                 'color' => $data['color'],
+                'occasion' => $data['occasion'] ?? 'anniversaire',
                 'occasion_on' => $data['occasionOn'] ?? null,
                 'note' => self::clean($data['note'] ?? null),
             ]);
@@ -69,6 +70,7 @@ class WishlistController extends Controller
         $wishlist->fill(array_filter([
             'title' => isset($data['title']) ? trim($data['title']) : null,
             'color' => $data['color'] ?? null,
+            'occasion' => $data['occasion'] ?? null,
         ], fn ($value): bool => $value !== null));
 
         if (array_key_exists('occasionOn', $data)) {

@@ -38,6 +38,7 @@ class WishlistResource extends JsonResource
         return [
             'code' => $wishlist->code,
             'title' => $wishlist->title,
+            'occasion' => $wishlist->occasion->value,
             'color' => $wishlist->color->value,
             'occasionOn' => $wishlist->occasion_on?->toDateString(),
             'note' => $wishlist->note,

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Linking, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { ApiError } from '@/api/client';
-import { Button, EventPoster, Icon, Screen, T } from '@/components';
+import { Button, EventPoster, Icon, Screen, T, wishlistMotif } from '@/components';
 import { confirmAction, notify } from '@/data/notify';
 import { releaseWish, reserveWish, useWishlistView } from '@/data/store';
 import type { WishlistView } from '@/data/types';
@@ -79,6 +79,7 @@ function Liste({ code, wishlist, loading, reload }: { code: string; wishlist: Wi
       <EventPoster
         title={wishlist.title}
         color={wishlist.color}
+        motif={wishlistMotif(wishlist.occasion)}
         height={170}
         titleSize={38}
         isHeading

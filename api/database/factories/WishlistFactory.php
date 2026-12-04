@@ -20,6 +20,7 @@ class WishlistFactory extends Factory
         return [
             'user_id' => User::factory(),
             'title' => 'Mes 30 ans',
+            'occasion' => 'anniversaire',
             'color' => PosterColor::Pink,
             'occasion_on' => now()->addDays(15)->toDateString(),
             'note' => null,

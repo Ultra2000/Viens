@@ -2,9 +2,9 @@ import { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ApiError } from '@/api/client';
-import { AddField, Avatar, Button, Card, CardRow, Chip, GiftArt, HandNote, Icon, IconButton, Screen, T, TextField } from '@/components';
+import { AddField, Avatar, Button, Card, CardRow, Chip, giftMotif, HandNote, Icon, IconButton, PosterArt, Screen, T, TextField } from '@/components';
 import { formatDate, initials, upcomingWeekendEvenings } from '@/data/format';
-import { GIFT_THEMES } from '@/data/gifts';
+import { GIFT_THEMES, themeColor } from '@/data/gifts';
 import { useSession } from '@/data/session';
 import { createGiftExchange, useParties } from '@/data/store';
 import type { GiftTheme } from '@/data/types';
@@ -163,7 +163,7 @@ export default function PreparerTirage() {
       </View>
 
       <View style={[styles.cover, { backgroundColor: color }]}>
-        <GiftArt width={200} height={110} />
+        <PosterArt motif={giftMotif(theme)} color={themeColor(theme)} size={104} style={styles.coverArt} />
         <View style={styles.coverLabel}>
           <T variant="smallBold" nativeID="label-nom-tirage">Nom de l’échange</T>
         </View>
@@ -356,6 +356,7 @@ export default function PreparerTirage() {
 }
 
 const styles = StyleSheet.create({
+  coverArt: { position: 'absolute', right: 6, top: 4 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   cover: {
     height: 110,

@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import Svg, { Circle } from 'react-native-svg';
-import { Button, Card, CardRow, Chip, HandNote, IconButton, Screen, Stepper, Switch, T, TextField } from '@/components';
+import { Button, Card, CardRow, Chip, HandNote, IconButton, partyMotif, PosterArt, Screen, Stepper, Switch, T, TextField } from '@/components';
 import { MAX_PLUS_ONES } from '@/data/parties';
 import { formatDay, formatShort, upcomingWeekendEvenings } from '@/data/format';
 import { registerForPush } from '@/data/push';
@@ -142,10 +141,7 @@ export default function Creer() {
       </View>
 
       <View style={[styles.cover, { backgroundColor: cover }]}>
-        <Svg width={120} height={120} viewBox="0 0 120 120" style={styles.coverShapes} aria-hidden>
-          <Circle cx={100} cy={18} r={44} fill={colors.ink} />
-          <Circle cx={52} cy={92} r={22} fill={colors.surface} stroke={colors.ink} strokeWidth={stroke} />
-        </Svg>
+        <PosterArt motif={partyMotif(kind)} color={color} size={112} style={styles.coverShapes} />
         <View style={styles.coverLabel}>
           <T variant="smallBold" nativeID="label-nom">Nom de la soirée</T>
         </View>
@@ -303,7 +299,7 @@ const styles = StyleSheet.create({
     boxShadow: shadow.pop,
     overflow: 'hidden',
   },
-  coverShapes: { position: 'absolute', right: 0, top: 0 },
+  coverShapes: { position: 'absolute', right: 4, top: 4 },
   coverLabel: {
     position: 'absolute',
     left: 16,

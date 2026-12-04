@@ -1,30 +1,40 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import Svg, { Circle } from 'react-native-svg';
 import { ApiError } from '@/api/client';
-import { Button, Card, CardRow, HandNote, IconButton, Screen, T, TextField } from '@/components';
+import { Button, Card, CardRow, Chip, HandNote, IconButton, PosterArt, Screen, T, TextField, wishlistMotif } from '@/components';
 import { createWishlist, type WishItemInput } from '@/data/store';
-import { MAX_WISH_ITEMS, occasionLabel, parseOccasion, wishDetails } from '@/data/wishes';
+import type { WishlistOccasion } from '@/data/types';
+import { MAX_WISH_ITEMS, occasionLabel, parseOccasion, WISHLIST_OCCASIONS, wishDetails } from '@/data/wishes';
 import { FormError } from '@/screens/StateViews';
 import { WishItemForm } from '@/screens/WishItemForm';
-import { colors, fonts, posterColorLabels, posterColors, radius, shadow, stroke, type PosterColor } from '@/theme';
+import { colors, fonts, posterColorLabels, posterColors, radius, shadow, space, stroke, type PosterColor } from '@/theme';
 
 const COLORS: PosterColor[] = ['pink', 'lime', 'lilac', 'tangerine'];
 
 /** Créer sa liste d'envies : les cadeaux qui feraient plaisir, puis un lien à partager aux amis. */
 export default function CreerListe() {
   const router = useRouter();
-  const [title, setTitle] = useState('Mon anniversaire');
-  const [color, setColor] = useState<PosterColor>('lilac');
-  const [occasion, setOccasion] = useState('');
+  const [occasion, setOccasion] = useState<WishlistOccasion>('anniversaire');
+  const [title, setTitle] = useState(WISHLIST_OCCASIONS[0].title);
+  const [color, setColor] = useState<PosterColor>(WISHLIST_OCCASIONS[0].color);
+  const [day, setDay] = useState('');
   const [note, setNote] = useState('');
   const [items, setItems] = useState<WishItemInput[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const occasionOn = parseOccasion(occasion);
-  const occasionInvalid = occasion.trim() !== '' && !occasionOn;
+  const occasionOn = parseOccasion(day);
+  const occasionInvalid = day.trim() !== '' && !occasionOn;
+  const current = WISHLIST_OCCASIONS.find((o) => o.id === occasion)!;
+
+  function pickOccasion(id: WishlistOccasion) {
+    const next = WISHLIST_OCCASIONS.find((o) => o.id === id)!;
+    // Le nom et la couleur suivent l'occasion tant qu'on ne les a pas personnalisés.
+    if (WISHLIST_OCCASIONS.some((o) => o.title === title)) setTitle(next.title);
+    if (WISHLIST_OCCASIONS.some((o) => o.id === occasion && o.color === color)) setColor(next.color);
+    setOccasion(id);
+  }
   const canCreate = title.trim().length > 0 && items.length > 0 && !occasionInvalid && !busy;
 
   function close() {
@@ -38,6 +48,7 @@ export default function CreerListe() {
     try {
       const wishlist = await createWishlist({
         title,
+        occasion,
         color,
         occasionOn,
         note: note.trim() || null,
@@ -75,10 +86,7 @@ export default function CreerListe() {
       </View>
 
       <View style={[styles.cover, { backgroundColor: posterColors[color] }]}>
-        <Svg width={120} height={120} viewBox="0 0 120 120" style={styles.coverShapes} aria-hidden>
-          <Circle cx={100} cy={18} r={44} fill={colors.ink} />
-          <Circle cx={52} cy={92} r={22} fill={colors.surface} stroke={colors.ink} strokeWidth={stroke} />
-        </Svg>
+        <PosterArt motif={wishlistMotif(occasion)} color={color} size={112} style={styles.coverShapes} />
         <View style={styles.coverLabel}>
           <T variant="smallBold" nativeID="label-nom-liste">
             Nom de la liste
@@ -93,6 +101,21 @@ export default function CreerListe() {
           style={styles.coverInput}
         />
       </View>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ marginHorizontal: -space[5], flexGrow: 0 }}
+        contentContainerStyle={{ paddingHorizontal: space[5], gap: 8 }}
+        accessibilityRole="radiogroup"
+        accessibilityLabel="Occasion"
+      >
+        {WISHLIST_OCCASIONS.map((o) => (
+          <Chip key={o.id} role="radio" variant={occasion === o.id ? 'selected' : 'default'} onPress={() => pickOccasion(o.id)}>
+            {o.label}
+          </Chip>
+        ))}
+      </ScrollView>
 
       <View accessibilityRole="radiogroup" accessibilityLabel="Couleur de la liste" style={styles.row}>
         {COLORS.map((c) => (
@@ -111,14 +134,14 @@ export default function CreerListe() {
       <View style={{ gap: 4 }}>
         <TextField
           label="Le jour J (facultatif)"
-          value={occasion}
-          onChangeText={setOccasion}
+          value={day}
+          onChangeText={setDay}
           placeholder="JJ/MM, ex. 15/01"
           keyboardType="numbers-and-punctuation"
           maxLength={10}
         />
         <T variant="small" color={occasionInvalid ? colors.danger : colors.inkMuted}>
-          {occasionInvalid ? 'Écris la date comme 15/01.' : occasionOn ? occasionLabel(occasionOn) : 'Ton anniversaire, par exemple.'}
+          {occasionInvalid ? 'Écris la date comme 15/01.' : occasionOn ? occasionLabel(occasionOn) : current.hint}
         </T>
       </View>
 
@@ -172,7 +195,7 @@ const styles = StyleSheet.create({
     boxShadow: shadow.pop,
     overflow: 'hidden',
   },
-  coverShapes: { position: 'absolute', right: 0, top: 0 },
+  coverShapes: { position: 'absolute', right: 4, top: 4 },
   coverLabel: {
     position: 'absolute',
     left: 16,
