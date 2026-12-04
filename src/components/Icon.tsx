@@ -22,7 +22,9 @@ export type IconName =
   | 'chat'
   | 'pushpin'
   | 'poll'
-  | 'draw';
+  | 'draw'
+  | 'user'
+  | 'redo';
 
 const shapes: Record<IconName, ReactNode> = {
   plus: <Path d="M12 5v14M5 12h14" />,
@@ -64,6 +66,13 @@ const shapes: Record<IconName, ReactNode> = {
   pushpin: <Path d="M12 17v5M8 3h8l-1 6 3 3H6l3-3z" />,
   poll: <Path d="M5 20V10M12 20V4M19 20v-7" />,
   draw: <Path d="M4 7h11l-3-3M20 17H9l3 3" />,
+  user: (
+    <>
+      <Circle cx={12} cy={8} r={4} />
+      <Path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
+    </>
+  ),
+  redo: <Path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5" />,
   image: (
     <>
       <Rect x={3} y={4} width={18} height={16} rx={3} />

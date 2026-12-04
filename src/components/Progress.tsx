@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { colors, stroke } from '@/theme';
 
 /** Barre de remplissage (réservé / demandé). Décorative : le texte à côté dit la même chose. */
-export function Progress({ value, max, small }: { value: number; max: number; small?: boolean }) {
+export function Progress({ value, max, small, color = colors.ink }: { value: number; max: number; small?: boolean; color?: string }) {
   const pct = max ? Math.min(100, Math.round((value / max) * 100)) : 0;
   return (
     <View
@@ -10,7 +10,7 @@ export function Progress({ value, max, small }: { value: number; max: number; sm
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <View style={[styles.fill, { width: `${pct}%` }, pct >= 100 && { backgroundColor: colors.lime }]} />
+      <View style={[styles.fill, { width: `${pct}%`, backgroundColor: color }, pct >= 100 && { backgroundColor: colors.lime }]} />
     </View>
   );
 }

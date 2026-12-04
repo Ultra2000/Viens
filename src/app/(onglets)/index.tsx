@@ -1,16 +1,15 @@
 import { useCallback, useState } from 'react';
-import { AppState, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
-import { Link, useFocusEffect, useRouter } from 'expo-router';
-import { Avatar, Button, Chip, EventCard, Icon, IconButton, Screen, T } from '@/components';
+import { AppState, RefreshControl, StyleSheet, View } from 'react-native';
+import { Link, useFocusEffect } from 'expo-router';
+import { Chip, EventCard, IconButton, Screen, T } from '@/components';
 import { countLabel, formatShort, placeLabel } from '@/data/format';
 import { isUpcoming } from '@/data/parties';
 import { useSession } from '@/data/session';
-import { exchangeLabel, themeColor } from '@/data/gifts';
-import { loadActivity, useActivity, useGiftExchanges, useParties } from '@/data/store';
-import type { GiftExchange, User } from '@/data/types';
+import { loadActivity, useActivity, useParties } from '@/data/store';
+import type { User } from '@/data/types';
 import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
 import { WelcomeScreen } from '@/screens/WelcomeScreen';
-import { colors, posterColors, radius, space, stroke } from '@/theme';
+import { colors, space } from '@/theme';
 
 /** 1 · Mes soirées */
 /** Rafraîchissement de la cloche tant que l'accueil est affiché. */
@@ -24,7 +23,6 @@ export default function Accueil() {
 }
 
 function MesSoirees({ user }: { user: User }) {
-  const router = useRouter();
   const { data, loading, error, reload } = useParties();
   const activity = useActivity();
   const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
@@ -55,7 +53,6 @@ function MesSoirees({ user }: { user: User }) {
 
   return (
     <Screen
-      footer={<Button icon="plus" href="/creer">Créer une soirée</Button>}
       refreshControl={
         <RefreshControl
           refreshing={loading && !!data}
@@ -77,11 +74,7 @@ function MesSoirees({ user }: { user: User }) {
           </T>
         </View>
         <View style={styles.headerActions}>
-          <IconButton icon="image" label="Souvenirs" href="/souvenirs" />
           <IconButton icon="bell" label="Activité" href="/activite" badge={activity.data?.unread} />
-          <Pressable accessibilityRole="button" accessibilityLabel="Mon profil" onPress={() => router.push('/profil')}>
-            <Avatar person={{ name: user.name, initials: user.initials, color: 'lime' }} size={44} />
-          </Pressable>
         </View>
       </View>
 
@@ -138,8 +131,6 @@ function MesSoirees({ user }: { user: User }) {
         );
       })}
 
-      {tab === 'upcoming' ? <Tirages /> : null}
-
       {__DEV__ ? (
         <View style={styles.demo}>
           <T variant="small" color={colors.inkMuted}>
@@ -159,68 +150,7 @@ function MesSoirees({ user }: { user: User }) {
   );
 }
 
-/** Mes tirages de cadeaux, et de quoi en lancer un. */
-function Tirages() {
-  const { data } = useGiftExchanges();
-  const gifts = data ?? [];
-
-  return (
-    <View style={{ gap: 8, marginTop: space[2] }}>
-      <T variant="section" accessibilityRole="header">Tirages de cadeaux</T>
-      {gifts.map((g) => (
-        <TirageRow key={g.id} gift={g} />
-      ))}
-      <Button variant="secondary" icon="gift" href="/tirage/creer">
-        {gifts.length ? 'Nouveau tirage' : 'Organiser un tirage de cadeaux'}
-      </Button>
-    </View>
-  );
-}
-
-function TirageRow({ gift }: { gift: GiftExchange }) {
-  const seen = gift.participants.filter((p) => p.revealed).length;
-  return (
-    <Link href={`/tirage/${gift.id}`} asChild>
-      <Pressable accessibilityRole="link" style={styles.gift}>
-        <View style={[styles.giftIcon, { backgroundColor: posterColors[themeColor(gift.theme)] }]}>
-          <Icon name="gift" size={22} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <T variant="label" numberOfLines={1}>
-            {gift.title}
-          </T>
-          <T variant="small" color={colors.inkMuted} numberOfLines={1}>
-            {`${seen} / ${gift.participants.length} ont vu leur tirage · ${exchangeLabel(gift)}`}
-          </T>
-        </View>
-        <Icon name="chevronRight" size={18} strokeWidth={2} />
-      </Pressable>
-    </Link>
-  );
-}
-
 const styles = StyleSheet.create({
-  gift: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: colors.surface,
-    borderWidth: stroke,
-    borderColor: colors.ink,
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    minHeight: 56,
-  },
-  giftIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.sm,
-    borderWidth: stroke,
-    borderColor: colors.ink,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 8 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   tabs: { flexDirection: 'row', gap: 8 },

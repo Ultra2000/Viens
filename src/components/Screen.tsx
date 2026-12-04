@@ -22,6 +22,7 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 import { colors, maxContentWidth, space } from '@/theme';
 
 export interface ScreenProps {
@@ -74,8 +75,10 @@ export function Screen({ children, footer, gap = space[4], refreshControl, heade
   // Hauteur du clavier qui recouvre cet écran (0 si fermé).
   const [overlap, setOverlap] = useState(0);
   const keyboardOpen = overlap > 0;
+  // Dans un onglet, la barre d'onglets occupe déjà le bas (et sa zone de sécurité).
+  const inTabs = (useContext(BottomTabBarHeightContext) ?? 0) > 0;
   // Clavier ouvert : la zone de sécurité du bas est déjà cachée dessous.
-  const bottomPad = keyboardOpen ? 14 : Math.max(insets.bottom, 14) + 14;
+  const bottomPad = keyboardOpen || inTabs ? 14 : Math.max(insets.bottom, 14) + 14;
   // Hauteur réelle du pied (bouton seul, ou bouton + légende).
   const [footerH, setFooterH] = useState(56 + 14 + bottomPad);
   // Lue au moment de défiler (hors rendu), d'où la ref.

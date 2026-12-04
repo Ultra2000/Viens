@@ -1,0 +1,210 @@
+import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { Link, type Href } from 'expo-router';
+import { Progress, Screen, T } from '@/components';
+import { exchangeLabel, leadingIdea, themeColor } from '@/data/gifts';
+import { isOver } from '@/data/parties';
+import { useGiftExchanges, useParties } from '@/data/store';
+import type { GiftExchange, Party, PartyGift } from '@/data/types';
+import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
+import { colors, posterColors, radius, shadow, stroke } from '@/theme';
+
+/** Onglet Cadeaux : les tirages et les cagnottes en cours, et de quoi en lancer. */
+export default function Cadeaux() {
+  const exchanges = useGiftExchanges();
+  const parties = useParties();
+
+  const loading = exchanges.loading || parties.loading;
+  const error = exchanges.error ?? parties.error;
+  if (!exchanges.data && !parties.data && loading) return <LoadingScreen />;
+  if (!exchanges.data && !parties.data && error) {
+    return (
+      <ErrorScreen
+        message={error}
+        onRetry={() => {
+          exchanges.reload();
+          parties.reload();
+        }}
+      />
+    );
+  }
+
+  // En cours : l'échange n'a pas encore eu lieu, la soirée du cadeau non plus.
+  const draws = (exchanges.data ?? []).filter((g) => !isOver({ at: g.exchangeAt }));
+  const pots = (parties.data ?? []).filter(
+    (p): p is Party & { gift: PartyGift } => p.isHost && !!p.gift?.enabled && !isOver(p),
+  );
+  const empty = draws.length + pots.length === 0;
+
+  return (
+    <Screen
+      gap={10}
+      refreshControl={
+        <RefreshControl
+          refreshing={loading && !!(exchanges.data || parties.data)}
+          onRefresh={() => {
+            exchanges.reload();
+            parties.reload();
+          }}
+          tintColor={colors.ink}
+        />
+      }
+    >
+      <View style={styles.header}>
+        <T variant="screenTitle" accessibilityRole="header">Cadeaux</T>
+        <T variant="body" color={colors.inkMuted}>Tirages et cagnottes en cours</T>
+      </View>
+
+      {empty ? (
+        <T variant="body" color={colors.inkMuted} style={{ paddingVertical: 8 }}>
+          Rien en cours. Lance un tirage entre potes, ou un cadeau commun pour une de tes soirées.
+        </T>
+      ) : null}
+
+      {draws.map((g, i) => (
+        <DrawCard key={g.id} gift={g} pop={i === 0} />
+      ))}
+      {pots.map((p, i) => (
+        <PotCard key={p.id} party={p} pop={draws.length === 0 && i === 0} />
+      ))}
+
+      <View style={styles.launch}>
+        <T variant="section" accessibilityRole="header">Lancer</T>
+        <View style={styles.tiles}>
+          <LaunchTile href="/tirage/creer" title="Tirage de cadeaux" text="Chacun offre à quelqu’un, au hasard" />
+          <LaunchTile
+            href={{ pathname: '/nouveau', params: { choix: 'cadeau' } }}
+            title="Cadeau commun"
+            text="Tout le monde se cotise pour une personne"
+          />
+        </View>
+      </View>
+    </Screen>
+  );
+}
+
+/** Un tirage : thème en couleur, budget, date de l'échange, qui a déjà vu son tirage. */
+function DrawCard({ gift, pop }: { gift: GiftExchange; pop: boolean }) {
+  const seen = gift.participants.filter((p) => p.revealed).length;
+  const total = gift.participants.length;
+  const details = [gift.budget ? `${gift.budget} €` : null, exchangeLabel(gift)].filter(Boolean).join(' · ');
+  return (
+    <Link href={`/tirage/${gift.id}`} asChild>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={`Tirage ${gift.title}, ${details}, ${seen} sur ${total} ont vu leur tirage`}
+        style={StyleSheet.flatten([styles.card, { backgroundColor: posterColors[themeColor(gift.theme)] }, pop && styles.pop])}
+      >
+        <View style={[styles.pill, { backgroundColor: colors.surface }]}>
+          <T variant="smallBold">Tirage</T>
+        </View>
+        <T variant="cardTitle" numberOfLines={1} style={styles.title}>
+          {gift.title}
+        </T>
+        <T variant="captionStrong" numberOfLines={1}>
+          {details}
+        </T>
+        <View style={styles.progressRow}>
+          <View style={{ flex: 1 }}>
+            <Progress value={seen} max={total} small />
+          </View>
+          <T variant="smallBold">{`${seen} / ${total} ont vu leur tirage`}</T>
+        </View>
+      </Pressable>
+    </Link>
+  );
+}
+
+/** Un cadeau commun : l'idée en tête, la cagnotte face à l'objectif. */
+function PotCard({ party, pop }: { party: Party & { gift: PartyGift }; pop: boolean }) {
+  const gift = party.gift;
+  const chosen = gift.ideas.find((i) => i.id === gift.chosenIdeaId);
+  const top = leadingIdea(gift.ideas);
+  const idea = chosen
+    ? `Idée retenue : ${chosen.label}`
+    : top
+      ? `${top.label} en tête des votes`
+      : gift.ideas.length
+        ? `${gift.ideas.length} idée${gift.ideas.length > 1 ? 's' : ''} à voter`
+        : 'Pas encore d’idée';
+  const amount = gift.goal ? `${gift.raised} € / ${gift.goal} €` : `${gift.raised} € récoltés`;
+  const href: Href = `/soiree/${party.id}/cadeau`;
+  return (
+    <Link href={href} asChild>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={`Cadeau commun, ${party.title}, ${idea}, ${amount}`}
+        style={StyleSheet.flatten([styles.card, { backgroundColor: colors.surface }, pop && styles.pop])}
+      >
+        <View style={[styles.pill, { backgroundColor: colors.lime }]}>
+          <T variant="smallBold">{gift.surprise ? 'Cadeau commun · surprise' : 'Cadeau commun'}</T>
+        </View>
+        <T variant="cardTitle" numberOfLines={1} style={styles.title}>
+          {party.title}
+        </T>
+        <T variant="caption" color={colors.inkMuted} numberOfLines={1}>
+          {idea}
+        </T>
+        <View style={styles.progressRow}>
+          {gift.goal ? (
+            <View style={{ flex: 1 }}>
+              <Progress value={gift.raised} max={gift.goal} small color={colors.partyPink} />
+            </View>
+          ) : (
+            <View style={{ flex: 1 }} />
+          )}
+          <T variant="smallBold">{amount}</T>
+        </View>
+      </Pressable>
+    </Link>
+  );
+}
+
+function LaunchTile({ href, title, text }: { href: Href; title: string; text: string }) {
+  return (
+    <Link href={href} asChild>
+      <Pressable accessibilityRole="link" style={styles.tile}>
+        <T variant="label" style={{ fontFamily: 'DMSans_800ExtraBold' }}>
+          {title}
+        </T>
+        <T variant="small" color={colors.inkMuted}>
+          {text}
+        </T>
+      </Pressable>
+    </Link>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { paddingTop: 8, marginBottom: 8 },
+  card: {
+    borderWidth: stroke,
+    borderColor: colors.ink,
+    borderRadius: 22,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    overflow: 'hidden',
+  },
+  pop: { boxShadow: shadow.pop },
+  pill: {
+    alignSelf: 'flex-start',
+    borderWidth: stroke,
+    borderColor: colors.ink,
+    borderRadius: radius.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  title: { marginTop: 10, fontSize: 22, lineHeight: 26 },
+  progressRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 },
+  launch: { gap: 8, marginTop: 10 },
+  tiles: { flexDirection: 'row', gap: 8 },
+  tile: {
+    flex: 1,
+    gap: 4,
+    padding: 12,
+    borderRadius: radius.lg,
+    borderWidth: stroke,
+    borderStyle: 'dashed',
+    borderColor: colors.ink,
+    backgroundColor: colors.surface,
+  },
+});

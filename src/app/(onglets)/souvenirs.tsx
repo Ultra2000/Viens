@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Image, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
-import { Link, useRouter, type Href } from 'expo-router';
-import { HandNote, IconButton, Screen, T } from '@/components';
+import { Link, type Href } from 'expo-router';
+import { HandNote, Screen, T } from '@/components';
 import { useSouvenirs } from '@/data/photos';
 import type { Souvenir } from '@/data/types';
 import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
@@ -22,7 +22,6 @@ function photosLabel(s: Souvenir) {
 
 /** Souvenirs : les photos de toutes mes soirées. */
 export default function Souvenirs() {
-  const router = useRouter();
   const { data, loading, error, reload } = useSouvenirs();
   const [width, setWidth] = useState(0);
 
@@ -36,7 +35,6 @@ export default function Souvenirs() {
   return (
     <Screen gap={14} refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} tintColor={colors.ink} />}>
       <View style={styles.header}>
-        <IconButton icon="chevronLeft" label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
         <View style={{ flex: 1 }}>
           <T variant="screenTitle" accessibilityRole="header">Souvenirs</T>
           <T variant="body" color={colors.inkMuted}>
@@ -89,7 +87,7 @@ export default function Souvenirs() {
           {half > 0 &&
             others.map((s) => (
               <Link key={s.id} href={hrefOf(s)} asChild>
-                <Pressable accessibilityRole="link" accessibilityLabel={`${s.title}, ${photosLabel(s)}`} style={[styles.card, { width: half }]}>
+                <Pressable accessibilityRole="link" accessibilityLabel={`${s.title}, ${photosLabel(s)}`} style={StyleSheet.flatten([styles.card, { width: half }])}>
                   <View style={[styles.cardCover, { backgroundColor: posterColors[s.color] }]}>
                     {s.covers[0] ? <Image source={{ uri: s.covers[0] }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
                   </View>
@@ -107,7 +105,7 @@ export default function Souvenirs() {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  header: { paddingTop: 8 },
   featured: {
     backgroundColor: colors.surface,
     borderWidth: stroke,

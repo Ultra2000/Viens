@@ -57,7 +57,16 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: colors.ground },
         }}
       >
-        <Stack.Screen name="index" options={{ title: 'Mes soirées' }} />
+        <Stack.Screen name="(onglets)" options={{ title: 'Mes soirées' }} />
+        <Stack.Screen
+          name="nouveau"
+          options={{
+            title: 'Créer',
+            presentation: 'transparentModal',
+            animation: 'fade',
+            contentStyle: { backgroundColor: 'transparent' },
+          }}
+        />
         <Stack.Screen name="creer" options={{ title: 'Nouvelle soirée', presentation: 'modal' }} />
         <Stack.Screen name="soiree/[id]/index" options={{ title: 'Ma soirée' }} />
         <Stack.Screen name="soiree/[id]/invites" options={{ title: 'Invités' }} />
@@ -81,7 +90,6 @@ export default function RootLayout() {
         <Stack.Screen name="c/[code]/galerie" options={{ title: 'Photos' }} />
         <Stack.Screen name="c/[code]/album" options={{ title: 'Album souvenir' }} />
         <Stack.Screen name="c/[code]/discussion" options={{ title: 'Discussion' }} />
-        <Stack.Screen name="souvenirs" options={{ title: 'Souvenirs' }} />
         <Stack.Screen name="tirage/creer" options={{ title: 'Tirage de cadeaux', presentation: 'modal' }} />
         <Stack.Screen name="tirage/[id]" options={{ title: 'Suivi du tirage' }} />
         <Stack.Screen name="t/[code]" options={{ title: 'Ton tirage' }} />
