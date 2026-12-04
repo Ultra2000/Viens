@@ -66,6 +66,15 @@ export default function RootLayout() {
         <Stack.Screen name="soiree/[id]/apporter" options={{ title: 'Qui ramène quoi' }} />
         <Stack.Screen name="soiree/[id]/photos" options={{ title: 'Photos' }} />
         <Stack.Screen name="soiree/[id]/refaire" options={{ title: 'Nouvelle soirée' }} />
+        <Stack.Screen
+          name="soiree/[id]/partager"
+          options={{
+            title: 'Partager l’invitation',
+            presentation: 'transparentModal',
+            animation: 'fade',
+            contentStyle: { backgroundColor: 'transparent' },
+          }}
+        />
         <Stack.Screen name="soiree/[id]/message" options={{ title: 'Message à tous', presentation: 'modal' }} />
         <Stack.Screen name="c/[code]/index" options={{ title: 'Invitation' }} />
         <Stack.Screen name="c/[code]/photos" options={{ title: 'Ajouter mes photos' }} />

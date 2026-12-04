@@ -17,7 +17,7 @@ import {
 } from '@/components';
 import { missingSummary } from '@/data/bring';
 import { formatRelative, formatShort } from '@/data/format';
-import { notify, shareLink } from '@/data/notify';
+import { notify } from '@/data/notify';
 import { fixDate, useParty } from '@/data/store';
 import type { DateOption } from '@/data/types';
 import { isOver } from '@/data/parties';
@@ -93,7 +93,7 @@ export default function GestionSoiree() {
               </T>
             </Pressable>
           </Link>
-          <Button variant="secondary" icon="share" onPress={() => shareLink(party.title, link)} style={styles.shareBtn}>
+          <Button variant="secondary" icon="share" href={`/soiree/${party.id}/partager`} style={styles.shareBtn}>
             Partager
           </Button>
         </View>

@@ -44,7 +44,8 @@
           "color": "#17132A",
           "defaultChannel": "default"
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "scheme": "viens",
     "backgroundColor": "#F3F0FA",

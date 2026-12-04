@@ -10,6 +10,7 @@ export * from './HandNote';
 export * from './Icon';
 export * from './IconButton';
 export * from './Progress';
+export * from './QrCode';
 export * from './RsvpPicker';
 export * from './Screen';
 export * from './StatCard';
