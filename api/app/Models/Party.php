@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Une soirée, identifiée publiquement par son code court (lien d'invitation).
@@ -24,6 +25,9 @@ class Party extends Model
 {
     /** @use HasFactory<PartyFactory> */
     use HasFactory, HasUlids;
+
+    /** Durée d'une soirée, en heures : au-delà, elle est terminée. */
+    public const LENGTH_HOURS = 6;
 
     /** Caractères des codes d'invitation : sans 0/O, 1/l/i, pour être lus à voix haute. */
     public const CODE_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
@@ -107,6 +111,58 @@ class Party extends Model
     public function items(): HasMany
     {
         return $this->hasMany(BringItem::class)->orderBy('position');
+    }
+
+    /**
+     * La soirée est terminée (6 h après son début, comme dans l'app) : on ne répond plus.
+     */
+    public function isOver(): bool
+    {
+        return $this->starts_at !== null && $this->starts_at->copy()->addHours(self::LENGTH_HOURS)->isPast();
+    }
+
+    /**
+     * La soirée a commencé : on peut y ajouter des photos.
+     */
+    public function hasStarted(): bool
+    {
+        return $this->starts_at !== null && $this->starts_at->isPast();
+    }
+
+    /**
+     * @return HasMany<PartyPhoto, $this>
+     */
+    public function photos(): HasMany
+    {
+        return $this->hasMany(PartyPhoto::class);
+    }
+
+    /**
+     * Compteurs de photos à charger avec la soirée : photos_count et photo_authors_count.
+     *
+     * @return array<int|string, mixed>
+     */
+    public static function photoCounts(): array
+    {
+        return [
+            'photos',
+            'photos as photo_authors_count' => fn ($query) => $query->select(DB::raw('count(distinct author_name)')),
+        ];
+    }
+
+    /**
+     * @return array{count: int, authors: int}
+     */
+    public function photoStats(): array
+    {
+        if (! $this->hasAttribute('photos_count')) {
+            $this->loadCount(self::photoCounts());
+        }
+
+        return [
+            'count' => (int) $this->photos_count,
+            'authors' => (int) $this->photo_authors_count,
+        ];
     }
 
     /**

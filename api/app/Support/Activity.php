@@ -8,6 +8,7 @@ use App\Models\GiftIdea;
 use App\Models\GiftParticipant;
 use App\Models\Guest;
 use App\Models\Party;
+use App\Models\PartyPhoto;
 use App\Models\User;
 use App\Notifications\ActivityNotification;
 
@@ -104,6 +105,23 @@ class Activity
             'detail' => $exchange->title,
             'actor' => self::actor($participant->name, $participant->color),
             'href' => "/tirage/{$exchange->id}",
+        ]);
+    }
+
+    /**
+     * Des photos arrivent : une seule ligne par personne tant qu'elle n'est pas lue (envoi en rafale).
+     */
+    public static function photosAdded(Party $party, PartyPhoto $photo, ?Guest $guest): void
+    {
+        $count = $party->photos()->where('author_name', $photo->author_name)->count();
+
+        self::record($party->host, $guest?->user_id, [
+            'key' => "photos:{$party->id}:".mb_strtolower($photo->author_name),
+            'kind' => 'photo',
+            'title' => "{$photo->author_name} a ajouté ".($count > 1 ? "{$count} photos" : 'une photo'),
+            'detail' => $party->title,
+            'actor' => self::actor($photo->author_name, $photo->author_color),
+            'href' => "/soiree/{$party->id}/photos",
         ]);
     }
 

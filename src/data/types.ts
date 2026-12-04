@@ -96,6 +96,8 @@ interface PartyBase {
   kittyEnabled: boolean;
   kittyUrl: string | null;
   counts: RsvpCounts;
+  /** Photos de la soirée, et nombre de personnes qui en ont partagé. */
+  photos: { count: number; authors: number };
 }
 
 /** Une soirée dans « Mes soirées » (GET /parties). */
@@ -219,12 +221,41 @@ export interface GiftDraw extends GiftBase {
     | null;
 }
 
+/* ---------------------------------------------------------------- Photos */
+
+/** Une photo de la soirée (GET /invitations/<code>/photos). */
+export interface PartyPhoto {
+  id: string;
+  url: string;
+  /** Miniature (480 px) pour la grille. */
+  thumbUrl: string;
+  width: number | null;
+  height: number | null;
+  author: Person;
+  byHost: boolean;
+  /** Choisie pour l'album souvenir. */
+  inAlbum: boolean;
+  /** Je peux la retirer (la mienne, ou je suis l'organisateur). */
+  mine: boolean;
+  at: string;
+}
+
+export interface PhotoGallery {
+  title: string;
+  color: PosterColor;
+  /** La soirée a commencé : on peut ajouter des photos. */
+  canAdd: boolean;
+  /** Ceux qui ont partagé, le plus généreux en premier. */
+  authors: string[];
+  photos: PartyPhoto[];
+}
+
 /* ---------------------------------------------------------------- Activité */
 
 /** Une ligne du fil d'activité de l'organisateur (GET /me/activity). */
 export interface ActivityItem {
   id: string;
-  kind: 'rsvp' | 'poll' | 'gift' | 'draw';
+  kind: 'rsvp' | 'poll' | 'gift' | 'draw' | 'photo';
   /** « Sarah vient », « Yanis participe 15 € »… */
   title: string;
   /** « Mon anniv · ramène : chips » */

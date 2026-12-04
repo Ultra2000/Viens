@@ -49,7 +49,7 @@ function MesSoirees({ user }: { user: User }) {
   if (!data && error) return <ErrorScreen message={error} onRetry={reload} />;
 
   const parties = data ?? [];
-  const upcoming = parties.filter(isUpcoming);
+  const upcoming = parties.filter((p) => isUpcoming(p));
   const past = parties.filter((p) => !isUpcoming(p)).reverse();
   const list = tab === 'upcoming' ? upcoming : past;
 

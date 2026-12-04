@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\PartyBringController;
 use App\Http\Controllers\Api\V1\PartyController;
 use App\Http\Controllers\Api\V1\PartyGiftController;
 use App\Http\Controllers\Api\V1\PartyMessageController;
+use App\Http\Controllers\Api\V1\PartyPhotoController;
 use App\Http\Controllers\Api\V1\PushTokenController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,6 +28,15 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::post('votes', [InvitationController::class, 'vote'])->name('vote');
         Route::post('gift', [InvitationController::class, 'gift'])->name('gift');
     });
+
+    // Photos de la soirée, avec le lien : limite plus large (envoi en rafale).
+    Route::middleware('throttle:photos')->prefix('invitations/{party:code}/photos')->name('invitations.photos.')->group(function () {
+        Route::get('/', [PartyPhotoController::class, 'index'])->name('index');
+        Route::post('/', [PartyPhotoController::class, 'store'])->name('store');
+        Route::delete('{photo}', [PartyPhotoController::class, 'destroy'])->scopeBindings()->name('destroy');
+    });
+    Route::get('photos/{photo}', [PartyPhotoController::class, 'file'])->name('photos.show');
+    Route::get('photos/{photo}/thumb', [PartyPhotoController::class, 'thumb'])->name('photos.thumb');
 
     Route::middleware('throttle:invitations')->prefix('tirages/{giftExchange:code}')->name('draws.')->group(function () {
         Route::get('/', [GiftDrawController::class, 'show'])->name('show');
@@ -57,6 +67,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
             ->scopeBindings()
             ->name('parties.gift.ideas.destroy');
         Route::apiResource('gift-exchanges', GiftExchangeController::class)->except('update');
+        Route::put('parties/{party}/photos/album', [PartyPhotoController::class, 'album'])->name('parties.photos.album');
         Route::post('parties/{party}/messages', [PartyMessageController::class, 'store'])->name('parties.messages.store');
         Route::delete('parties/{party}/messages/{message}', [PartyMessageController::class, 'destroy'])
             ->scopeBindings()

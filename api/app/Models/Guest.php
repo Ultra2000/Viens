@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 /**
@@ -53,6 +54,22 @@ class Guest extends Model
         }
 
         return $party->guests()->where('token_hash', hash('sha256', $token))->first();
+    }
+
+    /**
+     * L'invité qui fait la requête : par son jeton (X-Guest-Token), sinon par son compte s'il est connecté.
+     */
+    public static function fromRequest(Party $party, Request $request): ?self
+    {
+        $byToken = self::findByToken($party, $request->header('X-Guest-Token'));
+
+        if ($byToken) {
+            return $byToken;
+        }
+
+        $user = $request->user('sanctum');
+
+        return $user ? $party->guests()->whereBelongsTo($user)->first() : null;
     }
 
     /** Deux lettres pour l'avatar : « Inès » → « IN ». */

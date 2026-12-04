@@ -271,7 +271,8 @@ const guestTokenKey = (code: string) => `viens.guest.${code}`;
 /** Clé du lien des complices : gardée une fois reçue, pour revoir le cadeau sans le lien. */
 const giftKeyKey = (code: string) => `viens.giftkey.${code}`;
 
-async function guestHeaders(code: string) {
+/** En-têtes pour le lien public : compte, jeton d'invité, clé des complices. */
+export async function guestHeaders(code: string) {
   const [guestToken, giftKey] = await Promise.all([
     getItem(guestTokenKey(code)).catch(() => null),
     getItem(giftKeyKey(code)).catch(() => null),

@@ -1,14 +1,16 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Link } from 'expo-router';
 import { ApiError } from '@/api/client';
 import { Avatar, Button, Card, EventPoster, Icon, RsvpPicker, Screen, T, TextField } from '@/components';
 import { missingSummary } from '@/data/bring';
 import { formatLong, formatRelative, placeLabel } from '@/data/format';
 import { addToCalendar, notify } from '@/data/notify';
+import { hasStarted, isOver } from '@/data/parties';
 import { registerForPush } from '@/data/push';
 import { respond } from '@/data/store';
 import type { Invitation, Rsvp } from '@/data/types';
-import { colors, posterColors } from '@/theme';
+import { colors, posterColors, stroke } from '@/theme';
 import { BringPicker, type Proposal } from './BringPicker';
 import { GiftSection } from './GiftSection';
 import { HostMessages } from './HostMessages';
@@ -18,6 +20,13 @@ import { FormError } from './StateViews';
 function myChoices(invitation: Invitation) {
   return Object.fromEntries(invitation.items.filter((i) => i.mine > 0).map((i) => [i.id, i.mine]));
 }
+
+/** Après la soirée : ce qu'on avait répondu. */
+const WAS: Record<Rsvp, string> = {
+  yes: 'Tu étais de la partie, merci d’être venu·e !',
+  maybe: 'Tu avais dit peut-être.',
+  no: 'Tu n’avais pas pu venir. On te garde une place pour la prochaine !',
+};
 
 const DONE: Record<Rsvp, string> = {
   yes: 'C’est noté, à bientôt !',
@@ -39,6 +48,8 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
   const missing = missingSummary(invitation.items);
   const canSend = name.trim().length > 0 && !!rsvp && !busy;
   const accent = posterColors[invitation.color];
+  // Soirée passée : plus de réponse à donner, place aux photos.
+  const over = isOver(invitation);
 
   async function send() {
     if (!rsvp) return;
@@ -72,7 +83,11 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
       gap={16}
       footer={
         <View style={{ gap: 10 }}>
-          {answered ? (
+          {over ? (
+            <Button icon="image" shadowColor={accent} href={`/c/${code}/photos`}>
+              {invitation.photos.count ? 'Voir et ajouter des photos' : 'Ajouter mes photos'}
+            </Button>
+          ) : answered ? (
             <Button
               icon="calendar"
               shadowColor={accent}
@@ -97,7 +112,13 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
     >
       <View style={styles.host}>
         <Avatar person={invitation.host} size={28} />
-        <T variant="captionStrong">{invitation.isHost ? 'Aperçu de ton invitation' : `${invitation.host.name} t’invite`}</T>
+        <T variant="captionStrong">
+          {invitation.isHost
+            ? 'Aperçu de ton invitation'
+            : over
+              ? `${invitation.host.name} te dit merci`
+              : `${invitation.host.name} t’invite`}
+        </T>
       </View>
 
       <EventPoster
@@ -105,13 +126,28 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
         color={invitation.color}
         height={190}
         titleSize={invitation.title.length > 14 ? 36 : 44}
-        note="t'es invité·e !"
+        note={over ? 'c’était top !' : "t'es invité·e !"}
         isHeading
         pop
         style={{ boxShadow: `5px 5px 0px ${colors.ink}`, borderRadius: 26 }}
       />
 
       <HostMessages host={invitation.host} messages={invitation.messages} accent={accent} />
+
+      {hasStarted(invitation.at) ? (
+        <Link href={`/c/${code}/photos`} asChild>
+          <Pressable accessibilityRole="link" style={styles.photos}>
+            <Icon name="image" />
+            <View style={{ flex: 1 }}>
+              <T variant="label">{invitation.photos.count ? `Photos · ${invitation.photos.count}` : 'Les photos de la soirée'}</T>
+              <T variant="small" color={colors.inkMuted}>
+                Ajoute les tiennes, même les floues
+              </T>
+            </View>
+            <Icon name="chevronRight" size={18} strokeWidth={2} />
+          </Pressable>
+        </Link>
+      ) : null}
 
       {invitation.gift ? <GiftSection code={code} invitation={invitation} gift={invitation.gift} /> : null}
 
@@ -131,7 +167,7 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
             ) : (
               <>
                 {placeLabel(invitation.place, invitation.city)}
-                <T variant="body" color={colors.inkMuted}> · adresse visible après ta réponse</T>
+                {over ? null : <T variant="body" color={colors.inkMuted}> · adresse visible après ta réponse</T>}
               </>
             )}
           </T>
@@ -143,7 +179,16 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
         ) : null}
       </View>
 
-      {answered && invitation.me?.rsvp ? (
+      {over ? (
+        <Card style={styles.done}>
+          <T variant="section">Cette soirée est passée</T>
+          <T variant="body" color={colors.inkSoft}>
+            {invitation.me?.rsvp
+              ? WAS[invitation.me.rsvp]
+              : 'Plus besoin de répondre : ajoute tes photos ou regarde celles des autres.'}
+          </T>
+        </Card>
+      ) : answered && invitation.me?.rsvp ? (
         <Card style={styles.done}>
           <T variant="section">{DONE[invitation.me.rsvp]}</T>
           {invitation.me.bring ? (
@@ -199,6 +244,18 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
 
 const styles = StyleSheet.create({
   host: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  photos: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: colors.surface,
+    borderWidth: stroke,
+    borderColor: colors.ink,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    minHeight: 52,
+  },
   info: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
   done: { paddingVertical: 14, gap: 4, backgroundColor: colors.surface },
 });

@@ -46,6 +46,10 @@ class InvitationController extends Controller
      */
     public function respond(RespondToInvitationRequest $request, Party $party): JsonResponse
     {
+        if ($party->isOver()) {
+            throw ValidationException::withMessages(['rsvp' => 'Cette soirée est passée : plus besoin de répondre.']);
+        }
+
         $data = $request->validated();
         $rsvp = Rsvp::from($data['rsvp']);
 
@@ -171,15 +175,7 @@ class InvitationController extends Controller
      */
     private function currentGuest(Request $request, Party $party): ?Guest
     {
-        $byToken = Guest::findByToken($party, $request->header(self::TOKEN_HEADER));
-
-        if ($byToken) {
-            return $byToken;
-        }
-
-        $user = $request->user('sanctum');
-
-        return $user ? $party->guests()->whereBelongsTo($user)->first() : null;
+        return Guest::fromRequest($party, $request);
     }
 
     /**

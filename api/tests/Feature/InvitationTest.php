@@ -171,4 +171,20 @@ class InvitationTest extends TestCase
         $this->getJson("/api/v1/invitations/{$party->code}")
             ->assertJsonPath('counts', ['yes' => 2, 'maybe' => 0, 'no' => 1]);
     }
+
+    public function test_nobody_answers_once_the_party_is_over(): void
+    {
+        $party = Party::factory()->create(['starts_at' => now()->subHours(7)]);
+
+        $this->postJson("/api/v1/invitations/{$party->code}/response", ['name' => 'Sarah', 'rsvp' => 'yes'])
+            ->assertJsonValidationErrors(['rsvp' => 'Cette soirée est passée : plus besoin de répondre.']);
+        $this->assertSame(0, $party->guests()->count());
+    }
+
+    public function test_answers_are_still_taken_while_the_party_is_on(): void
+    {
+        $party = Party::factory()->create(['starts_at' => now()->subHours(2)]);
+
+        $this->postJson("/api/v1/invitations/{$party->code}/response", ['name' => 'Sarah', 'rsvp' => 'yes'])->assertCreated();
+    }
 }

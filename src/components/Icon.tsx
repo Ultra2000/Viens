@@ -17,7 +17,8 @@ export type IconName =
   | 'users'
   | 'gift'
   | 'euro'
-  | 'bell';
+  | 'bell'
+  | 'image';
 
 const shapes: Record<IconName, ReactNode> = {
   plus: <Path d="M12 5v14M5 12h14" />,
@@ -55,6 +56,13 @@ const shapes: Record<IconName, ReactNode> = {
   ),
   euro: <Path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9" />,
   bell: <Path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" />,
+  image: (
+    <>
+      <Rect x={3} y={4} width={18} height={16} rx={3} />
+      <Circle cx={9} cy={9.5} r={1.8} />
+      <Path d="M21 16l-5-5-9 9" />
+    </>
+  ),
 };
 
 export const iconNames = Object.keys(shapes) as IconName[];

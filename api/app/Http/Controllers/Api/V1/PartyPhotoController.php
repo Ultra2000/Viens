@@ -1,0 +1,142 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Enums\PosterColor;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\StorePartyPhotoRequest;
+use App\Http\Resources\PartyPhotoResource;
+use App\Models\Guest;
+use App\Models\Party;
+use App\Models\PartyPhoto;
+use App\Support\Activity;
+use App\Support\PhotoStorage;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/**
+ * Les photos de la soirée.
+ *
+ * Avec le lien (sans compte) : tout le monde voit la galerie et ajoute ses photos ;
+ * chacun peut retirer les siennes. L'organisateur, connecté, peut tout retirer et
+ * choisir les photos de l'album souvenir.
+ */
+class PartyPhotoController extends Controller
+{
+    /**
+     * La galerie, des plus récentes aux plus anciennes.
+     */
+    public function index(Request $request, Party $party): JsonResponse
+    {
+        [$guest, $isHost] = $this->viewer($request, $party);
+        $photos = $party->photos()->latest()->latest('id')->get();
+
+        return response()->json([
+            'title' => $party->title,
+            'color' => $party->color->value,
+            'canAdd' => $party->hasStarted(),
+            // Ceux qui ont partagé le plus en premier.
+            'authors' => $photos->countBy('author_name')->sortDesc()->keys(),
+            'photos' => $photos->map(fn (PartyPhoto $photo): PartyPhotoResource => new PartyPhotoResource($photo, $guest, $isHost)),
+        ]);
+    }
+
+    public function store(StorePartyPhotoRequest $request, Party $party): JsonResponse
+    {
+        if (! $party->hasStarted()) {
+            throw ValidationException::withMessages(['photo' => 'Les photos s’ajoutent une fois la soirée commencée.']);
+        }
+
+        [$guest, $isHost] = $this->viewer($request, $party);
+        $name = $isHost ? $party->host->name : ($guest->name ?? trim((string) $request->validated('name')));
+
+        if ($name === '') {
+            throw ValidationException::withMessages(['name' => 'Dis-nous ton prénom.']);
+        }
+
+        $photo = $party->photos()->make([
+            ...PhotoStorage::store($party, $request->file('photo')),
+            'by_host' => $isHost,
+            'author_name' => $name,
+            'author_color' => $isHost ? 'lime' : ($guest->color ?? PosterColor::forIndex(crc32(mb_strtolower($name)))->value),
+        ]);
+        $photo->guest()->associate($guest);
+        $photo->save();
+
+        if (! $isHost) {
+            Activity::photosAdded($party, $photo, $guest);
+        }
+
+        return (new PartyPhotoResource($photo, $guest, $isHost))->response()->setStatusCode(Response::HTTP_CREATED);
+    }
+
+    /**
+     * Retirer une photo : la sienne, ou n'importe laquelle pour l'organisateur.
+     */
+    public function destroy(Request $request, Party $party, PartyPhoto $photo): Response
+    {
+        [$guest, $isHost] = $this->viewer($request, $party);
+
+        abort_unless($isHost || ($guest && $photo->guest_id === $guest->id), Response::HTTP_FORBIDDEN, 'Tu ne peux retirer que tes photos.');
+
+        $photo->delete();
+
+        return response()->noContent();
+    }
+
+    /**
+     * L'organisateur choisit les photos de l'album souvenir (toutes les autres en sortent).
+     */
+    public function album(Request $request, Party $party): JsonResponse
+    {
+        Gate::authorize('update', $party);
+
+        $data = $request->validate([
+            'photoIds' => ['present', 'array', 'max:500'],
+            'photoIds.*' => ['string'],
+        ]);
+
+        $party->photos()->update(['in_album' => false]);
+        $count = $party->photos()->whereKey($data['photoIds'])->update(['in_album' => true]);
+
+        return response()->json(['inAlbum' => $count]);
+    }
+
+    /**
+     * Le fichier de la photo. Son identifiant n'est connu que de ceux qui voient la galerie.
+     */
+    public function file(PartyPhoto $photo): StreamedResponse
+    {
+        return $this->send($photo->path);
+    }
+
+    public function thumb(PartyPhoto $photo): StreamedResponse
+    {
+        return $this->send($photo->thumb_path ?? $photo->path);
+    }
+
+    private function send(string $path): StreamedResponse
+    {
+        abort_unless(Storage::disk(PartyPhoto::DISK)->exists($path), Response::HTTP_NOT_FOUND);
+
+        return Storage::disk(PartyPhoto::DISK)->response($path, null, [
+            // Une photo ne change jamais : le téléphone la garde en cache.
+            'Cache-Control' => 'public, max-age=31536000, immutable',
+        ]);
+    }
+
+    /**
+     * @return array{0: Guest|null, 1: bool}
+     */
+    private function viewer(Request $request, Party $party): array
+    {
+        $isHost = $request->user('sanctum')?->id === $party->user_id;
+
+        return [$isHost ? null : Guest::fromRequest($party, $request), $isHost];
+    }
+}

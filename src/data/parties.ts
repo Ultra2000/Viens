@@ -16,7 +16,15 @@ export function isUpcoming(party: Party, now = Date.now()) {
   return !when || new Date(when).getTime() >= now - PARTY_LENGTH_MS;
 }
 
-/** La soirée a eu lieu (date fixée et passée) : l'écran de gestion devient « Après la soirée ». */
-export function isOver(party: Party, now = Date.now()) {
+/** La soirée a commencé (date fixée et atteinte) : on peut y ajouter des photos. */
+export function hasStarted(at: string | null, now = Date.now()) {
+  return !!at && new Date(at).getTime() <= now;
+}
+
+/**
+ * La soirée a eu lieu (date fixée et passée) : l'écran de gestion devient « Après la soirée »,
+ * et l'invitation ne demande plus qui vient.
+ */
+export function isOver(party: { at: string | null }, now = Date.now()) {
   return !!party.at && new Date(party.at).getTime() < now - PARTY_LENGTH_MS;
 }

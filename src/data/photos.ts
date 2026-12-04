@@ -1,0 +1,145 @@
+/**
+ * Photos de la soirée : la galerie (avec le lien), l'envoi depuis la pellicule, l'album souvenir.
+ *
+ * Avant l'envoi, chaque photo est réduite (2000 px au plus, JPEG) : l'envoi est rapide,
+ * le serveur reste léger, et ça passe sous les limites d'envoi de PHP.
+ */
+import { useCallback, useEffect, useState } from 'react';
+import { Platform } from 'react-native';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import * as ImagePicker from 'expo-image-picker';
+import { API_URL, ApiError, request } from '@/api/client';
+import { authToken } from './session';
+import { guestHeaders, loadParties } from './store';
+import type { PartyPhoto, PhotoGallery } from './types';
+
+/** Plus grand côté d'une photo envoyée. */
+const MAX_SIDE = 2000;
+
+/** Une photo choisie, prête à partir. */
+export interface PickedPhoto {
+  uri: string;
+  width: number;
+  height: number;
+}
+
+export function usePhotoGallery(code: string | undefined) {
+  const [data, setData] = useState<PhotoGallery | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  /** Incrémenté pour recharger. */
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    if (!code) return;
+    let current = true;
+    guestHeaders(code)
+      .then((headers) => request<PhotoGallery>(`/invitations/${code}/photos`, headers))
+      .then((gallery) => {
+        if (!current) return;
+        setData(gallery);
+        setError(null);
+      })
+      .catch((e) => {
+        if (!current) return;
+        setError(e instanceof ApiError && e.status === 404 ? 'Introuvable.' : e instanceof Error ? e.message : 'Une erreur est survenue.');
+      })
+      .finally(() => {
+        if (current) setLoading(false);
+      });
+    return () => {
+      current = false;
+    };
+  }, [code, version]);
+
+  const reload = useCallback(() => {
+    setLoading(true);
+    setVersion((v) => v + 1);
+  }, []);
+
+  return { data, setData, loading, error, reload };
+}
+
+/** Ouvre la pellicule (aucune autorisation à demander pour choisir des photos). */
+export async function pickPhotos(): Promise<PickedPhoto[]> {
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ['images'],
+    allowsMultipleSelection: true,
+    selectionLimit: 30,
+    orderedSelection: true,
+    quality: 1,
+  });
+  if (result.canceled) return [];
+  return result.assets.map((a) => ({ uri: a.uri, width: a.width, height: a.height }));
+}
+
+/** Réduit la photo et la convertit en JPEG (les HEIC de l'iPhone aussi). */
+async function shrink(photo: PickedPhoto): Promise<PickedPhoto> {
+  const context = ImageManipulator.manipulate(photo.uri);
+  const longest = Math.max(photo.width, photo.height);
+  if (longest > MAX_SIDE) {
+    context.resize(photo.width >= photo.height ? { width: MAX_SIDE, height: null } : { width: null, height: MAX_SIDE });
+  }
+  const image = await context.renderAsync();
+  const saved = await image.saveAsync({ compress: 0.8, format: SaveFormat.JPEG });
+  return { uri: saved.uri, width: saved.width, height: saved.height };
+}
+
+/**
+ * Envoie une photo. name : le prénom, pour quelqu'un que la soirée ne connaît pas encore.
+ * (Multipart : le client JSON habituel ne convient pas.)
+ */
+export async function uploadPhoto(code: string, picked: PickedPhoto, name: string): Promise<PartyPhoto> {
+  const photo = await shrink(picked);
+  const form = new FormData();
+  if (Platform.OS === 'web') {
+    form.append('photo', await (await fetch(photo.uri)).blob(), 'photo.jpg');
+  } else {
+    // React Native envoie le fichier à partir de son adresse locale.
+    form.append('photo', { uri: photo.uri, name: 'photo.jpg', type: 'image/jpeg' } as unknown as Blob);
+  }
+  if (name.trim()) form.append('name', name.trim());
+
+  const { token, guestToken } = await guestHeaders(code);
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (guestToken) headers['X-Guest-Token'] = guestToken;
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}/invitations/${code}/photos`, { method: 'POST', headers, body: form });
+  } catch {
+    throw new ApiError('Impossible de joindre le serveur. Vérifie ta connexion.', 0);
+  }
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const fields = (data?.errors ?? {}) as Record<string, string[]>;
+    const message =
+      response.status === 413
+        ? 'Cette photo est trop lourde.'
+        : response.status === 429
+          ? 'Doucement ! Réessaie dans une minute.'
+          : (fields.photo?.[0] ?? fields.name?.[0] ?? (data?.message as string | undefined) ?? 'Une erreur est survenue.');
+    throw new ApiError(message, response.status, fields);
+  }
+  return data as PartyPhoto;
+}
+
+export async function deletePhoto(code: string, photoId: string) {
+  await request(`/invitations/${code}/photos/${photoId}`, { method: 'DELETE', ...(await guestHeaders(code)) });
+}
+
+/** L'organisateur choisit les photos de l'album souvenir. */
+export async function saveAlbum(partyId: string, photoIds: string[]) {
+  const res = await request<{ inAlbum: number }>(`/parties/${partyId}/photos/album`, {
+    method: 'PUT',
+    token: authToken(),
+    body: { photoIds },
+  });
+  return res.inAlbum;
+}
+
+/** Après un envoi : les compteurs de « Mes soirées » (bilan de la soirée) se mettent à jour. */
+export function refreshPartyCounts() {
+  if (authToken()) loadParties();
+}

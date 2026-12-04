@@ -1,0 +1,191 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Guest;
+use App\Models\Party;
+use App\Models\PartyPhoto;
+use App\Models\User;
+use App\Notifications\ActivityNotification;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class PartyPhotoTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake(PartyPhoto::DISK);
+    }
+
+    public function test_anyone_with_the_link_adds_a_photo_with_their_name(): void
+    {
+        $party = $this->pastParty();
+
+        $response = $this->post("/api/v1/invitations/{$party->code}/photos", [
+            'photo' => UploadedFile::fake()->image('soiree.jpg', 1600, 1200),
+            'name' => 'Sarah',
+        ], ['Accept' => 'application/json']);
+
+        $response->assertCreated()
+            ->assertJsonPath('author.name', 'Sarah')
+            ->assertJsonPath('width', 1600)
+            ->assertJsonPath('mine', false);
+        $photo = PartyPhoto::sole();
+        Storage::disk(PartyPhoto::DISK)->assertExists([$photo->path, $photo->thumb_path]);
+        [$thumbWidth] = getimagesizefromstring(Storage::disk(PartyPhoto::DISK)->get($photo->thumb_path));
+        $this->assertSame(480, $thumbWidth);
+    }
+
+    public function test_a_known_guest_is_recognised_and_can_remove_only_their_photos(): void
+    {
+        $party = $this->pastParty();
+        Guest::factory()->for($party)->withToken('secret-awa')->create(['name' => 'Awa', 'color' => 'lilac']);
+        $someoneElses = PartyPhoto::factory()->for($party)->create();
+
+        $id = $this->withHeader('X-Guest-Token', 'secret-awa')
+            ->post("/api/v1/invitations/{$party->code}/photos", ['photo' => UploadedFile::fake()->image('a.jpg')], ['Accept' => 'application/json'])
+            ->assertCreated()
+            ->assertJsonPath('author.name', 'Awa')
+            ->assertJsonPath('author.color', 'lilac')
+            ->assertJsonPath('mine', true)
+            ->json('id');
+
+        $this->withHeader('X-Guest-Token', 'secret-awa')
+            ->deleteJson("/api/v1/invitations/{$party->code}/photos/{$someoneElses->id}")
+            ->assertForbidden();
+        $this->withHeader('X-Guest-Token', 'secret-awa')
+            ->deleteJson("/api/v1/invitations/{$party->code}/photos/{$id}")
+            ->assertNoContent();
+
+        $this->assertModelExists($someoneElses);
+        $this->assertSame(1, $party->photos()->count());
+    }
+
+    public function test_a_name_is_needed_without_being_a_known_guest(): void
+    {
+        $party = $this->pastParty();
+
+        $this->post("/api/v1/invitations/{$party->code}/photos", ['photo' => UploadedFile::fake()->image('a.jpg')], ['Accept' => 'application/json'])
+            ->assertJsonValidationErrors('name');
+    }
+
+    public function test_only_pictures_are_accepted(): void
+    {
+        $party = $this->pastParty();
+
+        $this->post("/api/v1/invitations/{$party->code}/photos", [
+            'photo' => UploadedFile::fake()->create('notes.pdf', 100, 'application/pdf'),
+            'name' => 'Sarah',
+        ], ['Accept' => 'application/json'])->assertJsonValidationErrors('photo');
+    }
+
+    public function test_photos_wait_for_the_party_to_start(): void
+    {
+        $party = Party::factory()->create(['starts_at' => now()->addDays(3)]);
+
+        $this->post("/api/v1/invitations/{$party->code}/photos", [
+            'photo' => UploadedFile::fake()->image('a.jpg'),
+            'name' => 'Sarah',
+        ], ['Accept' => 'application/json'])->assertJsonValidationErrors('photo');
+
+        $this->getJson("/api/v1/invitations/{$party->code}/photos")->assertOk()->assertJsonPath('canAdd', false);
+    }
+
+    public function test_the_host_is_told_once_per_person_when_photos_arrive(): void
+    {
+        $party = $this->pastParty();
+
+        foreach (range(1, 3) as $i) {
+            $this->post("/api/v1/invitations/{$party->code}/photos", [
+                'photo' => UploadedFile::fake()->image("{$i}.jpg"),
+                'name' => 'Sarah',
+            ], ['Accept' => 'application/json'])->assertCreated();
+        }
+
+        $notifications = $party->host->notifications()->where('type', ActivityNotification::class)->get();
+        $this->assertCount(1, $notifications);
+        $this->assertSame('Sarah a ajouté 3 photos', $notifications->first()->data['title']);
+        $this->assertSame("/soiree/{$party->id}/photos", $notifications->first()->data['href']);
+    }
+
+    public function test_the_gallery_lists_photos_and_who_shared_them(): void
+    {
+        $party = $this->pastParty();
+        PartyPhoto::factory()->for($party)->count(2)->create(['author_name' => 'Inès']);
+        PartyPhoto::factory()->for($party)->create(['author_name' => 'Yanis']);
+
+        $this->getJson("/api/v1/invitations/{$party->code}/photos")
+            ->assertOk()
+            ->assertJsonCount(3, 'photos')
+            ->assertJsonPath('authors', ['Inès', 'Yanis'])
+            ->assertJsonPath('canAdd', true);
+
+        Sanctum::actingAs($party->host);
+        $this->getJson("/api/v1/parties/{$party->id}")
+            ->assertJsonPath('photos', ['count' => 3, 'authors' => 2]);
+    }
+
+    public function test_the_host_picks_the_album_and_can_remove_any_photo(): void
+    {
+        $party = $this->pastParty();
+        [$first, $second, $third] = PartyPhoto::factory()->for($party)->count(3)->create();
+        $third->update(['in_album' => true]);
+        Sanctum::actingAs($party->host);
+
+        $this->putJson("/api/v1/parties/{$party->id}/photos/album", ['photoIds' => [$first->id, $second->id]])
+            ->assertOk()
+            ->assertJsonPath('inAlbum', 2);
+
+        $this->assertTrue($first->fresh()->in_album);
+        $this->assertFalse($third->fresh()->in_album);
+
+        $this->deleteJson("/api/v1/invitations/{$party->code}/photos/{$third->id}")->assertNoContent();
+        $this->assertModelMissing($third);
+    }
+
+    public function test_someone_else_cannot_pick_the_album(): void
+    {
+        $party = $this->pastParty();
+        Sanctum::actingAs(User::factory()->device()->create());
+
+        $this->putJson("/api/v1/parties/{$party->id}/photos/album", ['photoIds' => []])->assertForbidden();
+    }
+
+    public function test_the_file_and_its_thumbnail_are_served_and_cached(): void
+    {
+        $party = $this->pastParty();
+        $id = $this->post("/api/v1/invitations/{$party->code}/photos", [
+            'photo' => UploadedFile::fake()->image('a.jpg', 800, 600),
+            'name' => 'Sarah',
+        ], ['Accept' => 'application/json'])->json('id');
+
+        $this->get("/api/v1/photos/{$id}")->assertOk()->assertHeader('Cache-Control', 'immutable, max-age=31536000, public');
+        $this->get("/api/v1/photos/{$id}/thumb")->assertOk();
+        $this->get('/api/v1/photos/01jzzzzzzzzzzzzzzzzzzzzzzz')->assertNotFound();
+    }
+
+    public function test_deleting_the_party_removes_its_files(): void
+    {
+        $party = $this->pastParty();
+        $this->post("/api/v1/invitations/{$party->code}/photos", [
+            'photo' => UploadedFile::fake()->image('a.jpg'),
+            'name' => 'Sarah',
+        ], ['Accept' => 'application/json'])->assertCreated();
+        Sanctum::actingAs($party->host);
+
+        $this->deleteJson("/api/v1/parties/{$party->id}")->assertNoContent();
+
+        $this->assertSame([], Storage::disk(PartyPhoto::DISK)->allFiles());
+    }
+
+    private function pastParty(): Party
+    {
+        return Party::factory()->create(['starts_at' => now()->subDay()]);
+    }
+}

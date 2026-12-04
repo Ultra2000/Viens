@@ -4,6 +4,7 @@ import { Link, type Href } from 'expo-router';
 import { AvatarStack, Button, Card, CardRow, EventPoster, HandNote, Icon, IconButton, Screen, StatCard, T } from '@/components';
 import type { IconName } from '@/components/Icon';
 import { formatAgo, formatLong } from '@/data/format';
+import { shareLink } from '@/data/notify';
 import type { Party } from '@/data/types';
 import { colors, posterColors } from '@/theme';
 
@@ -11,7 +12,8 @@ import { colors, posterColors } from '@/theme';
 export function PartyOverScreen({ party }: { party: Party }) {
   const accent = posterColors[party.color];
   const came = party.guests.filter((g) => g.rsvp === 'yes');
-  const brought = came.filter((g) => g.bring).length;
+  const { count: photos, authors } = party.photos;
+  const photoLink = `${party.shareUrl}/photos`;
   // Un message envoyé après le début de la soirée : le merci est parti.
   const thanked = party.messages.find((m) => new Date(m.at).getTime() > new Date(party.at!).getTime());
 
@@ -40,11 +42,29 @@ export function PartyOverScreen({ party }: { party: Party }) {
 
       <View accessibilityLabel="Bilan" style={styles.stats}>
         <StatCard value={came.length} label={came.length > 1 ? 'sont venus' : 'est venu'} highlight />
-        <StatCard value={brought} label={brought > 1 ? 'ont ramené' : 'a ramené'} />
-        <StatCard value={party.guests.length} label={party.guests.length > 1 ? 'réponses' : 'réponse'} />
+        <StatCard value={photos} label={photos > 1 ? 'photos' : 'photo'} />
+        <StatCard value={authors} label={authors > 1 ? 'ont partagé' : 'a partagé'} />
       </View>
 
       <Card>
+        <Row
+          icon="image"
+          href={`/soiree/${party.id}/photos`}
+          title="Galerie photo"
+          subtitle={photos ? `${photos} photo${photos > 1 ? 's' : ''} · choisis celles de l’album souvenir` : 'Pas encore de photo'}
+        />
+        <Pressable accessibilityRole="button" onPress={() => shareLink(`Les photos de ${party.title}`, photoLink)}>
+          <CardRow>
+            <Icon name="share" />
+            <View style={{ flex: 1 }}>
+              <T variant="label">Lien pour ajouter des photos</T>
+              <T variant="small" color={colors.inkMuted} numberOfLines={1}>
+                {photoLink.replace(/^https?:\/\//, '')}
+              </T>
+            </View>
+            <Icon name="chevronRight" size={18} strokeWidth={2} />
+          </CardRow>
+        </Pressable>
         <Row
           icon="send"
           href={`/soiree/${party.id}/message?merci=1`}

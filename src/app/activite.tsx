@@ -14,6 +14,7 @@ const KIND_ICON: Record<ActivityItem['kind'], IconName> = {
   poll: 'calendar',
   gift: 'euro',
   draw: 'gift',
+  photo: 'image',
 };
 
 /** Fil d'activité de l'organisateur : réponses, votes, participations, tirages. */

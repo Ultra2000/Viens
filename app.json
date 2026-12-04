@@ -31,6 +31,14 @@
       "expo-splash-screen",
       "expo-secure-store",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Viens a besoin de tes photos pour les ajouter à l’album de la soirée.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-notifications",
         {
           "color": "#17132A",

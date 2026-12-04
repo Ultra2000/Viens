@@ -10,6 +10,7 @@ use App\Http\Resources\PartyResource;
 use App\Models\BringItem;
 use App\Models\Party;
 use App\Support\Activity;
+use App\Support\PhotoStorage;
 use App\Support\Push;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -45,6 +46,7 @@ class PartyController extends Controller
                 'dateOptions' => fn ($query) => $query->withCount('voters'),
                 'giftIdeas' => fn ($query) => $query->withCount('voters'),
             ])
+            ->withCount(Party::photoCounts())
             ->get()
             ->sortBy(fn (Party $party): string => ($party->starts_at ?? $party->dateOptions->first()?->starts_at)?->toIso8601String() ?? '9999')
             ->values();
@@ -166,6 +168,7 @@ class PartyController extends Controller
         Gate::authorize('delete', $party);
 
         $party->delete();
+        PhotoStorage::forget($party);
         Activity::forget($party->host, "/soiree/{$party->id}");
 
         return response()->noContent();

@@ -64,6 +64,7 @@ class InvitationResource extends JsonResource
             'kittyEnabled' => $this->kitty_enabled,
             'kittyUrl' => $hasAnswered ? $this->kitty_url : null,
             'counts' => $this->rsvpCounts(),
+            'photos' => $this->photoStats(),
             // Avec le mode surprise, seulement pour le lien des complices (clé dans X-Gift-Key).
             'gift' => $this->giftVisibleWith($request->header(InvitationController::GIFT_KEY_HEADER))
                 ? new PartyGiftResource($this->resource, false, $guest)
