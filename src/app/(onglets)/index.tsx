@@ -146,6 +146,16 @@ function MesSoirees({ user }: { user: User }) {
         );
       })}
 
+      {tab === 'upcoming' ? (
+        <Link href="/code" asChild>
+          <Pressable accessibilityRole="link" style={styles.reuse}>
+            <T variant="label" style={{ textAlign: 'center' }}>
+              Tu as un code de soirée ?
+            </T>
+          </Pressable>
+        </Link>
+      ) : null}
+
       {__DEV__ ? (
         <View style={styles.demo}>
           <T variant="small" color={colors.inkMuted}>

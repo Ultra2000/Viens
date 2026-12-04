@@ -96,6 +96,7 @@ export default function RootLayout() {
         <Stack.Screen name="activite" options={{ title: 'Activité' }} />
         <Stack.Screen name="profil" options={{ title: 'Mon profil', presentation: 'modal' }} />
         <Stack.Screen name="connexion" options={{ title: 'Connexion' }} />
+        <Stack.Screen name="code" options={{ title: 'Code de soirée' }} />
       </Stack>
     </SafeAreaProvider>
   );

@@ -303,6 +303,21 @@ async function loadInvitation(code: string, giftKey?: string) {
 }
 
 /**
+ * Cherche une soirée à partir du code tapé à la main. Renvoie null si le code n'existe pas.
+ * L'invitation trouvée est gardée : l'ouvrir ensuite ne la recharge pas à vide.
+ */
+export async function findInvitation(code: string): Promise<Invitation | null> {
+  try {
+    const data = await request<Invitation>(`/invitations/${code}`, await guestHeaders(code));
+    set((s) => ({ ...s, invitations: { ...s.invitations, [code]: { data, loading: false, error: null } } }));
+    return data;
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw new Error(message(e));
+  }
+}
+
+/**
  * Une invitation ouverte depuis son lien. error vaut 'not_found' si le code n'existe pas.
  * giftKey : la clé du lien des complices (?k=…), qui montre le cadeau commun.
  */

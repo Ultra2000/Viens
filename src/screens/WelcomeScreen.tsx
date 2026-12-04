@@ -67,6 +67,9 @@ export function WelcomeScreen() {
       <Button variant="ghost" onPress={() => router.push('/profil?mode=email')} style={{ alignSelf: 'flex-start', marginLeft: -8 }}>
         J’ai déjà un compte
       </Button>
+      <Button variant="ghost" href="/code" style={{ alignSelf: 'flex-start', marginLeft: -8, marginTop: -16 }}>
+        J’ai un code de soirée
+      </Button>
       <HandNote rotate={-3} style={{ alignSelf: 'flex-end' }}>pas de mot de passe !</HandNote>
       {__DEV__ && process.env.EXPO_PUBLIC_DEMO_TOKEN ? (
         <Button variant="ghost" onPress={demo} style={{ alignSelf: 'flex-start', marginLeft: -8 }}>
