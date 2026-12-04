@@ -18,8 +18,8 @@ use Illuminate\Support\Str;
  * Une personne qui a répondu à une invitation, sans compte.
  * Elle garde un jeton (côté appareil) pour modifier sa réponse.
  */
-#[Fillable(['name', 'color', 'rsvp', 'note'])]
-#[Hidden(['token_hash'])]
+#[Fillable(['name', 'color', 'rsvp', 'note', 'plus_ones', 'plus_one_names', 'email'])]
+#[Hidden(['token_hash', 'email'])]
 class Guest extends Model
 {
     /** @use HasFactory<GuestFactory> */
@@ -32,6 +32,8 @@ class Guest extends Model
     {
         return [
             'rsvp' => Rsvp::class,
+            'plus_ones' => 'integer',
+            'plus_one_names' => 'array',
         ];
     }
 
@@ -70,6 +72,21 @@ class Guest extends Model
         $user = $request->user('sanctum');
 
         return $user ? $party->guests()->whereBelongsTo($user)->first() : null;
+    }
+
+    /**
+     * Valeurs par défaut, comme en base.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'plus_ones' => 0,
+    ];
+
+    /** « Inès +2 », pour l'organisateur. */
+    public function nameWithPlusOnes(): string
+    {
+        return $this->plus_ones > 0 ? "{$this->name} +{$this->plus_ones}" : $this->name;
     }
 
     /** Deux lettres pour l'avatar : « Inès » → « IN ». */

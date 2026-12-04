@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ApiError } from '@/api/client';
-import { Button, Card, CardRow, IconButton, Screen, Switch, T, TextField } from '@/components';
+import { Button, Card, CardRow, IconButton, Screen, Stepper, Switch, T, TextField } from '@/components';
+import { MAX_PLUS_ONES } from '@/data/parties';
 import { formatDay, formatShort, upcomingWeekendEvenings } from '@/data/format';
 import { confirmAction } from '@/data/notify';
 import { deleteParty, updateParty, useParty, type PartyPatch } from '@/data/store';
@@ -36,6 +37,7 @@ function Formulaire({ party }: { party: Party }) {
   const [description, setDescription] = useState(party.description ?? '');
   const [bring, setBring] = useState(party.bringEnabled);
   const [kitty, setKitty] = useState(party.kittyEnabled);
+  const [plusOnes, setPlusOnes] = useState(party.maxPlusOnes);
   const [kittyUrl, setKittyUrl] = useState(party.kittyUrl ?? '');
   const [busy, setBusy] = useState<'save' | 'delete' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -68,6 +70,7 @@ function Formulaire({ party }: { party: Party }) {
     if (text(description) !== party.description) patch.description = text(description);
     if (bring !== party.bringEnabled) patch.bringEnabled = bring;
     if (kitty !== party.kittyEnabled) patch.kittyEnabled = kitty;
+    if (plusOnes !== party.maxPlusOnes) patch.maxPlusOnes = plusOnes;
     if (text(kittyUrl) !== party.kittyUrl) patch.kittyUrl = text(kittyUrl);
     return patch;
   }
@@ -207,6 +210,15 @@ function Formulaire({ party }: { party: Party }) {
             </T>
           </View>
           <Switch label="Activer qui ramène quoi" value={bring} onValueChange={setBring} knobColor={accent} />
+        </CardRow>
+        <CardRow>
+          <View style={{ flex: 1 }}>
+            <T variant="label">Accompagnants</T>
+            <T variant="small" color={colors.inkMuted} style={{ fontFamily: fonts.sans }}>
+              {plusOnes ? `Jusqu’à ${plusOnes} personne${plusOnes > 1 ? 's' : ''} en plus par invité` : 'Chacun vient seul'}
+            </T>
+          </View>
+          <Stepper label="Personnes en plus par invité" value={plusOnes} onChange={setPlusOnes} max={MAX_PLUS_ONES} highlight />
         </CardRow>
         <CardRow last>
           <View style={{ flex: 1 }}>

@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\PartyKind;
 use App\Enums\PosterColor;
+use App\Models\Party;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -36,6 +37,7 @@ class UpdatePartyRequest extends FormRequest
             'bringEnabled' => ['sometimes', 'required', 'boolean'],
             'kittyEnabled' => ['sometimes', 'required', 'boolean'],
             'kittyUrl' => ['sometimes', 'nullable', 'url:https', 'max:255'],
+            'maxPlusOnes' => ['sometimes', 'required', 'integer', 'min:0', 'max:'.Party::MAX_PLUS_ONES],
         ];
     }
 }

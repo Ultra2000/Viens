@@ -25,6 +25,9 @@ export interface Guest extends Person {
   id: string;
   /** Nul pour un invité qui a seulement voté au sondage. */
   rsvp: Rsvp | null;
+  /** Accompagnants (« +2 »), et leurs prénoms s'il les a donnés. */
+  plusOnes: number;
+  plusOneNames: string[];
   /** « Vient avec +1 », « Ramène : chips »… */
   note: string | null;
   bring: string | null;
@@ -95,6 +98,9 @@ interface PartyBase {
   bringEnabled: boolean;
   kittyEnabled: boolean;
   kittyUrl: string | null;
+  /** L'organisateur accepte jusqu'à N personnes en plus par invité (0 : pas d'accompagnant). */
+  maxPlusOnes: number;
+  /** yes compte des personnes, accompagnants compris. */
   counts: RsvpCounts;
   /** Photos de la soirée, et nombre de personnes qui en ont partagé. */
   photos: { count: number; authors: number };
@@ -119,7 +125,15 @@ export interface Invitation extends PartyBase {
   dateOptions: (DateOption & { mine: boolean })[] | null;
   items: BringItem[];
   /** L'invité qui regarde, reconnu par son jeton. bring : « 2 boissons, chips ». */
-  me: { name: string; rsvp: Rsvp | null; bring: string | null } | null;
+  me: {
+    name: string;
+    rsvp: Rsvp | null;
+    bring: string | null;
+    plusOnes: number;
+    plusOneNames: string[];
+    /** Pour recevoir les infos de la soirée (facultatif). */
+    email: string | null;
+  } | null;
   /** Le cadeau commun, s'il est visible avec ce lien (mode surprise : lien des complices). */
   gift: InvitationGift | null;
 }

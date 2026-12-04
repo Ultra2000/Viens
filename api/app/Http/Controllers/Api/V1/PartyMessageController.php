@@ -8,6 +8,7 @@ use App\Http\Requests\StorePartyMessageRequest;
 use App\Http\Resources\PartyResource;
 use App\Models\Party;
 use App\Models\PartyMessage;
+use App\Support\GuestMail;
 use App\Support\Push;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
@@ -38,6 +39,14 @@ class PartyMessageController extends Controller
             "{$party->host->name} · {$party->title}",
             Str::limit($message->body, 140),
             ['href' => "/c/{$party->code}"],
+        );
+
+        // Et ceux qui ont laissé leur e-mail en répondant.
+        GuestMail::send(
+            $party,
+            $request->validated('audience') === 'came' ? 'came' : 'all',
+            "Un mot de {$party->host->name}",
+            [$message->body],
         );
 
         return (new PartyResource($party->loadDetails()))

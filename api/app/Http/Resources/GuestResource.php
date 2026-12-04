@@ -24,6 +24,8 @@ class GuestResource extends JsonResource
             'initials' => $this->initials(),
             'color' => $this->color,
             'rsvp' => $this->rsvp?->value,
+            'plusOnes' => $this->plus_ones,
+            'plusOneNames' => $this->plus_one_names ?? [],
             'note' => $this->note,
             'bring' => $this->whenLoaded('claims', fn (): ?string => $this->bringSummary()),
             'giftAmount' => $this->gift_amount,

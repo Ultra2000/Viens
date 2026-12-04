@@ -62,6 +62,7 @@ class PartyResource extends JsonResource
             'items' => $this->items->map(fn (BringItem $item): BringItemResource => new BringItemResource($item, $myEntry))->values(),
             'kittyEnabled' => $this->kitty_enabled,
             'kittyUrl' => $isHost || $myEntry ? $this->kitty_url : null,
+            'maxPlusOnes' => $this->max_plus_ones,
             'counts' => $this->rsvpCounts(),
             'photos' => $this->photoStats(),
             // Le cadeau commun n'est visible ici que par l'organisateur (les invités passent par le lien).

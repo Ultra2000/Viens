@@ -27,7 +27,9 @@ class Activity
     public static function responded(Party $party, Guest $guest, ?string $bringSummary): void
     {
         $title = match ($guest->rsvp) {
-            Rsvp::Yes => "{$guest->name} vient",
+            Rsvp::Yes => $guest->plus_ones > 0
+                ? "{$guest->name} vient avec {$guest->plus_ones} personne".($guest->plus_ones > 1 ? 's' : '')
+                : "{$guest->name} vient",
             Rsvp::Maybe => "{$guest->name} viendra peut-être",
             default => "{$guest->name} ne vient pas",
         };

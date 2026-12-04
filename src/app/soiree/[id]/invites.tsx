@@ -86,9 +86,9 @@ export default function Invites() {
             <CardRow key={g.id} last={i === list.length - 1} style={{ paddingVertical: 9 }}>
               <Avatar person={g} size={34} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <T variant="bodyStrong">{g.name}</T>
+                <T variant="bodyStrong">{g.plusOnes ? `${g.name} +${g.plusOnes}` : g.name}</T>
                 <T variant="small" color={colors.inkMuted} numberOfLines={1}>
-                  {g.note ?? 'Pas de message'}
+                  {[g.plusOneNames.length ? `avec ${g.plusOneNames.join(', ')}` : null, g.note].filter(Boolean).join(' · ') || 'Pas de message'}
                 </T>
               </View>
               <View style={[styles.pill, { backgroundColor: STATUS[g.rsvp ?? 'poll'].bg }]}>

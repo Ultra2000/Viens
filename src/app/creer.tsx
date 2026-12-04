@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Svg, { Circle } from 'react-native-svg';
-import { Button, Card, CardRow, Chip, HandNote, IconButton, Screen, Switch, T, TextField } from '@/components';
+import { Button, Card, CardRow, Chip, HandNote, IconButton, Screen, Stepper, Switch, T, TextField } from '@/components';
+import { MAX_PLUS_ONES } from '@/data/parties';
 import { formatDay, formatShort, upcomingWeekendEvenings } from '@/data/format';
 import { registerForPush } from '@/data/push';
 import { createParty } from '@/data/store';
@@ -61,6 +62,7 @@ export default function Creer() {
   const [where, setWhere] = useState(from.where || from.city || '');
   const [bring, setBring] = useState(from.bring !== '0');
   const [kitty, setKitty] = useState(false);
+  const [plusOnes, setPlusOnes] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -99,6 +101,7 @@ export default function Creer() {
         where,
         bringEnabled: bring,
         kittyEnabled: kitty,
+        maxPlusOnes: plusOnes,
         ...(samePlace ? { city: from.city, address: from.address } : {}),
         ...(from.from
           ? {
@@ -260,6 +263,15 @@ export default function Creer() {
             </T>
           </View>
           <Switch label="Activer qui ramène quoi" value={bring} onValueChange={setBring} knobColor={cover} />
+        </CardRow>
+        <CardRow>
+          <View style={{ flex: 1 }}>
+            <T variant="label">Accompagnants</T>
+            <T variant="small" color={colors.inkMuted} style={{ fontFamily: fonts.sans }}>
+              {plusOnes ? `Jusqu’à ${plusOnes} personne${plusOnes > 1 ? 's' : ''} en plus par invité` : 'Chacun vient seul'}
+            </T>
+          </View>
+          <Stepper label="Personnes en plus par invité" value={plusOnes} onChange={setPlusOnes} max={MAX_PLUS_ONES} highlight />
         </CardRow>
         <CardRow last>
           <View style={{ flex: 1 }}>

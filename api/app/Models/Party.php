@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\PartyKind;
 use App\Enums\PosterColor;
+use App\Enums\Rsvp;
 use Database\Factories\PartyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 #[Fillable([
     'title', 'color', 'kind', 'starts_at', 'place', 'city', 'address',
     'description', 'bring_enabled', 'kitty_enabled', 'kitty_url',
-    'gift_enabled', 'gift_for', 'gift_goal', 'gift_surprise', 'gift_url',
+    'gift_enabled', 'gift_for', 'gift_goal', 'gift_surprise', 'gift_url', 'max_plus_ones',
 ])]
 class Party extends Model
 {
@@ -28,6 +29,9 @@ class Party extends Model
 
     /** Durée d'une soirée, en heures : au-delà, elle est terminée. */
     public const LENGTH_HOURS = 6;
+
+    /** Accompagnants qu'un organisateur peut accepter par invité, au plus. */
+    public const MAX_PLUS_ONES = 5;
 
     /** Caractères des codes d'invitation : sans 0/O, 1/l/i, pour être lus à voix haute. */
     public const CODE_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
@@ -40,6 +44,7 @@ class Party extends Model
     protected $attributes = [
         'gift_enabled' => false,
         'gift_surprise' => true,
+        'max_plus_ones' => 0,
     ];
 
     /**
@@ -56,6 +61,7 @@ class Party extends Model
             'gift_enabled' => 'boolean',
             'gift_goal' => 'integer',
             'gift_surprise' => 'boolean',
+            'max_plus_ones' => 'integer',
         ];
     }
 
@@ -230,6 +236,8 @@ class Party extends Model
     }
 
     /**
+     * Les réponses. « yes » compte des personnes : chaque invité qui vient, avec ses accompagnants.
+     *
      * @return array{yes: int, maybe: int, no: int}
      */
     public function rsvpCounts(): array
@@ -237,7 +245,9 @@ class Party extends Model
         $byRsvp = $this->guests->countBy(fn (Guest $guest): string => $guest->rsvp?->value ?? 'none');
 
         return [
-            'yes' => $byRsvp->get('yes', 0),
+            'yes' => $this->guests
+                ->filter(fn (Guest $guest): bool => $guest->rsvp === Rsvp::Yes)
+                ->sum(fn (Guest $guest): int => 1 + $guest->plus_ones),
             'maybe' => $byRsvp->get('maybe', 0),
             'no' => $byRsvp->get('no', 0),
         ];

@@ -28,6 +28,9 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::post('response', [InvitationController::class, 'respond'])->name('respond');
         Route::post('votes', [InvitationController::class, 'vote'])->name('vote');
         Route::post('gift', [InvitationController::class, 'gift'])->name('gift');
+        // Lien en bas des e-mails : l'invité ne reçoit plus les infos de la soirée.
+        Route::get('guests/{guest}/unsubscribe', [InvitationController::class, 'unsubscribe'])
+            ->middleware('signed')->scopeBindings()->name('unsubscribe');
     });
 
     // Photos de la soirée, avec le lien : limite plus large (envoi en rafale).

@@ -136,6 +136,8 @@ export interface NewParty {
   address?: string | null;
   bringEnabled: boolean;
   kittyEnabled: boolean;
+  /** Personnes en plus acceptées par invité. */
+  maxPlusOnes?: number;
   /** Nouvelle soirée à partir d'une ancienne. */
   fromPartyId?: string;
   /** Reprendre la liste « qui ramène quoi » de l'ancienne soirée. */
@@ -159,6 +161,7 @@ export async function createParty(input: NewParty): Promise<Party> {
       address: input.address || null,
       bringEnabled: input.bringEnabled,
       kittyEnabled: input.kittyEnabled,
+      maxPlusOnes: input.maxPlusOnes ?? 0,
       fromPartyId: input.fromPartyId ?? null,
       copyItems: input.copyItems ?? false,
       reinvite: input.reinvite ?? null,
@@ -185,6 +188,7 @@ export interface PartyPatch {
   bringEnabled?: boolean;
   kittyEnabled?: boolean;
   kittyUrl?: string | null;
+  maxPlusOnes?: number;
 }
 
 export async function updateParty(partyId: string, patch: PartyPatch): Promise<Party> {
@@ -336,11 +340,19 @@ async function sendAsGuest(code: string, path: 'response' | 'votes', body: objec
 export type BringChoice = { itemId: string; quantity: number } | { label: string; quantity: number };
 
 /** Réponse d'un invité, sans compte. Peut être renvoyée pour changer d'avis. Remplace tout ce qu'il ramène. */
-export function respond(code: string, input: { name: string; rsvp: Rsvp; bring?: BringChoice[] }) {
-  const bring = input.rsvp === 'yes' ? (input.bring ?? []).filter((b) => b.quantity > 0) : [];
+export function respond(
+  code: string,
+  input: { name: string; rsvp: Rsvp; bring?: BringChoice[]; plusOnes?: number; plusOneNames?: string[]; email?: string },
+) {
+  const coming = input.rsvp === 'yes';
+  const bring = coming ? (input.bring ?? []).filter((b) => b.quantity > 0) : [];
+  const plusOnes = coming ? (input.plusOnes ?? 0) : 0;
   return sendAsGuest(code, 'response', {
     name: input.name.trim(),
     rsvp: input.rsvp,
+    plusOnes,
+    plusOneNames: (input.plusOneNames ?? []).slice(0, plusOnes).map((n) => n.trim()),
+    ...(input.email !== undefined ? { email: input.email.trim() || null } : {}),
     bring: bring.map((b) =>
       'itemId' in b ? { itemId: Number(b.itemId), quantity: b.quantity } : { label: b.label.trim(), quantity: b.quantity },
     ),

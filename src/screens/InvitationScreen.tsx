@@ -14,6 +14,7 @@ import { colors, posterColors, stroke } from '@/theme';
 import { BringPicker, type Proposal } from './BringPicker';
 import { GiftSection } from './GiftSection';
 import { HostMessages } from './HostMessages';
+import { PlusOnePicker } from './PlusOnePicker';
 import { FormError } from './StateViews';
 
 /** Ce que j'ai déjà réservé, par ligne. */
@@ -34,12 +35,25 @@ const DONE: Record<Rsvp, string> = {
   no: 'Dommage ! On te prévient pour la prochaine.',
 };
 
+/** « Tu viens avec Camille et 1 autre personne ». */
+function companionsLabel(count: number, names: string[]) {
+  const others = count - names.length;
+  const s = others > 1 ? 's' : '';
+  const rest = names.length ? `${others} autre${s} personne${s}` : `${others} personne${s}`;
+  const parts = others > 0 ? [...names, rest] : names;
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} et ${parts[parts.length - 1]}` : parts[0];
+  return `Tu viens avec ${list}.`;
+}
+
 /** 3 · Invitation (vue invité, sans compte) */
 export function InvitationScreen({ code, invitation }: { code: string; invitation: Invitation }) {
   const [name, setName] = useState(invitation.me?.name ?? '');
   const [rsvp, setRsvp] = useState<Rsvp | null>(invitation.me?.rsvp ?? null);
   const [bring, setBring] = useState(() => myChoices(invitation));
   const [proposals, setProposals] = useState<Proposal[]>([]);
+  const [plusOnes, setPlusOnes] = useState(invitation.me?.plusOnes ?? 0);
+  const [plusOneNames, setPlusOneNames] = useState<string[]>(invitation.me?.plusOneNames ?? []);
+  const [email, setEmail] = useState(invitation.me?.email ?? '');
   const [editing, setEditing] = useState(!invitation.me?.rsvp);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,6 +64,15 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
   const accent = posterColors[invitation.color];
   // Soirée passée : plus de réponse à donner, place aux photos.
   const over = isOver(invitation);
+  // L'organisateur peut avoir baissé sa limite depuis : on s'y tient.
+  const companions = rsvp === 'yes' ? Math.min(plusOnes, invitation.maxPlusOnes) : 0;
+  const cta = invitation.me?.rsvp
+    ? 'Mettre à jour ma réponse'
+    : rsvp === 'yes'
+      ? companions
+        ? `Confirmer · nous serons ${companions + 1}`
+        : 'Confirmer ma venue'
+      : 'Envoyer ma réponse';
 
   async function send() {
     if (!rsvp) return;
@@ -60,6 +83,9 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
         name,
         rsvp,
         bring: [...Object.entries(bring).map(([itemId, quantity]) => ({ itemId, quantity })), ...proposals],
+        plusOnes: companions,
+        plusOneNames,
+        email,
       });
       // Mes propositions sont maintenant des lignes de la liste.
       setBring(myChoices(updated));
@@ -70,7 +96,7 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
     } catch (e) {
       setError(
         e instanceof ApiError
-          ? (e.field('bring') ?? Object.values(e.fields)[0]?.[0] ?? e.message)
+          ? (e.field('bring') ?? e.field('email') ?? e.field('plusOnes') ?? Object.values(e.fields)[0]?.[0] ?? e.message)
           : 'Une erreur est survenue.',
       );
     } finally {
@@ -101,7 +127,7 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
             </Button>
           ) : (
             <Button onPress={send} disabled={!canSend} shadowColor={accent}>
-              {busy ? 'Envoi…' : invitation.me?.rsvp ? 'Mettre à jour ma réponse' : 'Envoyer ma réponse'}
+              {busy ? 'Envoi…' : cta}
             </Button>
           )}
           <T variant="small" color={colors.inkMuted} style={{ textAlign: 'center' }}>
@@ -191,6 +217,11 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
       ) : answered && invitation.me?.rsvp ? (
         <Card style={styles.done}>
           <T variant="section">{DONE[invitation.me.rsvp]}</T>
+          {invitation.me.rsvp === 'yes' && invitation.me.plusOnes ? (
+            <T variant="body" color={colors.inkSoft}>
+              {companionsLabel(invitation.me.plusOnes, invitation.me.plusOneNames)}
+            </T>
+          ) : null}
           {invitation.me.bring ? (
             <T variant="body" color={colors.inkSoft}>
               Tu ramènes : {invitation.me.bring}
@@ -204,6 +235,11 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
           {invitation.kittyUrl ? (
             <T variant="body" color={colors.inkSoft}>
               Cagnotte : {invitation.kittyUrl}
+            </T>
+          ) : null}
+          {invitation.me.email && invitation.me.rsvp !== 'no' ? (
+            <T variant="small" color={colors.inkMuted}>
+              {`Les infos de la soirée arrivent à ${invitation.me.email}`}
             </T>
           ) : null}
           <Button variant="ghost" onPress={() => setEditing(true)} style={{ alignSelf: 'flex-start', marginLeft: -8 }}>
@@ -225,6 +261,37 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
             />
             <RsvpPicker value={rsvp} onChange={setRsvp} />
           </View>
+
+          {rsvp === 'yes' && invitation.maxPlusOnes > 0 ? (
+            <PlusOnePicker
+              host={invitation.host.name}
+              max={invitation.maxPlusOnes}
+              value={companions}
+              names={plusOneNames}
+              onChange={setPlusOnes}
+              onNames={setPlusOneNames}
+            />
+          ) : null}
+
+          {rsvp && rsvp !== 'no' && !invitation.isHost ? (
+            <View style={{ gap: 6 }}>
+              <TextField
+                label="Reçois les infos de la soirée (facultatif)"
+                value={email}
+                onChangeText={setEmail}
+                placeholder="Ton e-mail"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="email"
+                textContentType="emailAddress"
+                maxLength={120}
+              />
+              <T variant="small" color={colors.inkMuted}>
+                Pour les changements d’heure, le code de l’immeuble et les photos. Jamais de pub.
+              </T>
+            </View>
+          ) : null}
 
           {rsvp === 'yes' && invitation.bringEnabled ? (
             <BringPicker

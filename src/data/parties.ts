@@ -28,3 +28,6 @@ export function hasStarted(at: string | null, now = Date.now()) {
 export function isOver(party: { at: string | null }, now = Date.now()) {
   return !!party.at && new Date(party.at).getTime() < now - PARTY_LENGTH_MS;
 }
+
+/** Personnes en plus qu'un organisateur peut accepter par invité, au plus (comme l'API). */
+export const MAX_PLUS_ONES = 5;

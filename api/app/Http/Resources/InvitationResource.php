@@ -63,6 +63,7 @@ class InvitationResource extends JsonResource
             'items' => $this->items->map(fn (BringItem $item): BringItemResource => new BringItemResource($item, $guest))->values(),
             'kittyEnabled' => $this->kitty_enabled,
             'kittyUrl' => $hasAnswered ? $this->kitty_url : null,
+            'maxPlusOnes' => $this->max_plus_ones,
             'counts' => $this->rsvpCounts(),
             'photos' => $this->photoStats(),
             // Avec le mode surprise, seulement pour le lien des complices (clé dans X-Gift-Key).
@@ -73,6 +74,9 @@ class InvitationResource extends JsonResource
                 'name' => $guest->name,
                 'rsvp' => $guest->rsvp?->value,
                 'bring' => $guest->bringSummary(),
+                'plusOnes' => $guest->plus_ones,
+                'plusOneNames' => $guest->plus_one_names ?? [],
+                'email' => $guest->email,
             ] : null,
         ];
     }

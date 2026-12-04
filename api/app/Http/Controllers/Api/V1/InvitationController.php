@@ -52,10 +52,26 @@ class InvitationController extends Controller
 
         $data = $request->validated();
         $rsvp = Rsvp::from($data['rsvp']);
+        $plusOnes = $rsvp === Rsvp::Yes ? (int) ($data['plusOnes'] ?? 0) : 0;
 
-        [$guest, $token, $summary] = DB::transaction(function () use ($request, $party, $data, $rsvp): array {
+        if ($plusOnes > $party->max_plus_ones) {
+            throw ValidationException::withMessages([
+                'plusOnes' => $party->max_plus_ones === 0
+                    ? 'Cette soirée n’accepte pas d’accompagnant.'
+                    : "Pas plus de {$party->max_plus_ones} personne".($party->max_plus_ones > 1 ? 's' : '').' en plus.',
+            ]);
+        }
+
+        [$guest, $token, $summary] = DB::transaction(function () use ($request, $party, $data, $rsvp, $plusOnes): array {
             [$guest, $token] = $this->findOrNewGuest($request, $party, $data['name']);
             $guest->rsvp = $rsvp;
+            $guest->plus_ones = $plusOnes;
+            $guest->plus_one_names = $request->plusOneNames($plusOnes);
+
+            if (array_key_exists('email', $data)) {
+                $guest->email = $data['email'] ? mb_strtolower(trim($data['email'])) : null;
+            }
+
             $guest->save();
 
             if ($rsvp === Rsvp::Yes && $party->bring_enabled) {
@@ -168,6 +184,22 @@ class InvitationController extends Controller
             'Content-Type' => 'text/calendar; charset=utf-8',
             'Content-Disposition' => 'inline; filename="'.$calendar->filename().'"',
         ]);
+    }
+
+    /**
+     * Désinscription des e-mails, depuis le lien signé en bas de chaque e-mail.
+     */
+    public function unsubscribe(Party $party, Guest $guest): Response
+    {
+        $guest->update(['email' => null]);
+
+        return response(
+            '<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
+            .'<title>Viens</title><body style="font-family:system-ui;padding:32px;color:#17132A">'
+            .'<h1>C’est noté</h1><p>Tu ne recevras plus d’e-mail pour '.e($party->title).'.</p></body></html>',
+            Response::HTTP_OK,
+            ['Content-Type' => 'text/html; charset=utf-8'],
+        );
     }
 
     /**
