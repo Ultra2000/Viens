@@ -184,6 +184,51 @@ class PartyPhotoTest extends TestCase
         $this->assertSame([], Storage::disk(PartyPhoto::DISK)->allFiles());
     }
 
+    public function test_the_album_alone_is_listed_in_party_order(): void
+    {
+        $party = $this->pastParty();
+        $second = PartyPhoto::factory()->for($party)->inAlbum()->create(['created_at' => now()->subHour()]);
+        $first = PartyPhoto::factory()->for($party)->inAlbum()->create(['created_at' => now()->subHours(2)]);
+        PartyPhoto::factory()->for($party)->create();
+
+        $this->getJson("/api/v1/invitations/{$party->code}/photos?album=1")
+            ->assertOk()
+            ->assertJsonPath('albumCount', 2)
+            ->assertJsonPath('partyId', null)
+            ->assertJsonPath('photos.0.id', $first->id)
+            ->assertJsonPath('photos.1.id', $second->id);
+
+        Sanctum::actingAs($party->host);
+        $this->getJson("/api/v1/invitations/{$party->code}/photos?album=1")->assertJsonPath('partyId', $party->id);
+    }
+
+    public function test_souvenirs_list_my_parties_with_photos_newest_first(): void
+    {
+        $me = User::factory()->device()->create();
+        $older = Party::factory()->for($me, 'host')->create(['starts_at' => now()->subMonth(), 'title' => 'Crémaillère']);
+        $newer = Party::factory()->create(['starts_at' => now()->subWeek(), 'title' => 'Anniv de Mehdi']);
+        Guest::factory()->for($newer)->for($me)->create();
+        $withoutPhotos = Party::factory()->for($me, 'host')->create(['starts_at' => now()->subDay()]);
+        $notMine = Party::factory()->create();
+        PartyPhoto::factory()->for($older)->count(2)->create(['author_name' => 'Inès']);
+        PartyPhoto::factory()->for($older)->inAlbum()->create(['author_name' => 'Yanis']);
+        PartyPhoto::factory()->for($newer)->create();
+        PartyPhoto::factory()->for($notMine)->create();
+        Sanctum::actingAs($me);
+
+        $response = $this->getJson('/api/v1/me/souvenirs')
+            ->assertOk()
+            ->assertJsonCount(2, 'parties')
+            ->assertJsonPath('parties.0.title', 'Anniv de Mehdi')
+            ->assertJsonPath('parties.0.isHost', false)
+            ->assertJsonPath('parties.1.photos', 3)
+            ->assertJsonPath('parties.1.authors', 2)
+            ->assertJsonPath('parties.1.album', 1)
+            ->assertJsonCount(3, 'parties.1.covers');
+
+        $this->assertNotContains($withoutPhotos->id, collect($response->json('parties'))->pluck('id'));
+    }
+
     private function pastParty(): Party
     {
         return Party::factory()->create(['starts_at' => now()->subDay()]);

@@ -26,8 +26,8 @@ class PartyPhotoResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'url' => route('v1.photos.show', $this->resource),
-            'thumbUrl' => $this->thumb_path ? route('v1.photos.thumb', $this->resource) : route('v1.photos.show', $this->resource),
+            'url' => $this->url(),
+            'thumbUrl' => $this->thumbUrl(),
             'width' => $this->width,
             'height' => $this->height,
             'author' => [

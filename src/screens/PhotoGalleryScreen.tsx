@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Image, Modal, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { Image, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Avatar, Button, HandNote, IconButton, Screen, T } from '@/components';
-import { formatAgo } from '@/data/format';
+import { Button, HandNote, IconButton, Screen, T } from '@/components';
 import { confirmAction, notify } from '@/data/notify';
 import { deletePhoto, refreshPartyCounts, saveAlbum, usePhotoGallery } from '@/data/photos';
 import type { PartyPhoto } from '@/data/types';
 import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
+import { PhotoViewer } from './PhotoViewer';
 import { colors, posterColors, radius, stroke } from '@/theme';
 
 const COLUMNS = 3;
@@ -57,7 +57,8 @@ export function PhotoGalleryScreen({ code, partyId }: { code: string; partyId?: 
       const count = await saveAlbum(partyId!, [...album]);
       setData({ ...gallery, photos: gallery.photos.map((p) => ({ ...p, inAlbum: album.has(p.id) })) });
       setPicked(null);
-      notify('Album souvenir enregistré', `${count} photo${count > 1 ? 's' : ''} gardée${count > 1 ? 's' : ''}.`);
+      if (count > 0) router.push(`/c/${code}/album`);
+      else notify('Album souvenir vidé', 'Choisis des photos pour le recréer.');
     } catch (e) {
       notify('Impossible d’enregistrer l’album', e instanceof Error ? e.message : undefined);
     } finally {
@@ -95,15 +96,24 @@ export function PhotoGalleryScreen({ code, partyId }: { code: string; partyId?: 
               Ajouter mes photos
             </Button>
           ) : null}
+          {!isHost && gallery.albumCount ? (
+            <Button href={`/c/${code}/album`} shadowColor={colors.tangerine}>
+              {`Voir l’album souvenir · ${gallery.albumCount} photo${gallery.albumCount > 1 ? 's' : ''}`}
+            </Button>
+          ) : null}
           {isHost && gallery.photos.length ? (
-            <Button onPress={createAlbum} disabled={!changed || saving} shadowColor={colors.tangerine}>
+            <Button
+              onPress={changed ? createAlbum : () => router.push(`/c/${code}/album`)}
+              disabled={saving || (!changed && selected === 0)}
+              shadowColor={colors.tangerine}
+            >
               {saving
                 ? 'Enregistrement…'
                 : selected === 0
                   ? changed
                     ? 'Vider l’album souvenir'
                     : 'Choisis des photos pour l’album'
-                  : `${changed ? 'Créer l’album souvenir' : 'Album souvenir'} · ${selected} photo${selected > 1 ? 's' : ''}`}
+                  : `${changed ? 'Créer l’album souvenir' : 'Voir l’album souvenir'} · ${selected} photo${selected > 1 ? 's' : ''}`}
             </Button>
           ) : null}
         </View>
@@ -168,31 +178,7 @@ export function PhotoGalleryScreen({ code, partyId }: { code: string; partyId?: 
         </View>
       )}
 
-      <Modal visible={!!open} animationType="fade" transparent onRequestClose={() => setOpen(null)}>
-        {open ? (
-          <View style={styles.viewer}>
-            <Image
-              source={{ uri: open.url }}
-              style={styles.full}
-              resizeMode="contain"
-              accessibilityLabel={`Photo de ${open.author.name}`}
-            />
-            <View style={styles.viewerBar}>
-              <Avatar person={open.author} size={32} />
-              <View style={{ flex: 1 }}>
-                <T variant="label" color={colors.surface}>{open.author.name}</T>
-                <T variant="small" color={colors.surface}>{formatAgo(open.at)}</T>
-              </View>
-              {open.mine ? (
-                <Button variant="secondary" onPress={() => remove(open)} style={{ paddingHorizontal: 14 }}>
-                  Retirer
-                </Button>
-              ) : null}
-              <IconButton icon="close" label="Fermer" onPress={() => setOpen(null)} />
-            </View>
-          </View>
-        ) : null}
-      </Modal>
+      <PhotoViewer photo={open} onClose={() => setOpen(null)} onRemove={remove} />
     </Screen>
   );
 }
@@ -225,15 +211,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
     padding: 16,
     gap: 6,
-  },
-  viewer: { flex: 1, backgroundColor: 'rgba(23,19,42,0.96)', justifyContent: 'center' },
-  full: { flex: 1, margin: 12 },
-  viewerBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 32,
   },
 });

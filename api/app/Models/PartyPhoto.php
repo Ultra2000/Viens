@@ -49,6 +49,17 @@ class PartyPhoto extends Model
         return "photos/{$party->id}";
     }
 
+    public function url(): string
+    {
+        return route('v1.photos.show', $this);
+    }
+
+    /** La miniature, ou la photo elle-même si la miniature n'a pas pu être faite. */
+    public function thumbUrl(): string
+    {
+        return $this->thumb_path ? route('v1.photos.thumb', $this) : $this->url();
+    }
+
     /** Deux lettres pour l'avatar : « Inès » → « IN ». */
     public function authorInitials(): string
     {

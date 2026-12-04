@@ -241,13 +241,37 @@ export interface PartyPhoto {
 }
 
 export interface PhotoGallery {
+  /** Renseigné pour l'organisateur : il peut gérer la galerie. */
+  partyId: string | null;
   title: string;
+  /** Date de la soirée (ISO 8601). */
+  at: string | null;
+  shareUrl: string;
+  /** Photos de l'album souvenir. */
+  albumCount: number;
   color: PosterColor;
   /** La soirée a commencé : on peut ajouter des photos. */
   canAdd: boolean;
   /** Ceux qui ont partagé, le plus généreux en premier. */
   authors: string[];
   photos: PartyPhoto[];
+}
+
+/** Une soirée dans « Souvenirs » (GET /me/souvenirs). */
+export interface Souvenir {
+  id: string;
+  code: string;
+  title: string;
+  color: PosterColor;
+  at: string | null;
+  isHost: boolean;
+  photos: number;
+  /** Personnes qui ont partagé des photos. */
+  authors: number;
+  /** Photos de l'album souvenir (0 : pas encore d'album). */
+  album: number;
+  /** Jusqu'à 3 miniatures, celles de l'album d'abord. */
+  covers: string[];
 }
 
 /* ---------------------------------------------------------------- Activité */

@@ -29,16 +29,25 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class PartyPhotoController extends Controller
 {
     /**
-     * La galerie, des plus récentes aux plus anciennes.
+     * La galerie, des plus récentes aux plus anciennes. Avec ?album=1 : l'album souvenir seul,
+     * dans l'ordre de la soirée.
      */
     public function index(Request $request, Party $party): JsonResponse
     {
         [$guest, $isHost] = $this->viewer($request, $party);
-        $photos = $party->photos()->latest()->latest('id')->get();
+        $album = $request->boolean('album');
+        $photos = $party->photos()
+            ->when($album, fn ($query) => $query->where('in_album', true)->oldest()->oldest('id'), fn ($query) => $query->latest()->latest('id'))
+            ->get();
 
         return response()->json([
+            // L'organisateur peut aller gérer la galerie de sa soirée.
+            'partyId' => $isHost ? $party->id : null,
             'title' => $party->title,
             'color' => $party->color->value,
+            'at' => $party->starts_at?->toIso8601String(),
+            'shareUrl' => $party->shareUrl(),
+            'albumCount' => $album ? $photos->count() : $photos->where('in_album', true)->count(),
             'canAdd' => $party->hasStarted(),
             // Ceux qui ont partagé le plus en premier.
             'authors' => $photos->countBy('author_name')->sortDesc()->keys(),

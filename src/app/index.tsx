@@ -77,6 +77,7 @@ function MesSoirees({ user }: { user: User }) {
           </T>
         </View>
         <View style={styles.headerActions}>
+          <IconButton icon="image" label="Souvenirs" href="/souvenirs" />
           <IconButton icon="bell" label="Activité" href="/activite" badge={activity.data?.unread} />
           <Pressable accessibilityRole="button" accessibilityLabel="Mon profil" onPress={() => router.push('/profil')}>
             <Avatar person={{ name: user.name, initials: user.initials, color: 'lime' }} size={44} />

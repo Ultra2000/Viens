@@ -70,6 +70,8 @@ export default function RootLayout() {
         <Stack.Screen name="c/[code]/index" options={{ title: 'Invitation' }} />
         <Stack.Screen name="c/[code]/photos" options={{ title: 'Ajouter mes photos' }} />
         <Stack.Screen name="c/[code]/galerie" options={{ title: 'Photos' }} />
+        <Stack.Screen name="c/[code]/album" options={{ title: 'Album souvenir' }} />
+        <Stack.Screen name="souvenirs" options={{ title: 'Souvenirs' }} />
         <Stack.Screen name="tirage/creer" options={{ title: 'Tirage de cadeaux', presentation: 'modal' }} />
         <Stack.Screen name="tirage/[id]" options={{ title: 'Suivi du tirage' }} />
         <Stack.Screen name="t/[code]" options={{ title: 'Ton tirage' }} />

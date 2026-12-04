@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\PartyGiftController;
 use App\Http\Controllers\Api\V1\PartyMessageController;
 use App\Http\Controllers\Api\V1\PartyPhotoController;
 use App\Http\Controllers\Api\V1\PushTokenController;
+use App\Http\Controllers\Api\V1\SouvenirController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('v1.')->group(function () {
@@ -50,6 +51,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::get('me', [MeController::class, 'show'])->name('me.show');
         Route::patch('me', [MeController::class, 'update'])->name('me.update');
         Route::get('me/activity', [ActivityController::class, 'index'])->name('me.activity');
+        Route::get('me/souvenirs', [SouvenirController::class, 'index'])->name('me.souvenirs');
         Route::post('me/activity/read', [ActivityController::class, 'read'])->name('me.activity.read');
         Route::post('me/push-tokens', [PushTokenController::class, 'store'])->name('me.push-tokens.store');
         Route::delete('me/push-tokens', [PushTokenController::class, 'destroy'])->name('me.push-tokens.destroy');

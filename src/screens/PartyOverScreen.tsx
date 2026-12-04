@@ -53,6 +53,12 @@ export function PartyOverScreen({ party }: { party: Party }) {
           title="Galerie photo"
           subtitle={photos ? `${photos} photo${photos > 1 ? 's' : ''} · choisis celles de l’album souvenir` : 'Pas encore de photo'}
         />
+        <Row
+          icon="gift"
+          href={party.photos.count ? `/c/${party.code}/album` : `/soiree/${party.id}/photos`}
+          title="Album souvenir"
+          subtitle={party.photos.count ? 'Les plus belles photos, à partager' : 'Dès que les photos arrivent'}
+        />
         <Pressable accessibilityRole="button" onPress={() => shareLink(`Les photos de ${party.title}`, photoLink)}>
           <CardRow>
             <Icon name="share" />

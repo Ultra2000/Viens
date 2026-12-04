@@ -11,7 +11,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { API_URL, ApiError, request } from '@/api/client';
 import { authToken } from './session';
 import { guestHeaders, loadParties } from './store';
-import type { PartyPhoto, PhotoGallery } from './types';
+import type { PartyPhoto, PhotoGallery, Souvenir } from './types';
 
 /** Plus grand côté d'une photo envoyée. */
 const MAX_SIDE = 2000;
@@ -23,7 +23,8 @@ export interface PickedPhoto {
   height: number;
 }
 
-export function usePhotoGallery(code: string | undefined) {
+/** album : l'album souvenir seul, dans l'ordre de la soirée. */
+export function usePhotoGallery(code: string | undefined, { album = false }: { album?: boolean } = {}) {
   const [data, setData] = useState<PhotoGallery | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +35,7 @@ export function usePhotoGallery(code: string | undefined) {
     if (!code) return;
     let current = true;
     guestHeaders(code)
-      .then((headers) => request<PhotoGallery>(`/invitations/${code}/photos`, headers))
+      .then((headers) => request<PhotoGallery>(`/invitations/${code}/photos${album ? '?album=1' : ''}`, headers))
       .then((gallery) => {
         if (!current) return;
         setData(gallery);
@@ -50,7 +51,7 @@ export function usePhotoGallery(code: string | undefined) {
     return () => {
       current = false;
     };
-  }, [code, version]);
+  }, [code, album, version]);
 
   const reload = useCallback(() => {
     setLoading(true);
@@ -58,6 +59,40 @@ export function usePhotoGallery(code: string | undefined) {
   }, []);
 
   return { data, setData, loading, error, reload };
+}
+
+/** « Souvenirs » : mes soirées qui ont des photos. */
+export function useSouvenirs() {
+  const [data, setData] = useState<Souvenir[] | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    let current = true;
+    request<{ parties: Souvenir[] }>('/me/souvenirs', { token: authToken() })
+      .then((res) => {
+        if (!current) return;
+        setData(res.parties);
+        setError(null);
+      })
+      .catch((e) => {
+        if (current) setError(e instanceof Error ? e.message : 'Une erreur est survenue.');
+      })
+      .finally(() => {
+        if (current) setLoading(false);
+      });
+    return () => {
+      current = false;
+    };
+  }, [version]);
+
+  const reload = useCallback(() => {
+    setLoading(true);
+    setVersion((v) => v + 1);
+  }, []);
+
+  return { data, loading, error, reload };
 }
 
 /** Ouvre la pellicule (aucune autorisation à demander pour choisir des photos). */
