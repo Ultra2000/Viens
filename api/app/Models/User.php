@@ -83,6 +83,16 @@ class User extends Authenticatable
         return $this->hasMany(Wishlist::class);
     }
 
+    /**
+     * Ses cadeaux communs sans soirée.
+     *
+     * @return HasMany<Pot, $this>
+     */
+    public function pots(): HasMany
+    {
+        return $this->hasMany(Pot::class);
+    }
+
     public function initials(): string
     {
         $parts = preg_split('/\s+/', trim($this->name)) ?: [];

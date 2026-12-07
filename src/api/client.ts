@@ -35,9 +35,11 @@ export interface RequestOptions {
   giftKey?: string | null;
   /** Jeton de l'appareil d'un ami sur une liste d'envies. */
   wishToken?: string | null;
+  /** Jeton de l'appareil d'un participant à un cadeau commun sans soirée. */
+  potToken?: string | null;
 }
 
-export async function request<T>(path: string, { method = 'GET', body, token, guestToken, giftToken, giftKey, wishToken }: RequestOptions = {}): Promise<T> {
+export async function request<T>(path: string, { method = 'GET', body, token, guestToken, giftToken, giftKey, wishToken, potToken }: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -45,6 +47,7 @@ export async function request<T>(path: string, { method = 'GET', body, token, gu
   if (giftToken) headers['X-Gift-Token'] = giftToken;
   if (giftKey) headers['X-Gift-Key'] = giftKey;
   if (wishToken) headers['X-Wish-Token'] = wishToken;
+  if (potToken) headers['X-Pot-Token'] = potToken;
 
   let response: Response;
   try {

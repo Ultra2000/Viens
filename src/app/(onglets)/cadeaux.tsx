@@ -1,10 +1,11 @@
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { Link, type Href } from 'expo-router';
-import { giftMotif, PosterArt, Progress, Screen, T, wishlistMotif } from '@/components';
+import { giftMotif, PosterArt, potMotif, Progress, Screen, T, wishlistMotif } from '@/components';
 import { exchangeLabel, leadingIdea, themeColor } from '@/data/gifts';
 import { isOver } from '@/data/parties';
-import { useGiftExchanges, useParties, useWishlists } from '@/data/store';
-import type { GiftExchange, Party, PartyGift, Wishlist } from '@/data/types';
+import { deadlineLabel } from '@/data/pots';
+import { useGiftExchanges, useParties, usePots, useWishlists } from '@/data/store';
+import type { GiftExchange, Party, PartyGift, Pot, Wishlist } from '@/data/types';
 import { occasionLabel } from '@/data/wishes';
 import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
 import { colors, posterColors, radius, shadow, stroke } from '@/theme';
@@ -14,10 +15,11 @@ export default function Cadeaux() {
   const exchanges = useGiftExchanges();
   const parties = useParties();
   const wishlists = useWishlists();
+  const standalone = usePots();
 
-  const loading = exchanges.loading || parties.loading || wishlists.loading;
-  const error = exchanges.error ?? parties.error ?? wishlists.error;
-  const anyData = !!(exchanges.data || parties.data || wishlists.data);
+  const loading = exchanges.loading || parties.loading || wishlists.loading || standalone.loading;
+  const error = exchanges.error ?? parties.error ?? wishlists.error ?? standalone.error;
+  const anyData = !!(exchanges.data || parties.data || wishlists.data || standalone.data);
   if (!anyData && loading) return <LoadingScreen />;
   if (!anyData && error) {
     return (
@@ -27,6 +29,7 @@ export default function Cadeaux() {
           exchanges.reload();
           parties.reload();
           wishlists.reload();
+          standalone.reload();
         }}
       />
     );
@@ -38,7 +41,9 @@ export default function Cadeaux() {
     (p): p is Party & { gift: PartyGift } => p.isHost && !!p.gift?.enabled && !isOver(p),
   );
   const lists = wishlists.data ?? [];
-  const empty = lists.length + draws.length + pots.length === 0;
+  const kitties = standalone.data ?? [];
+  const before = lists.length + kitties.length + draws.length;
+  const empty = before + pots.length === 0;
 
   return (
     <Screen
@@ -50,6 +55,7 @@ export default function Cadeaux() {
             exchanges.reload();
             parties.reload();
             wishlists.reload();
+            standalone.reload();
           }}
           tintColor={colors.ink}
         />
@@ -62,18 +68,21 @@ export default function Cadeaux() {
 
       {empty ? (
         <T variant="body" color={colors.inkMuted} style={{ paddingVertical: 8 }}>
-          Rien en cours. Crée ta liste d’envies, lance un tirage entre potes, ou un cadeau commun pour une de tes soirées.
+          Rien en cours. Crée ta liste d’envies, lance un tirage entre potes, ou un cadeau commun où chacun met sa part.
         </T>
       ) : null}
 
       {lists.map((w, i) => (
         <WishlistCard key={w.id} wishlist={w} pop={i === 0} />
       ))}
+      {kitties.map((p, i) => (
+        <KittyCard key={p.id} pot={p} pop={lists.length === 0 && i === 0} />
+      ))}
       {draws.map((g, i) => (
-        <DrawCard key={g.id} gift={g} pop={lists.length === 0 && i === 0} />
+        <DrawCard key={g.id} gift={g} pop={lists.length + kitties.length === 0 && i === 0} />
       ))}
       {pots.map((p, i) => (
-        <PotCard key={p.id} party={p} pop={lists.length + draws.length === 0 && i === 0} />
+        <PotCard key={p.id} party={p} pop={before === 0 && i === 0} />
       ))}
 
       <View style={styles.launch}>
@@ -121,6 +130,46 @@ function WishlistCard({ wishlist, pop }: { wishlist: Wishlist; pop: boolean }) {
             <Progress value={taken} max={Math.max(total, 1)} small />
           </View>
           <T variant="smallBold">{`${taken} / ${total} pris`}</T>
+        </View>
+      </Pressable>
+    </Link>
+  );
+}
+
+/** Un cadeau commun sans soirée : pour qui, l'idée en tête, la cagnotte face à l'objectif. */
+function KittyCard({ pot, pop }: { pot: Pot; pop: boolean }) {
+  const chosen = pot.ideas.find((i) => i.id === pot.chosenIdeaId);
+  const top = leadingIdea(pot.ideas);
+  const details = [
+    `pour ${pot.for}`,
+    chosen ? chosen.label : top ? `${top.label} en tête` : null,
+    deadlineLabel(pot.deadlineOn),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const amount = pot.goal ? `${pot.raised} € / ${pot.goal} €` : `${pot.raised} € réunis`;
+  return (
+    <Link href={`/cagnotte/${pot.id}`} asChild>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={`Cadeau commun ${pot.title}, ${details}, ${amount}`}
+        style={StyleSheet.flatten([styles.card, { backgroundColor: posterColors[pot.color] }, pop && styles.pop])}
+      >
+        <PosterArt motif={potMotif(pot.occasion)} color={pot.color} size={72} style={styles.art} />
+        <View style={[styles.pill, { backgroundColor: colors.surface }]}>
+          <T variant="smallBold">Cadeau commun</T>
+        </View>
+        <T variant="cardTitle" numberOfLines={1} style={styles.title}>
+          {pot.title}
+        </T>
+        <T variant="captionStrong" numberOfLines={1}>
+          {details}
+        </T>
+        <View style={styles.progressRow}>
+          <View style={{ flex: 1 }}>
+            {pot.goal ? <Progress value={pot.raised} max={pot.goal} small color={colors.ink} /> : null}
+          </View>
+          <T variant="smallBold">{amount}</T>
         </View>
       </Pressable>
     </Link>

@@ -12,6 +12,8 @@ use App\Http\Controllers\Api\V1\PartyController;
 use App\Http\Controllers\Api\V1\PartyGiftController;
 use App\Http\Controllers\Api\V1\PartyMessageController;
 use App\Http\Controllers\Api\V1\PartyPhotoController;
+use App\Http\Controllers\Api\V1\PotController;
+use App\Http\Controllers\Api\V1\PotLinkController;
 use App\Http\Controllers\Api\V1\PushTokenController;
 use App\Http\Controllers\Api\V1\SouvenirController;
 use App\Http\Controllers\Api\V1\WishItemController;
@@ -69,6 +71,12 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::delete('items/{item}/reserve', [WishlistLinkController::class, 'release'])->name('release');
     });
 
+    // Le lien d'un cadeau commun sans soirée : chacun vote et dit combien il met.
+    Route::middleware('throttle:invitations')->prefix('cagnottes/{pot:code}')->name('pots.link.')->group(function () {
+        Route::get('/', [PotLinkController::class, 'show'])->name('show');
+        Route::post('me', [PotLinkController::class, 'contribute'])->name('contribute');
+    });
+
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
         Route::get('me', [MeController::class, 'show'])->name('me.show');
@@ -100,6 +108,11 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::delete('wishlists/{wishlist}/items/{item}', [WishItemController::class, 'destroy'])
             ->scopeBindings()
             ->name('wishlists.items.destroy');
+        Route::apiResource('pots', PotController::class);
+        Route::post('pots/{pot}/ideas', [PotController::class, 'storeIdea'])->name('pots.ideas.store');
+        Route::delete('pots/{pot}/ideas/{idea}', [PotController::class, 'destroyIdea'])
+            ->whereNumber('idea')
+            ->name('pots.ideas.destroy');
         Route::put('parties/{party}/photos/album', [PartyPhotoController::class, 'album'])->name('parties.photos.album');
         Route::post('parties/{party}/messages', [PartyMessageController::class, 'store'])->name('parties.messages.store');
         Route::delete('parties/{party}/messages/{message}', [PartyMessageController::class, 'destroy'])

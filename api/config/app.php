@@ -76,6 +76,9 @@ return [
     // Préfixe des liens des listes d'envies.
     'wishlist_share_url' => env('WISHLIST_SHARE_URL', 'https://viens.fr/l/'),
 
+    // Préfixe des liens des cadeaux communs sans soirée.
+    'pot_share_url' => env('POT_SHARE_URL', 'https://viens.fr/k/'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

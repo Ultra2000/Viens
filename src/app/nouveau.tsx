@@ -92,15 +92,20 @@ export default function Nouveau() {
             icon="gift"
             iconBg={colors.lime}
             title="Un cadeau commun"
-            text="À ajouter à une de tes soirées"
+            text="Pour une de tes soirées, ou sans soirée"
             expanded={open === 'cadeau'}
             onPress={() => setOpen(open === 'cadeau' ? null : 'cadeau')}
           />
           {open === 'cadeau' ? (
             <PartyPicker
               parties={withoutGift}
-              empty="Aucune soirée à venir sans cadeau commun. Crée d’abord une soirée."
+              empty="Aucune soirée à venir sans cadeau commun."
               onPick={(p) => go(`/soiree/${p.id}/cadeau`)}
+              first={{
+                title: 'Sans soirée',
+                text: 'Un départ, une naissance… on se cotise par un lien',
+                onPress: () => go('/cagnotte/creer'),
+              }}
             />
           ) : null}
         </ScrollView>
@@ -154,12 +159,39 @@ function Option({
   );
 }
 
-/** Choisir la soirée concernée, sous le choix déplié. */
-function PartyPicker({ parties, empty, onPick }: { parties: Party[]; empty: string; onPick: (p: Party) => void }) {
+/** Choisir la soirée concernée, sous le choix déplié (avec, en tête, un choix sans soirée). */
+function PartyPicker({
+  parties,
+  empty,
+  onPick,
+  first,
+}: {
+  parties: Party[];
+  empty: string;
+  onPick: (p: Party) => void;
+  first?: { title: string; text: string; onPress: () => void };
+}) {
+  const head = first ? (
+    <Pressable
+      accessibilityRole="button"
+      onPress={first.onPress}
+      style={({ pressed }) => [styles.pick, pressed && { backgroundColor: colors.line }]}
+    >
+      <View style={[styles.dot, { backgroundColor: colors.lime }]} />
+      <View style={{ flex: 1 }}>
+        <T variant="label">{first.title}</T>
+        <T variant="small" color={colors.inkMuted}>
+          {first.text}
+        </T>
+      </View>
+      <Icon name="chevronRight" size={18} strokeWidth={2} />
+    </Pressable>
+  ) : null;
   if (!parties.length) {
     return (
       <View style={styles.picker}>
-        <T variant="small" color={colors.inkMuted} style={{ padding: 12 }}>
+        {head}
+        <T variant="small" color={colors.inkMuted} style={[{ padding: 12 }, head ? styles.pickDivider : null]}>
           {empty}
         </T>
       </View>
@@ -167,12 +199,13 @@ function PartyPicker({ parties, empty, onPick }: { parties: Party[]; empty: stri
   }
   return (
     <View style={styles.picker}>
+      {head}
       {parties.map((p, i) => (
         <Pressable
           key={p.id}
           accessibilityRole="button"
           onPress={() => onPick(p)}
-          style={({ pressed }) => [styles.pick, i > 0 && styles.pickDivider, pressed && { backgroundColor: colors.line }]}
+          style={({ pressed }) => [styles.pick, (i > 0 || head) && styles.pickDivider, pressed && { backgroundColor: colors.line }]}
         >
           <View style={[styles.dot, { backgroundColor: posterColors[p.color] }]} />
           <View style={{ flex: 1 }}>

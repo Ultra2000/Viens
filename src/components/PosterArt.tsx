@@ -48,6 +48,22 @@ export function giftMotif(theme: string | null | undefined): PosterMotif {
   }
 }
 
+/** Occasion d'un cadeau commun sans soirée → dessin (un départ, c'est un pot : on trinque). */
+export function potMotif(occasion: string | null | undefined): PosterMotif {
+  switch (occasion) {
+    case 'anniversaire':
+      return 'anniv';
+    case 'depart':
+      return 'afterwork';
+    case 'naissance':
+      return 'naissance';
+    case 'mariage':
+      return 'love';
+    default:
+      return 'gift';
+  }
+}
+
 /** Occasion d'une liste d'envies → dessin. */
 export function wishlistMotif(occasion: string | null | undefined): PosterMotif {
   switch (occasion) {

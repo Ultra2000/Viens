@@ -16,6 +16,9 @@ import type {
   Invitation,
   Party,
   PartyKind,
+  Pot,
+  PotOccasion,
+  PotView,
   Rsvp,
   WishItem,
   Wishlist,
@@ -41,6 +44,11 @@ interface State {
   wishlists: Resource<Wishlist[]>;
   wishlistDetails: Record<string, Resource<Wishlist>>;
   wishlistViews: Record<string, Resource<WishlistView>>;
+  /** Mes cadeaux communs sans soirée (organisateur). */
+  pots: Resource<Pot[]>;
+  potDetails: Record<string, Resource<Pot>>;
+  /** Cadeaux communs ouverts depuis leur lien, par code. */
+  potViews: Record<string, Resource<PotView>>;
   /** Mon fil d'activité (organisateur). */
   activity: Resource<ActivityFeed>;
 }
@@ -57,6 +65,9 @@ const initialState: State = {
   wishlists: empty,
   wishlistDetails: {},
   wishlistViews: {},
+  pots: empty,
+  potDetails: {},
+  potViews: {},
   activity: empty,
 };
 
@@ -788,6 +799,174 @@ export async function releaseWish(code: string, itemId: string) {
     code,
     await request<WishlistView>(`/listes/${code}/items/${itemId}/reserve`, { method: 'DELETE', token: authToken(), wishToken }),
   );
+}
+
+/* ---------------------------------------------------------------- Cadeau commun sans soirée (organisateur) */
+
+function putPot(pot: Pot) {
+  set((s) => ({
+    ...s,
+    potDetails: { ...s.potDetails, [pot.id]: { data: pot, loading: false, error: null } },
+    pots: s.pots.data
+      ? {
+          ...s.pots,
+          data: s.pots.data.some((p) => p.id === pot.id) ? s.pots.data.map((p) => (p.id === pot.id ? pot : p)) : [pot, ...s.pots.data],
+        }
+      : s.pots,
+  }));
+}
+
+export async function loadPots() {
+  set((s) => ({ ...s, pots: { ...s.pots, loading: true, error: null } }));
+  try {
+    const data = await request<Pot[]>('/pots', { token: authToken() });
+    set((s) => ({ ...s, pots: { data, loading: false, error: null } }));
+  } catch (e) {
+    set((s) => ({ ...s, pots: { ...s.pots, loading: false, error: message(e) } }));
+  }
+}
+
+/** Mes cadeaux communs sans soirée. */
+export function usePots() {
+  const signedIn = useSession().status === 'signedIn';
+  const pots = useStore((s) => s.pots);
+
+  useEffect(() => {
+    if (signedIn) loadPots();
+  }, [signedIn]);
+
+  return { ...pots, reload: loadPots };
+}
+
+async function loadPot(id: string) {
+  set((s) => ({
+    ...s,
+    potDetails: { ...s.potDetails, [id]: { ...(s.potDetails[id] ?? empty), loading: true, error: null } },
+  }));
+  try {
+    putPot(await request<Pot>(`/pots/${id}`, { token: authToken() }));
+  } catch (e) {
+    set((s) => ({
+      ...s,
+      potDetails: { ...s.potDetails, [id]: { ...(s.potDetails[id] ?? empty), loading: false, error: message(e) } },
+    }));
+  }
+}
+
+export function usePot(id: string | undefined) {
+  const signedIn = useSession().status === 'signedIn';
+  const detail = useStore((s) => (id ? s.potDetails[id] : undefined));
+  const fromList = useStore((s) => s.pots.data?.find((p) => p.id === id));
+
+  useEffect(() => {
+    if (id && signedIn) loadPot(id);
+  }, [id, signedIn]);
+
+  return {
+    data: detail?.data ?? fromList ?? null,
+    loading: detail?.loading ?? true,
+    error: detail?.error ?? null,
+    reload: useCallback(() => (id ? loadPot(id) : Promise.resolve()), [id]),
+  };
+}
+
+export interface NewPot {
+  title: string;
+  for: string;
+  occasion: PotOccasion;
+  color: PosterColor;
+  goal: number | null;
+  url: string | null;
+  deadlineOn: string | null;
+  note: string | null;
+  ideas: string[];
+}
+
+export async function createPot(input: NewPot): Promise<Pot> {
+  const pot = await request<Pot>('/pots', { method: 'POST', token: authToken(), body: input });
+  putPot(pot);
+  return pot;
+}
+
+export type PotPatch = Partial<Omit<NewPot, 'ideas'>> & { chosenIdeaId?: number | null };
+
+export async function updatePot(id: string, patch: PotPatch) {
+  putPot(await request<Pot>(`/pots/${id}`, { method: 'PATCH', token: authToken(), body: patch }));
+}
+
+export async function addPotIdea(id: string, label: string) {
+  putPot(await request<Pot>(`/pots/${id}/ideas`, { method: 'POST', token: authToken(), body: { label } }));
+}
+
+export async function deletePotIdea(id: string, ideaId: string) {
+  putPot(await request<Pot>(`/pots/${id}/ideas/${ideaId}`, { method: 'DELETE', token: authToken() }));
+}
+
+export async function deletePot(id: string) {
+  await request(`/pots/${id}`, { method: 'DELETE', token: authToken() });
+  set((s) => {
+    const { [id]: _removed, ...potDetails } = s.potDetails;
+    return {
+      ...s,
+      potDetails,
+      pots: s.pots.data ? { ...s.pots, data: s.pots.data.filter((p) => p.id !== id) } : s.pots,
+    };
+  });
+}
+
+/* ---------------------------------------------------------------- Cadeau commun sans soirée (lien) */
+
+const potTokenKey = (code: string) => `viens.pot.${code}`;
+
+function putPotView(code: string, data: PotView) {
+  set((s) => ({ ...s, potViews: { ...s.potViews, [code]: { data, loading: false, error: null } } }));
+}
+
+async function loadPotView(code: string) {
+  set((s) => ({
+    ...s,
+    potViews: { ...s.potViews, [code]: { ...(s.potViews[code] ?? empty), loading: true, error: null } },
+  }));
+  try {
+    const potToken = await getItem(potTokenKey(code)).catch(() => null);
+    putPotView(code, await request<PotView>(`/cagnottes/${code}`, { token: authToken(), potToken }));
+  } catch (e) {
+    const error = e instanceof ApiError && e.status === 404 ? 'not_found' : message(e);
+    set((s) => ({
+      ...s,
+      potViews: { ...s.potViews, [code]: { ...(s.potViews[code] ?? empty), loading: false, error } },
+    }));
+  }
+}
+
+/** Un cadeau commun ouvert depuis son lien. error vaut 'not_found' si le code n'existe pas. */
+export function usePotView(code: string | undefined) {
+  const resource = useStore((s) => (code ? s.potViews[code] : undefined));
+  const ready = useSession().status !== 'loading';
+
+  useEffect(() => {
+    if (code && ready) loadPotView(code);
+  }, [code, ready]);
+
+  return {
+    data: resource?.data ?? null,
+    loading: resource?.loading ?? true,
+    error: resource?.error ?? null,
+    reload: useCallback(() => (code ? loadPotView(code) : Promise.resolve()), [code]),
+  };
+}
+
+/** Rejoindre (prénom), voter et/ou dire combien je mets (0 = je ne mets plus rien). */
+export async function contributePot(code: string, body: { name?: string; ideaId?: string | null; amount?: number }) {
+  const potToken = await getItem(potTokenKey(code)).catch(() => null);
+  const res = await request<{ potToken: string | null; pot: PotView }>(`/cagnottes/${code}/me`, {
+    method: 'POST',
+    token: authToken(),
+    potToken,
+    body: { ...body, ideaId: body.ideaId === undefined ? undefined : body.ideaId === null ? null : Number(body.ideaId) },
+  });
+  if (res.potToken) await setItem(potTokenKey(code), res.potToken);
+  putPotView(code, res.pot);
 }
 
 /* ---------------------------------------------------------------- Activité */

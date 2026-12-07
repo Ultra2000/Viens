@@ -94,6 +94,9 @@ export default function RootLayout() {
         <Stack.Screen name="liste/creer" options={{ title: 'Liste d’envies', presentation: 'modal' }} />
         <Stack.Screen name="liste/[id]" options={{ title: 'Ma liste d’envies' }} />
         <Stack.Screen name="l/[code]" options={{ title: 'Liste d’envies' }} />
+        <Stack.Screen name="cagnotte/creer" options={{ title: 'Cadeau commun', presentation: 'modal' }} />
+        <Stack.Screen name="cagnotte/[id]" options={{ title: 'Cadeau commun' }} />
+        <Stack.Screen name="k/[code]" options={{ title: 'Cadeau commun' }} />
         <Stack.Screen name="tirage/[id]" options={{ title: 'Suivi du tirage' }} />
         <Stack.Screen name="t/[code]" options={{ title: 'Ton tirage' }} />
         <Stack.Screen name="activite" options={{ title: 'Activité' }} />

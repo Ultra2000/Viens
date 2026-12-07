@@ -278,6 +278,67 @@ export interface WishlistView extends WishlistBase {
   items: (WishItem & { mine: boolean })[];
 }
 
+/* ---------------------------------------------------------------- Cadeau commun sans soirée */
+
+/** L'occasion d'un cadeau commun sans soirée : elle choisit le dessin de l'affiche. */
+export type PotOccasion = 'anniversaire' | 'depart' | 'naissance' | 'mariage' | 'autre';
+
+interface PotBase {
+  code: string;
+  title: string;
+  /** Pour qui est le cadeau (« Léa »). */
+  for: string;
+  occasion: PotOccasion;
+  color: PosterColor;
+  /** Objectif, en euros. */
+  goal: number | null;
+  /** Avant quand participer (AAAA-MM-JJ). */
+  deadlineOn: string | null;
+  note: string | null;
+  /** Total déclaré, en euros. */
+  raised: number;
+  /** Combien ont mis un montant. */
+  contributors: number;
+  /** L'idée validée par l'organisateur : les votes sont fermés. */
+  chosenIdeaId: string | null;
+  owner: Person;
+}
+
+export interface PotIdea {
+  id: string;
+  label: string;
+  votes: number;
+}
+
+/** Quelqu'un qui a rejoint, vu par l'organisateur. */
+export interface PotParticipant extends Person {
+  id: string;
+  amount: number | null;
+  /** L'idée pour laquelle il a voté. */
+  idea: string | null;
+}
+
+/** Un cadeau commun vu par son organisateur (GET /pots/<id>). */
+export interface Pot extends PotBase {
+  id: string;
+  /** Le lien de paiement de l'organisateur (Lydia, Wero, PayPal…). */
+  url: string | null;
+  shareUrl: string;
+  ideas: PotIdea[];
+  participants: PotParticipant[];
+}
+
+/** Un cadeau commun vu depuis son lien, sans compte (GET /cagnottes/<code>). */
+export interface PotView extends PotBase {
+  isOwner: boolean;
+  /** Le lien de paiement, une fois qu'on a rejoint. */
+  url: string | null;
+  ideas: (PotIdea & { mine: boolean })[];
+  /** Ceux qui participent (sans leurs montants). */
+  names: Person[];
+  me: { name: string; ideaId: string | null; amount: number | null } | null;
+}
+
 /* ---------------------------------------------------------------- Photos */
 
 /** Une photo de la soirée (GET /invitations/<code>/photos). */

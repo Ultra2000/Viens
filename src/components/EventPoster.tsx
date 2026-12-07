@@ -20,6 +20,8 @@ export interface EventPosterProps {
   note?: string;
   /** Le dessin qui dit de quoi il s'agit (gâteau d'anniversaire, maison…) ; formes abstraites par défaut. */
   motif?: PosterMotif;
+  /** Taille du dessin (par défaut, toute la hauteur) : plus petit pour laisser la place à un titre long. */
+  artSize?: number;
   /** Ombre décalée shadow-pop. */
   pop?: boolean;
   /** Sans contour (quand l'affiche est le haut d'une EventCard). */
@@ -52,6 +54,7 @@ export function EventPoster({
   badgeTone = 'dark',
   note,
   motif = 'shapes',
+  artSize,
   pop,
   bare,
   style,
@@ -70,7 +73,7 @@ export function EventPoster({
       ]}
     >
       {motif !== 'shapes' ? (
-        <PosterArt motif={motif} color={color} size={Math.min(h - 6, 150)} style={styles.art} />
+        <PosterArt motif={motif} color={color} size={artSize ?? Math.min(h - 6, 150)} style={styles.art} />
       ) : (
       <Svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={styles.shapes} aria-hidden>
         <Circle cx={w - 30} cy={h * 0.16} r={big} fill={colors.ink} />

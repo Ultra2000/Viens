@@ -3,10 +3,16 @@ import { Button, EventPoster, Screen, T } from '@/components';
 import { colors } from '@/theme';
 
 /** Lien inconnu, soirée, tirage ou liste d'envies supprimés. */
-export function NotFound({ guest, draw, wishlist }: { guest?: boolean; draw?: boolean; wishlist?: boolean }) {
-  const title = wishlist ? 'Cette liste est introuvable' : draw ? 'Ce tirage est introuvable' : 'Cette soirée est introuvable';
+export function NotFound({ guest, draw, wishlist, pot }: { guest?: boolean; draw?: boolean; wishlist?: boolean; pot?: boolean }) {
+  const title = pot
+    ? 'Ce cadeau commun est introuvable'
+    : wishlist ? 'Cette liste est introuvable' : draw ? 'Ce tirage est introuvable' : 'Cette soirée est introuvable';
   const text =
-    guest && wishlist
+    guest && pot
+      ? 'Le lien est peut-être incomplet, ou le cadeau commun a été supprimé. Demande le lien à la personne qui l’organise.'
+      : pot
+        ? 'Il a peut-être été supprimé.'
+        : guest && wishlist
       ? 'Le lien est peut-être incomplet, ou la liste a été supprimée. Demande le lien à la personne fêtée.'
       : guest && draw
         ? 'Le lien est peut-être incomplet, ou le tirage a été supprimé. Demande le lien à la personne qui l’organise.'

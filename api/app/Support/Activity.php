@@ -9,6 +9,9 @@ use App\Models\GiftParticipant;
 use App\Models\Guest;
 use App\Models\Party;
 use App\Models\PartyPhoto;
+use App\Models\Pot;
+use App\Models\PotContribution;
+use App\Models\PotIdea;
 use App\Models\User;
 use App\Models\WishItem;
 use App\Models\Wishlist;
@@ -85,6 +88,36 @@ class Activity
             'detail' => self::giftDetail($party),
             'actor' => self::actor($guest->name, $guest->color),
             'href' => "/soiree/{$party->id}/cadeau",
+        ]);
+    }
+
+    public static function potVote(Pot $pot, PotContribution $contribution, ?PotIdea $idea): void
+    {
+        if (! $idea) {
+            return;
+        }
+
+        self::record($pot->owner, $contribution->user_id, [
+            'key' => "pot-vote:{$contribution->id}",
+            'kind' => 'gift',
+            'title' => "{$contribution->name} a voté pour « {$idea->label} »",
+            'detail' => $pot->title,
+            'actor' => self::actor($contribution->name, $contribution->color),
+            'href' => "/cagnotte/{$pot->id}",
+        ]);
+    }
+
+    public static function potAmount(Pot $pot, PotContribution $contribution): void
+    {
+        self::record($pot->owner, $contribution->user_id, [
+            'key' => "pot-amount:{$contribution->id}",
+            'kind' => 'gift',
+            'title' => $contribution->amount
+                ? "{$contribution->name} participe {$contribution->amount} €"
+                : "{$contribution->name} ne participe plus",
+            'detail' => $pot->title,
+            'actor' => self::actor($contribution->name, $contribution->color),
+            'href' => "/cagnotte/{$pot->id}",
         ]);
     }
 
