@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\Rsvp;
 use App\Http\Controllers\Api\V1\InvitationController;
 use App\Models\BringItem;
 use App\Models\Guest;
@@ -12,7 +13,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * Une soirée vue par un invité depuis le lien public, sans compte.
- * L'adresse exacte et la cagnotte n'apparaissent qu'après sa réponse.
+ * L'adresse exacte et la cagnotte n'apparaissent qu'à ceux qui viennent ou hésitent
+ * (et, si l'organisateur valide les réponses, après sa validation).
  *
  * @mixin Party
  */
@@ -29,7 +31,7 @@ class InvitationResource extends JsonResource
     public function toArray(Request $request): array
     {
         $guest = $this->guest;
-        $hasAnswered = $guest?->rsvp !== null;
+        $canSeeAddress = $this->addressVisibleTo($guest);
         $myVotes = $guest?->votes->pluck('id') ?? collect();
         $viewer = $request->user('sanctum');
 
@@ -56,13 +58,16 @@ class InvitationResource extends JsonResource
             'pollRespondents' => $this->isPoll() ? $this->pollRespondents() : null,
             'place' => $this->place,
             'city' => $this->city,
-            'address' => $hasAnswered ? $this->address : null,
+            'address' => $canSeeAddress ? $this->address : null,
+            'addressApproval' => $this->address_approval,
+            // Il vient ou hésite, mais l'organisateur n'a pas encore validé sa réponse.
+            'addressPending' => ! $canSeeAddress && $this->address_approval && in_array($guest?->rsvp, [Rsvp::Yes, Rsvp::Maybe], true),
             'description' => $this->description,
             'messages' => PartyMessageResource::collection($this->messages),
             'bringEnabled' => $this->bring_enabled,
             'items' => $this->items->map(fn (BringItem $item): BringItemResource => new BringItemResource($item, $guest))->values(),
             'kittyEnabled' => $this->kitty_enabled,
-            'kittyUrl' => $hasAnswered ? $this->kitty_url : null,
+            'kittyUrl' => $canSeeAddress ? $this->kitty_url : null,
             'maxPlusOnes' => $this->max_plus_ones,
             'counts' => $this->rsvpCounts(),
             'photos' => $this->photoStats(),

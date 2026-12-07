@@ -25,10 +25,25 @@ class GuestMail
     }
 
     /**
-     * @param  'came'|'all'  $audience  ceux qui viennent, ou tous ceux qui ne disent pas « non »
+     * Un e-mail pour un seul invité, s'il a laissé son adresse.
+     *
      * @param  list<string>  $lines
      */
-    public static function send(Party $party, string $audience, string $headline, array $lines): void
+    public static function sendTo(Party $party, Guest $guest, string $headline, array $lines): void
+    {
+        if (! $guest->email) {
+            return;
+        }
+
+        dispatch(fn () => Mail::to($guest->email)->send(new PartyNewsMail($party, $guest, $headline, $lines)))->afterResponse();
+    }
+
+    /**
+     * @param  'came'|'all'  $audience  ceux qui viennent, ou tous ceux qui ne disent pas « non »
+     * @param  list<string>  $lines
+     * @param  list<string>  $addressLines  seulement pour ceux qui ont le droit de voir l'adresse
+     */
+    public static function send(Party $party, string $audience, string $headline, array $lines, array $addressLines = []): void
     {
         $guests = $party->guests()
             ->whereNotNull('email')
@@ -37,14 +52,19 @@ class GuestMail
                 fn (Builder $query) => $query->where('rsvp', Rsvp::Yes->value),
                 fn (Builder $query) => $query->where(fn (Builder $query) => $query->whereNull('rsvp')->orWhere('rsvp', '!=', Rsvp::No->value)),
             )
-            ->get();
+            ->get()
+            ->map(fn (Guest $guest): array => [
+                $guest,
+                $party->addressVisibleTo($guest) ? [...$lines, ...$addressLines] : $lines,
+            ])
+            ->filter(fn (array $entry): bool => $entry[1] !== []);
 
         if ($guests->isEmpty()) {
             return;
         }
 
-        dispatch(function () use ($party, $guests, $headline, $lines): void {
-            $guests->each(fn (Guest $guest) => Mail::to($guest->email)->send(new PartyNewsMail($party, $guest, $headline, $lines)));
+        dispatch(function () use ($party, $guests, $headline): void {
+            $guests->each(fn (array $entry) => Mail::to($entry[0]->email)->send(new PartyNewsMail($party, $entry[0], $headline, $entry[1])));
         })->afterResponse();
     }
 }

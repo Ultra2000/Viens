@@ -34,6 +34,7 @@ class Guest extends Model
             'rsvp' => Rsvp::class,
             'plus_ones' => 'integer',
             'plus_one_names' => 'array',
+            'approved_at' => 'datetime',
         ];
     }
 

@@ -34,6 +34,7 @@ function Formulaire({ party }: { party: Party }) {
   const [place, setPlace] = useState(party.place ?? '');
   const [city, setCity] = useState(party.city);
   const [address, setAddress] = useState(party.address ?? '');
+  const [approval, setApproval] = useState(party.addressApproval);
   const [description, setDescription] = useState(party.description ?? '');
   const [bring, setBring] = useState(party.bringEnabled);
   const [kitty, setKitty] = useState(party.kittyEnabled);
@@ -67,6 +68,7 @@ function Formulaire({ party }: { party: Party }) {
     if (text(place) !== party.place) patch.place = text(place);
     if (city.trim() !== party.city) patch.city = city.trim();
     if (text(address) !== party.address) patch.address = text(address);
+    if (approval !== party.addressApproval) patch.addressApproval = approval;
     if (text(description) !== party.description) patch.description = text(description);
     if (bring !== party.bringEnabled) patch.bringEnabled = bring;
     if (kitty !== party.kittyEnabled) patch.kittyEnabled = kitty;
@@ -189,9 +191,20 @@ function Formulaire({ party }: { party: Party }) {
           textContentType="fullStreetAddress"
         />
         <T variant="small" color={colors.inkMuted}>
-          Visible seulement par les invités qui ont répondu.
+          Visible seulement par ceux qui ont répondu oui ou peut-être.
         </T>
       </View>
+      <Card>
+        <CardRow last>
+          <View style={{ flex: 1 }}>
+            <T variant="label">Valider les réponses</T>
+            <T variant="small" color={colors.inkMuted} style={{ fontFamily: fonts.sans }}>
+              Tu approuves chaque invité avant qu’il voie l’adresse
+            </T>
+          </View>
+          <Switch label="Valider les réponses avant de montrer l’adresse" value={approval} onValueChange={setApproval} knobColor={accent} />
+        </CardRow>
+      </Card>
       <TextField
         label="Un mot pour tes invités"
         value={description}

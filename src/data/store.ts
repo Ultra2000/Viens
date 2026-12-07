@@ -174,6 +174,8 @@ export interface NewParty {
   /** Repris d'une ancienne soirée (« Même lieu »). */
   city?: string;
   address?: string | null;
+  /** Valider chaque réponse avant de montrer l'adresse. */
+  addressApproval?: boolean;
   bringEnabled: boolean;
   kittyEnabled: boolean;
   /** Personnes en plus acceptées par invité. */
@@ -199,6 +201,7 @@ export async function createParty(input: NewParty): Promise<Party> {
       place: input.where.trim() || null,
       city: input.city || null,
       address: input.address || null,
+      addressApproval: input.addressApproval ?? false,
       bringEnabled: input.bringEnabled,
       kittyEnabled: input.kittyEnabled,
       maxPlusOnes: input.maxPlusOnes ?? 0,
@@ -224,6 +227,7 @@ export interface PartyPatch {
   place?: string | null;
   city?: string;
   address?: string | null;
+  addressApproval?: boolean;
   description?: string | null;
   bringEnabled?: boolean;
   kittyEnabled?: boolean;
@@ -235,6 +239,16 @@ export async function updateParty(partyId: string, patch: PartyPatch): Promise<P
   const party = await request<Party>(`/parties/${partyId}`, { method: 'PATCH', token: authToken(), body: patch });
   putParty(party);
   return party;
+}
+
+/** Valider (ou retirer) la réponse d'un invité : il voit alors l'adresse, et la reçoit par e-mail s'il en a laissé un. */
+export async function approveGuest(partyId: string, guestId: string, approved: boolean) {
+  putParty(
+    await request<Party>(`/parties/${partyId}/guests/${guestId}/approval`, {
+      method: approved ? 'POST' : 'DELETE',
+      token: authToken(),
+    }),
+  );
 }
 
 /** « Envoyer un message à tous » : affiché sur la page d'invitation. */

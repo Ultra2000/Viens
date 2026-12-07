@@ -33,6 +33,7 @@ class UpdatePartyRequest extends FormRequest
             'place' => ['sometimes', 'nullable', 'string', 'max:120'],
             'city' => ['sometimes', 'required', 'string', 'max:120'],
             'address' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'addressApproval' => ['sometimes', 'required', 'boolean'],
             'description' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'bringEnabled' => ['sometimes', 'required', 'boolean'],
             'kittyEnabled' => ['sometimes', 'required', 'boolean'],

@@ -36,6 +36,7 @@ class StorePartyRequest extends FormRequest
             'place' => ['nullable', 'string', 'max:120'],
             'city' => ['nullable', 'string', 'max:120'],
             'address' => ['nullable', 'string', 'max:255'],
+            'addressApproval' => ['sometimes', 'boolean'],
             'description' => ['nullable', 'string', 'max:2000'],
             'bringEnabled' => ['required', 'boolean'],
             'items' => ['nullable', 'array', 'max:20'],

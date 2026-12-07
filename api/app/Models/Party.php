@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  * Une soirée, identifiée publiquement par son code court (lien d'invitation).
  */
 #[Fillable([
-    'title', 'color', 'kind', 'starts_at', 'place', 'city', 'address',
+    'title', 'color', 'kind', 'starts_at', 'place', 'city', 'address', 'address_approval',
     'description', 'bring_enabled', 'kitty_enabled', 'kitty_url',
     'gift_enabled', 'gift_for', 'gift_goal', 'gift_surprise', 'gift_url', 'max_plus_ones',
 ])]
@@ -58,6 +58,7 @@ class Party extends Model
             'starts_at' => 'datetime',
             'bring_enabled' => 'boolean',
             'kitty_enabled' => 'boolean',
+            'address_approval' => 'boolean',
             'gift_enabled' => 'boolean',
             'gift_goal' => 'integer',
             'gift_surprise' => 'boolean',
@@ -233,6 +234,19 @@ class Party extends Model
     /**
      * Charge tout ce qu'affichent les écrans d'une soirée, en un nombre fixe de requêtes.
      */
+    /**
+     * L'adresse exacte (et la cagnotte) : pour ceux qui viennent ou hésitent,
+     * et, si l'organisateur valide les réponses, seulement après sa validation.
+     */
+    public function addressVisibleTo(?Guest $guest): bool
+    {
+        if (! $guest || ! in_array($guest->rsvp, [Rsvp::Yes, Rsvp::Maybe], true)) {
+            return false;
+        }
+
+        return ! $this->address_approval || $guest->approved_at !== null;
+    }
+
     public function loadDetails(): static
     {
         return $this->load([

@@ -33,6 +33,8 @@ export interface Guest extends Person {
   bring: string | null;
   /** Ce qu'il déclare donner au cadeau commun, en euros. */
   giftAmount: number | null;
+  /** L'organisateur a validé sa réponse (utile seulement si la soirée demande une validation). */
+  approved: boolean;
   respondedAt: string | null;
 }
 
@@ -90,8 +92,10 @@ interface PartyBase {
   /** « Chez toi », « Un bar à Bastille »… */
   place: string | null;
   city: string;
-  /** Adresse exacte : visible par l'organisateur, et par l'invité après sa réponse. */
+  /** Adresse exacte : visible par l'organisateur, et par ceux qui ont répondu oui ou peut-être. */
   address: string | null;
+  /** L'organisateur valide chaque réponse avant que l'invité voie l'adresse. */
+  addressApproval: boolean;
   description: string | null;
   /** Derniers messages de l'organisateur, du plus récent au plus ancien. */
   messages: PartyMessage[];
@@ -122,6 +126,8 @@ export interface Party extends PartyBase {
 
 /** Une soirée vue depuis le lien public, sans compte (GET /invitations/<code>). */
 export interface Invitation extends PartyBase {
+  /** Il vient ou hésite, mais l'organisateur n'a pas encore validé sa réponse : l'adresse attend. */
+  addressPending: boolean;
   dateOptions: (DateOption & { mine: boolean })[] | null;
   items: BringItem[];
   /** L'invité qui regarde, reconnu par son jeton. bring : « 2 boissons, chips ». */

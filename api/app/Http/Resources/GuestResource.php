@@ -27,6 +27,7 @@ class GuestResource extends JsonResource
             'plusOnes' => $this->plus_ones,
             'plusOneNames' => $this->plus_one_names ?? [],
             'note' => $this->note,
+            'approved' => $this->approved_at !== null,
             'bring' => $this->whenLoaded('claims', fn (): ?string => $this->bringSummary()),
             'giftAmount' => $this->gift_amount,
             'respondedAt' => $this->updated_at?->toIso8601String(),

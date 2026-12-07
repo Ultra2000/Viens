@@ -209,7 +209,15 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
             ) : (
               <>
                 {placeLabel(invitation.place, invitation.city)}
-                {over ? null : <T variant="body" color={colors.inkMuted}> · adresse visible après ta réponse</T>}
+                {over ? null : (
+                  <T variant="body" color={colors.inkMuted}>
+                    {invitation.addressPending
+                      ? ` · l’adresse t’arrivera quand ${invitation.host.name} aura validé ta réponse`
+                      : invitation.addressApproval
+                        ? ' · adresse envoyée après ta réponse, une fois validée'
+                        : ' · adresse visible si tu viens'}
+                  </T>
+                )}
               </>
             )}
           </T>

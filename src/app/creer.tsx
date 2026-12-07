@@ -61,6 +61,7 @@ export default function Creer() {
   const [where, setWhere] = useState(from.where || from.city || '');
   const [bring, setBring] = useState(from.bring !== '0');
   const [kitty, setKitty] = useState(false);
+  const [approval, setApproval] = useState(false);
   const [plusOnes, setPlusOnes] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -100,6 +101,7 @@ export default function Creer() {
         where,
         bringEnabled: bring,
         kittyEnabled: kitty,
+        addressApproval: approval,
         maxPlusOnes: plusOnes,
         ...(samePlace ? { city: from.city, address: from.address } : {}),
         ...(from.from
@@ -268,6 +270,15 @@ export default function Creer() {
             </T>
           </View>
           <Stepper label="Personnes en plus par invité" value={plusOnes} onChange={setPlusOnes} max={MAX_PLUS_ONES} highlight />
+        </CardRow>
+        <CardRow>
+          <View style={{ flex: 1 }}>
+            <T variant="label">Valider les réponses</T>
+            <T variant="small" color={colors.inkMuted} style={{ fontFamily: fonts.sans }}>
+              L’adresse n’apparaît qu’aux invités que tu approuves
+            </T>
+          </View>
+          <Switch label="Valider les réponses avant de montrer l’adresse" value={approval} onValueChange={setApproval} knobColor={cover} />
         </CardRow>
         <CardRow last>
           <View style={{ flex: 1 }}>

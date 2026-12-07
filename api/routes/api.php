@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\PartyBringController;
 use App\Http\Controllers\Api\V1\PartyController;
 use App\Http\Controllers\Api\V1\PartyGiftController;
+use App\Http\Controllers\Api\V1\PartyGuestController;
 use App\Http\Controllers\Api\V1\PartyMessageController;
 use App\Http\Controllers\Api\V1\PartyPhotoController;
 use App\Http\Controllers\Api\V1\PotController;
@@ -94,6 +95,12 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::delete('parties/{party}/items/{item}', [PartyBringController::class, 'destroy'])
             ->scopeBindings()
             ->name('parties.items.destroy');
+        Route::post('parties/{party}/guests/{guest}/approval', [PartyGuestController::class, 'approve'])
+            ->scopeBindings()
+            ->name('parties.guests.approve');
+        Route::delete('parties/{party}/guests/{guest}/approval', [PartyGuestController::class, 'revoke'])
+            ->scopeBindings()
+            ->name('parties.guests.revoke');
         Route::patch('parties/{party}/gift', [PartyGiftController::class, 'update'])->name('parties.gift.update');
         Route::post('parties/{party}/gift/ideas', [PartyGiftController::class, 'storeIdea'])->name('parties.gift.ideas.store');
         Route::delete('parties/{party}/gift/ideas/{giftIdea}', [PartyGiftController::class, 'destroyIdea'])

@@ -73,6 +73,7 @@ class PartyController extends Controller
                 'place' => $where,
                 'city' => $data['city'] ?? $where ?? 'Lieu à préciser',
                 'address' => $data['address'] ?? null,
+                'address_approval' => $data['addressApproval'] ?? false,
                 'description' => $data['description'] ?? null,
                 'bring_enabled' => $data['bringEnabled'],
                 'kitty_enabled' => $data['kittyEnabled'],
@@ -122,7 +123,7 @@ class PartyController extends Controller
             'title', 'color', 'kind', 'place', 'city', 'address', 'description',
         ])->all());
 
-        foreach (['bringEnabled' => 'bring_enabled', 'kittyEnabled' => 'kitty_enabled', 'kittyUrl' => 'kitty_url', 'startsAt' => 'starts_at', 'maxPlusOnes' => 'max_plus_ones'] as $input => $column) {
+        foreach (['addressApproval' => 'address_approval', 'bringEnabled' => 'bring_enabled', 'kittyEnabled' => 'kitty_enabled', 'kittyUrl' => 'kitty_url', 'startsAt' => 'starts_at', 'maxPlusOnes' => 'max_plus_ones'] as $input => $column) {
             if (array_key_exists($input, $data)) {
                 $party->{$column} = $data[$input];
             }
@@ -132,24 +133,26 @@ class PartyController extends Controller
             $party->starts_at = Carbon::parse($data['startsAt'])->utc();
         }
 
-        $changes = $this->practicalChanges($party);
+        [$changes, $addressLines] = $this->practicalChanges($party);
         $party->save();
 
-        if ($changes) {
-            GuestMail::send($party, 'all', 'Changement de programme', $changes);
+        if ($changes || $addressLines) {
+            GuestMail::send($party, 'all', 'Changement de programme', $changes, $addressLines);
         }
 
         return new PartyResource($party->loadDetails());
     }
 
     /**
-     * Ce qui change pour les invités (heure, lieu, adresse), à leur envoyer par e-mail. Avant l'enregistrement.
+     * Ce qui change pour les invités (heure, lieu), à leur envoyer par e-mail. Avant l'enregistrement.
+     * L'adresse à part : elle ne part qu'à ceux qui ont le droit de la voir.
      *
-     * @return list<string>
+     * @return array{list<string>, list<string>}
      */
     private function practicalChanges(Party $party): array
     {
         $lines = [];
+        $addressLines = [];
 
         if ($party->isDirty('starts_at') && $party->starts_at && $party->getOriginal('starts_at')) {
             $lines[] = 'Nouvelle date : '.GuestMail::formatDate($party->starts_at).'.';
@@ -160,10 +163,10 @@ class PartyController extends Controller
         }
 
         if ($party->isDirty('address') && $party->address) {
-            $lines[] = 'Adresse : '.$party->address.'.';
+            $addressLines[] = 'Adresse : '.$party->address.'.';
         }
 
-        return $lines;
+        return [$lines, $addressLines];
     }
 
     /**

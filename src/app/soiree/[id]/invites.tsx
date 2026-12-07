@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Avatar, Button, Card, CardRow, Chip, HandNote, IconButton, Screen, T } from '@/components';
-import { notify } from '@/data/notify';
-import { useParty } from '@/data/store';
-import type { Rsvp } from '@/data/types';
+import { confirmAction, notify } from '@/data/notify';
+import { approveGuest, useParty } from '@/data/store';
+import type { Guest, Rsvp } from '@/data/types';
 import { colors, posterColors, radius, space, stroke } from '@/theme';
 import { NotFound } from '@/screens/NotFound';
 import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
@@ -30,12 +30,34 @@ export default function Invites() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: party, loading, error, reload } = useParty(id);
   const [filter, setFilter] = useState<Filter>('all');
+  const [approving, setApproving] = useState<string | null>(null);
   if (!party && loading) return <LoadingScreen />;
   if (!party && error === 'Introuvable.') return <NotFound />;
   if (!party) return <ErrorScreen message={error ?? 'Soirée introuvable.'} onRetry={reload} />;
 
   const counts: Record<Filter, number> = { all: party.guests.length, ...party.counts };
   const list = party.guests.filter((g) => filter === 'all' || g.rsvp === filter);
+  const partyId = party.id;
+  const waiting = party.addressApproval ? party.guests.filter((g) => isComing(g) && !g.approved).length : 0;
+
+  async function toggleApproval(g: Guest) {
+    if (g.approved) {
+      const ok = await confirmAction(
+        `Retirer la validation de ${g.name} ?`,
+        `${g.name} ne verra plus l’adresse dans l’invitation. Si elle a déjà été notée ou reçue par e-mail, on ne peut pas la reprendre.`,
+        'Retirer',
+      );
+      if (!ok) return;
+    }
+    setApproving(g.id);
+    try {
+      await approveGuest(partyId, g.id, !g.approved);
+    } catch (e) {
+      notify('Impossible de modifier la validation', e instanceof Error ? e.message : undefined);
+    } finally {
+      setApproving(null);
+    }
+  }
 
   return (
     <Screen
@@ -80,6 +102,14 @@ export default function Invites() {
         ))}
       </ScrollView>
 
+      {party.addressApproval ? (
+        <T variant="small" color={colors.inkMuted}>
+          {waiting
+            ? `${waiting} réponse${waiting > 1 ? 's' : ''} à valider : l’adresse n’apparaît qu’aux invités que tu valides.`
+            : 'Tu valides chaque réponse : l’adresse n’apparaît qu’aux invités validés.'}
+        </T>
+      ) : null}
+
       {list.length ? (
         <Card style={{ borderRadius: 20 }}>
           {list.map((g, i) => (
@@ -90,6 +120,20 @@ export default function Invites() {
                 <T variant="small" color={colors.inkMuted} numberOfLines={1}>
                   {[g.plusOneNames.length ? `avec ${g.plusOneNames.join(', ')}` : null, g.note].filter(Boolean).join(' · ') || 'Pas de message'}
                 </T>
+                {party.addressApproval && isComing(g) ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={g.approved ? `Retirer la validation de ${g.name}` : `Valider ${g.name} et lui montrer l’adresse`}
+                    onPress={() => toggleApproval(g)}
+                    disabled={approving === g.id}
+                    hitSlop={6}
+                    style={{ alignSelf: 'flex-start', marginTop: 2 }}
+                  >
+                    <T variant="smallBold" color={g.approved ? colors.inkMuted : colors.violet}>
+                      {approving === g.id ? '…' : g.approved ? 'Validé · retirer' : 'Valider et montrer l’adresse'}
+                    </T>
+                  </Pressable>
+                ) : null}
               </View>
               <View style={[styles.pill, { backgroundColor: STATUS[g.rsvp ?? 'poll'].bg }]}>
                 <T variant="smallBold">{STATUS[g.rsvp ?? 'poll'].label}</T>
@@ -104,6 +148,11 @@ export default function Invites() {
       )}
     </Screen>
   );
+}
+
+/** Seuls ceux qui viennent ou hésitent peuvent recevoir l'adresse. */
+function isComing(g: Guest) {
+  return g.rsvp === 'yes' || g.rsvp === 'maybe';
 }
 
 const styles = StyleSheet.create({
