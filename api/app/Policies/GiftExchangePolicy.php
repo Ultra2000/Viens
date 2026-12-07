@@ -16,6 +16,11 @@ class GiftExchangePolicy
         return $exchange->user_id === $user->id;
     }
 
+    public function update(User $user, GiftExchange $exchange): bool
+    {
+        return $exchange->user_id === $user->id;
+    }
+
     public function delete(User $user, GiftExchange $exchange): bool
     {
         return $exchange->user_id === $user->id;

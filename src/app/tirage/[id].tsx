@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Avatar, Button, Card, CardRow, HandNote, IconButton, Screen, T } from '@/components';
 import { drawShareMessage, exchangeLabel, themeColor } from '@/data/gifts';
 import { confirmAction, notify, shareMessage } from '@/data/notify';
-import { deleteGiftExchange, useGiftExchange } from '@/data/store';
+import { deleteGiftExchange, releaseDrawParticipant, useGiftExchange } from '@/data/store';
 import type { GiftExchange } from '@/data/types';
 import { NotFound } from '@/screens/NotFound';
 import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
@@ -30,6 +30,7 @@ function wishLabel(p: GiftExchange['participants'][number]) {
 function Suivi({ gift, loading, reload }: { gift: GiftExchange; loading: boolean; reload: () => Promise<void> }) {
   const router = useRouter();
   const [deleting, setDeleting] = useState(false);
+  const [releasing, setReleasing] = useState<string | null>(null);
   const accent = posterColors[themeColor(gift.theme)];
   const total = gift.participants.length;
   const revealed = gift.participants.filter((p) => p.revealed).length;
@@ -39,6 +40,29 @@ function Suivi({ gift, loading, reload }: { gift: GiftExchange; loading: boolean
 
   function share(names: string[] = []) {
     return shareMessage(gift.title, drawShareMessage(gift, names), gift.shareUrl);
+  }
+
+  /** Le lien perso d'un participant : il réserve son prénom, personne d'autre ne peut le prendre. */
+  function sharePersonal(p: GiftExchange['participants'][number]) {
+    const message = `${p.name}, ton tirage « ${gift.title} » t’attend ! C’est ton lien perso, ne le partage pas : ${p.personalUrl}`;
+    return shareMessage(gift.title, message, p.personalUrl);
+  }
+
+  async function release(p: GiftExchange['participants'][number]) {
+    const ok = await confirmAction(
+      `Libérer le prénom de ${p.name} ?`,
+      `À faire si quelqu’un l’a pris par erreur. ${p.name} pourra le reprendre, le plus sûr avec son lien perso.`,
+      'Libérer',
+    );
+    if (!ok) return;
+    setReleasing(p.id);
+    try {
+      await releaseDrawParticipant(gift.id, p.id);
+    } catch (e) {
+      notify('Impossible de libérer ce prénom', e instanceof Error ? e.message : undefined);
+    } finally {
+      setReleasing(null);
+    }
   }
 
   async function remove() {
@@ -124,8 +148,8 @@ function Suivi({ gift, loading, reload }: { gift: GiftExchange; loading: boolean
 
       <T variant="caption" color={colors.inkSoft} style={{ lineHeight: 19 }}>
         {me
-          ? 'Tu vois qui a ouvert son lien, jamais qui offre à qui. Même toi, tu découvres ton tirage comme les autres.'
-          : 'Tu vois qui a ouvert son lien, jamais qui offre à qui.'}
+          ? 'Tu vois qui a ouvert son lien, jamais qui offre à qui. Même toi, tu découvres ton tirage comme les autres. Le plus sûr : envoie à chacun son lien perso, personne ne pourra prendre son prénom.'
+          : 'Tu vois qui a ouvert son lien, jamais qui offre à qui. Le plus sûr : envoie à chacun son lien perso, personne ne pourra prendre son prénom.'}
       </T>
 
       <Card>
@@ -137,6 +161,24 @@ function Suivi({ gift, loading, reload }: { gift: GiftExchange; loading: boolean
               <T variant="small" color={colors.inkMuted}>
                 {wishLabel(p)}
               </T>
+              {p.isHost ? null : (
+                <View style={styles.actions}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Envoyer son lien perso à ${p.name}`} onPress={() => sharePersonal(p)} hitSlop={6}>
+                    <T variant="smallBold" color={colors.violet}>Lien perso</T>
+                  </Pressable>
+                  {p.claimed ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Libérer le prénom de ${p.name}`}
+                      onPress={() => release(p)}
+                      disabled={releasing === p.id}
+                      hitSlop={6}
+                    >
+                      <T variant="smallBold" color={colors.danger}>{releasing === p.id ? '…' : 'Libérer'}</T>
+                    </Pressable>
+                  ) : null}
+                </View>
+              )}
             </View>
             <View style={[styles.pill, p.revealed && { backgroundColor: colors.lime }]}>
               <T variant="smallBold">{p.revealed ? 'Vu' : 'Pas vu'}</T>
@@ -181,6 +223,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   stats: { flexDirection: 'row', gap: 8 },
+  actions: { flexDirection: 'row', gap: 14, marginTop: 4 },
   stat: {
     flex: 1,
     backgroundColor: colors.surface,

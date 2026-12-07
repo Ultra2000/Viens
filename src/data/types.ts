@@ -212,6 +212,8 @@ export interface GiftExchange extends GiftBase {
     isHost: boolean;
     /** Quelqu'un s'est reconnu dans la liste (« C'est moi »). */
     claimed: boolean;
+    /** Son lien personnel : il réserve directement son prénom, personne d'autre ne peut le prendre. */
+    personalUrl: string;
     /** A ouvert son tirage. */
     revealed: boolean;
     wishesCount: number;

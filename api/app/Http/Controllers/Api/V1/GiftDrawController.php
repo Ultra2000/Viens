@@ -17,8 +17,10 @@ use Illuminate\Validation\ValidationException;
 /**
  * Le lien de groupe d'un tirage (viens.fr/t/<code>), ouvert sans compte.
  *
- * Chacun se reconnaît dans la liste (« C'est moi »). Son appareil reçoit alors un jeton,
- * renvoyé ensuite dans l'en-tête X-Gift-Token. L'organisateur est reconnu par son compte.
+ * Chacun se reconnaît dans la liste (« C'est moi »), ou ouvre son lien personnel (?p=<clé>).
+ * Son appareil reçoit alors un jeton, renvoyé ensuite dans l'en-tête X-Gift-Token.
+ * Un prénom pris est verrouillé sur cet appareil : seul le lien personnel ou l'organisateur peut le libérer.
+ * L'organisateur est reconnu par son compte.
  */
 class GiftDrawController extends Controller
 {
@@ -31,27 +33,37 @@ class GiftDrawController extends Controller
 
     /**
      * « C'est moi, Sarah » : réserve ce prénom pour cet appareil.
+     * Avec la clé du lien personnel, le prénom est réservé même si quelqu'un l'avait pris avant.
      */
     public function claim(Request $request, GiftExchange $giftExchange): JsonResponse
     {
         $data = $request->validate([
-            'participantId' => ['required', 'integer'],
+            'participantId' => ['required_without:key', 'integer'],
+            'key' => ['sometimes', 'string', 'max:32'],
         ]);
+        $key = $data['key'] ?? null;
+        $current = $this->currentParticipant($request, $giftExchange);
 
-        if ($this->currentParticipant($request, $giftExchange)) {
+        if ($current && ! ($key && hash_equals((string) $current->personal_key, $key))) {
             throw ValidationException::withMessages([
                 'participantId' => 'Tu fais déjà partie de ce tirage sur cet appareil.',
             ]);
         }
 
-        [$participant, $token] = DB::transaction(function () use ($giftExchange, $data): array {
-            $participant = $giftExchange->participants()->whereKey($data['participantId'])->lockForUpdate()->first();
+        [$participant, $token] = DB::transaction(function () use ($giftExchange, $data, $key): array {
+            $participant = $key
+                ? $giftExchange->participants()->where('personal_key', $key)->lockForUpdate()->first()
+                : $giftExchange->participants()->whereKey($data['participantId'])->lockForUpdate()->first();
 
             if (! $participant) {
-                throw ValidationException::withMessages(['participantId' => 'Ce prénom ne fait pas partie du tirage.']);
+                throw ValidationException::withMessages([
+                    'participantId' => $key
+                        ? 'Ce lien personnel n’est plus valable. Demande-le à l’organisateur.'
+                        : 'Ce prénom ne fait pas partie du tirage.',
+                ]);
             }
 
-            if ($participant->isClaimed()) {
+            if ($participant->isClaimed() && ! $key) {
                 throw ValidationException::withMessages([
                     'participantId' => 'Quelqu’un a déjà choisi ce prénom. Si c’est une erreur, demande à l’organisateur.',
                 ]);

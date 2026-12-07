@@ -34,6 +34,8 @@ class GiftExchangeResource extends JsonResource
                 'color' => $p->color,
                 'isHost' => $p->user_id !== null && $p->user_id === $this->user_id,
                 'claimed' => $p->isClaimed(),
+                // Son lien à lui : le plus sûr, personne d'autre ne peut prendre son prénom.
+                'personalUrl' => $p->personalUrl($this->resource),
                 'revealed' => $p->revealed_at !== null,
                 'wishesCount' => count($p->wishList()),
             ])->values(),

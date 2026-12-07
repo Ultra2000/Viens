@@ -531,6 +531,11 @@ export async function createGiftExchange(input: NewGiftExchange): Promise<GiftEx
   return gift;
 }
 
+/** L'organisateur libère un prénom pris par erreur : il redevient libre dans la liste. */
+export async function releaseDrawParticipant(id: string, participantId: string) {
+  putGift(await request<GiftExchange>(`/gift-exchanges/${id}/participants/${participantId}/release`, { method: 'POST', token: authToken() }));
+}
+
 export async function deleteGiftExchange(id: string) {
   await request(`/gift-exchanges/${id}`, { method: 'DELETE', token: authToken() });
   set((s) => {
@@ -589,14 +594,17 @@ export function useDraw(code: string | undefined) {
   };
 }
 
-/** « C'est moi » : cet appareil devient celui de ce participant. */
-export async function claimDraw(code: string, participantId: string) {
+/**
+ * « C'est moi » : cet appareil devient celui de ce participant.
+ * Par son id (choisi dans la liste), ou par la clé de son lien personnel.
+ */
+export async function claimDraw(code: string, who: { participantId: string } | { key: string }) {
   const giftToken = await getItem(giftTokenKey(code)).catch(() => null);
   const res = await request<{ participantToken: string; draw: GiftDraw }>(`/tirages/${code}/claim`, {
     method: 'POST',
     token: authToken(),
     giftToken,
-    body: { participantId: Number(participantId) },
+    body: 'key' in who ? { key: who.key } : { participantId: Number(who.participantId) },
   });
   await setItem(giftTokenKey(code), res.participantToken);
   putDraw(code, res.draw);

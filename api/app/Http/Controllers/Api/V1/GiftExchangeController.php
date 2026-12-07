@@ -107,6 +107,21 @@ class GiftExchangeController extends Controller
         return new GiftExchangeResource($giftExchange->loadDetails());
     }
 
+    /**
+     * Libère un prénom pris par erreur (ou par quelqu'un d'autre) : il redevient libre dans la liste,
+     * et son lien personnel le reprend directement.
+     */
+    public function release(GiftExchange $giftExchange, int $participant): GiftExchangeResource
+    {
+        Gate::authorize('update', $giftExchange);
+
+        $target = $giftExchange->participants()->findOrFail($participant);
+        $target->release();
+        $target->save();
+
+        return new GiftExchangeResource($giftExchange->loadDetails());
+    }
+
     public function destroy(GiftExchange $giftExchange): Response
     {
         Gate::authorize('delete', $giftExchange);

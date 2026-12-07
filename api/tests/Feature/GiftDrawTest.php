@@ -150,6 +150,63 @@ class GiftDrawTest extends TestCase
         $this->withHeader('X-Gift-Token', 'faux')->postJson($this->url('/reveal'))->assertForbidden();
     }
 
+    public function test_the_personal_link_takes_the_name_back_from_an_intruder(): void
+    {
+        // Quelqu'un prend le prénom de Sarah par le lien de groupe…
+        $intruder = $this->claim('Sarah');
+
+        // … Sarah ouvre son lien personnel : le prénom lui revient.
+        $token = $this->postJson($this->url('/claim'), ['key' => $this->people['Sarah']->personal_key])
+            ->assertCreated()
+            ->assertJsonPath('draw.me.name', 'Sarah')
+            ->json('participantToken');
+
+        $this->assertNotSame($intruder, $token);
+        $this->withHeader('X-Gift-Token', $intruder)->getJson($this->url())->assertJsonPath('me', null);
+        $this->withHeader('X-Gift-Token', $token)->getJson($this->url())->assertJsonPath('me.name', 'Sarah');
+    }
+
+    public function test_a_wrong_personal_key_is_refused(): void
+    {
+        $this->postJson($this->url('/claim'), ['key' => 'pas-la-bonne-cle'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('participantId');
+    }
+
+    public function test_the_host_releases_a_name_and_sees_personal_links(): void
+    {
+        $this->claim('Yanis');
+
+        Sanctum::actingAs($this->host);
+        $id = $this->exchange->id;
+        $this->getJson("/api/v1/gift-exchanges/{$id}")
+            ->assertOk()
+            ->assertJsonPath('participants.2.claimed', true)
+            ->assertJsonPath('participants.2.personalUrl', 'https://viens.fr/t/'.$this->exchange->code.'?p='.$this->people['Yanis']->personal_key);
+
+        $this->postJson("/api/v1/gift-exchanges/{$id}/participants/{$this->people['Yanis']->id}/release")
+            ->assertOk()
+            ->assertJsonPath('participants.2.claimed', false)
+            ->assertJsonPath('participants.2.revealed', false);
+
+        // Le prénom est de nouveau libre dans la liste.
+        $this->app['auth']->forgetGuards();
+        $this->claim('Yanis');
+    }
+
+    public function test_only_the_host_releases_a_name(): void
+    {
+        Sanctum::actingAs(User::factory()->device()->create());
+
+        $this->postJson("/api/v1/gift-exchanges/{$this->exchange->id}/participants/{$this->people['Sarah']->id}/release")
+            ->assertForbidden();
+    }
+
+    public function test_the_draw_link_never_shows_personal_keys(): void
+    {
+        $this->assertStringNotContainsString($this->people['Sarah']->personal_key, $this->getJson($this->url())->getContent());
+    }
+
     public function test_unknown_code_is_not_found(): void
     {
         $this->getJson('/api/v1/tirages/zzzzzz')->assertNotFound();

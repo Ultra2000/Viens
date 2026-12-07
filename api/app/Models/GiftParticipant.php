@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
  * Une personne qui participe à un tirage de cadeaux, sans compte.
  */
 #[Fillable(['name', 'color', 'position', 'wishes'])]
-#[Hidden(['token_hash', 'recipient_id'])]
+#[Hidden(['token_hash', 'recipient_id', 'personal_key'])]
 class GiftParticipant extends Model
 {
     /** @use HasFactory<GiftParticipantFactory> */
@@ -32,6 +32,31 @@ class GiftParticipant extends Model
             'claimed_at' => 'datetime',
             'revealed_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (GiftParticipant $participant): void {
+            $participant->personal_key ??= Str::random(24);
+        });
+    }
+
+    /**
+     * Son lien personnel : il réserve directement son prénom, sans passer par la liste.
+     */
+    public function personalUrl(GiftExchange $exchange): string
+    {
+        return $exchange->shareUrl().'?p='.$this->personal_key;
+    }
+
+    /**
+     * L'organisateur libère le prénom (erreur, téléphone perdu) : quelqu'un pourra le reprendre.
+     */
+    public function release(): void
+    {
+        $this->token_hash = null;
+        $this->claimed_at = null;
+        $this->revealed_at = null;
     }
 
     /**

@@ -100,6 +100,9 @@ Route::prefix('v1')->name('v1.')->group(function () {
             ->scopeBindings()
             ->name('parties.gift.ideas.destroy');
         Route::apiResource('gift-exchanges', GiftExchangeController::class)->except('update');
+        Route::post('gift-exchanges/{giftExchange}/participants/{participant}/release', [GiftExchangeController::class, 'release'])
+            ->whereNumber('participant')
+            ->name('gift-exchanges.participants.release');
         Route::apiResource('wishlists', WishlistController::class);
         Route::post('wishlists/{wishlist}/items', [WishItemController::class, 'store'])->name('wishlists.items.store');
         Route::patch('wishlists/{wishlist}/items/{item}', [WishItemController::class, 'update'])

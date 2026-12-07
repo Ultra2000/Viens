@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { Pressable, RefreshControl, StyleSheet, View, type RefreshControlProps } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { ApiError } from '@/api/client';
@@ -21,10 +21,23 @@ function errorText(e: unknown) {
  * On choisit d'abord son prénom, puis on découvre son tirage et on écrit ses envies.
  */
 export default function LienTirage() {
-  const { code } = useLocalSearchParams<{ code: string }>();
+  // p : la clé du lien personnel d'un participant.
+  const { code, p } = useLocalSearchParams<{ code: string; p?: string }>();
   const { data, loading, error, reload } = useDraw(code);
+  const [claiming, setClaiming] = useState(!!p);
+  const [claimError, setClaimError] = useState<string | null>(null);
+  const tried = useRef(false);
 
-  if (!data && loading) return <LoadingScreen />;
+  // Lien personnel : le prénom est réservé tout de suite, sans passer par la liste.
+  useEffect(() => {
+    if (!p || !data || tried.current) return;
+    tried.current = true;
+    claimDraw(code, { key: p })
+      .catch((e) => setClaimError(errorText(e)))
+      .finally(() => setClaiming(false));
+  }, [code, p, data]);
+
+  if ((!data && loading) || (claiming && !claimError)) return <LoadingScreen />;
   if (!data && error === 'not_found') return <NotFound guest draw />;
   if (!data) return <ErrorScreen message={error ?? 'Tirage introuvable.'} onRetry={reload} />;
 
@@ -32,21 +45,21 @@ export default function LienTirage() {
   return data.me ? (
     <MonTirage code={code} draw={data} refresh={refresh} />
   ) : (
-    <QuiEsTu code={code} draw={data} refresh={refresh} />
+    <QuiEsTu code={code} draw={data} refresh={refresh} initialError={claimError} />
   );
 }
 
-type Props = { code: string; draw: GiftDraw; refresh: ReactElement<RefreshControlProps> };
+type Props = { code: string; draw: GiftDraw; refresh: ReactElement<RefreshControlProps>; initialError?: string | null };
 
 /** Avant tout : « C'est moi » dans la liste des participants. */
-function QuiEsTu({ code, draw, refresh }: Props) {
+function QuiEsTu({ code, draw, refresh, initialError = null }: Props) {
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
 
   async function pick(p: GiftDraw['participants'][number]) {
     const ok = await confirmAction(
       `Tu es bien ${p.name} ?`,
-      'Ce prénom sera réservé à ce téléphone. Les autres ne pourront plus le choisir.',
+      'Ce prénom sera réservé à ce téléphone. Les autres ne pourront plus le choisir. Choisir le prénom de quelqu’un d’autre gâcherait sa surprise.',
       'C’est moi',
       false,
     );
@@ -54,7 +67,7 @@ function QuiEsTu({ code, draw, refresh }: Props) {
     setBusy(p.id);
     setError(null);
     try {
-      await claimDraw(code, p.id);
+      await claimDraw(code, { participantId: p.id });
     } catch (e) {
       setError(errorText(e));
       setBusy(null);
@@ -98,7 +111,7 @@ function QuiEsTu({ code, draw, refresh }: Props) {
                 {p.name}
               </T>
               {p.claimed ? (
-                <T variant="small" color={colors.inkMuted}>déjà choisi</T>
+                <T variant="small" color={colors.inkMuted}>déjà pris</T>
               ) : (
                 <View style={styles.meChip}>
                   <T variant="smallBold">{busy === p.id ? '…' : 'C’est moi'}</T>
@@ -110,6 +123,12 @@ function QuiEsTu({ code, draw, refresh }: Props) {
       </Card>
 
       <FormError message={error} />
+
+      {draw.participants.some((x) => x.claimed) ? (
+        <T variant="small" color={colors.inkMuted}>
+          {`Ton prénom est marqué « déjà pris » alors que ce n’est pas toi ? Demande ton lien perso à ${draw.host.name} : il te le rend.`}
+        </T>
+      ) : null}
 
       <T variant="small" color={colors.inkMuted} style={{ textAlign: 'center' }}>
         Pas d’appli ni de compte à créer
