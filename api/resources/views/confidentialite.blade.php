@@ -34,7 +34,7 @@
     <p class="muted">Dernière mise à jour : 18 décembre 2026</p>
 
     <div class="card lime">
-        <p class="lead"><strong>En bref :</strong> on garde juste ce qu'il faut pour que ta soirée marche. Pas de pub, pas de revente, pas de pistage. Tes invités n'ont besoin ni de l'appli ni d'un compte. Et tu peux tout supprimer depuis ton profil.</p>
+        <p class="lead"><strong>En bref :</strong> on garde juste ce qu'il faut pour que ta soirée marche. Pas de pub, pas de revente, pas de pistage. Tes invités peuvent répondre sans appli ni compte. Et tu peux tout supprimer depuis ton profil.</p>
     </div>
 
     <h2>Qui s'occupe de tes données</h2>

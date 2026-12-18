@@ -58,7 +58,7 @@ export function HomeScreen() {
           Tout ce que tu peux faire
         </T>
         <T variant="body" color={colors.inkMuted}>
-          Et tes invités n’installent rien.
+          Et tes invités répondent sans rien installer.
         </T>
       </View>
       <View style={styles.grid}>

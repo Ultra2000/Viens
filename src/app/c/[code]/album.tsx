@@ -6,6 +6,7 @@ import { formatLong } from '@/data/format';
 import { shareLink } from '@/data/notify';
 import { usePhotoGallery } from '@/data/photos';
 import type { PartyPhoto } from '@/data/types';
+import { AppOnly } from '@/screens/AppInvite';
 import { PhotoViewer } from '@/screens/PhotoViewer';
 import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
 import { colors, radius, stroke } from '@/theme';
@@ -17,6 +18,15 @@ const GAP = 8;
  * Visible par tous ceux qui ont le lien (viens.fr/c/<code>/album).
  */
 export default function AlbumSouvenir() {
+  const { code } = useLocalSearchParams<{ code: string }>();
+  return (
+    <AppOnly code={code} title="L’album souvenir est dans l’app">
+      <AlbumSouvenirPage />
+    </AppOnly>
+  );
+}
+
+function AlbumSouvenirPage() {
   const { code } = useLocalSearchParams<{ code: string }>();
   const router = useRouter();
   const { data, loading, error, reload } = usePhotoGallery(code, { album: true });

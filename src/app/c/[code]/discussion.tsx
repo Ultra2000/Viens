@@ -6,6 +6,7 @@ import { Avatar, Button, Icon, IconButton, Screen, T } from '@/components';
 import { useChat } from '@/data/chat';
 import { notify } from '@/data/notify';
 import type { Chat, ChatMessage } from '@/data/types';
+import { AppOnly } from '@/screens/AppInvite';
 import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
 import { colors, fonts, posterColors, radius, shadow, stroke } from '@/theme';
 
@@ -30,6 +31,15 @@ function chooseAction(title: string, actions: MessageAction[]) {
 
 /** 20 · Discussion de la soirée (organisateur et invités qui ont répondu). */
 export default function Discussion() {
+  const { code } = useLocalSearchParams<{ code: string }>();
+  return (
+    <AppOnly code={code} title="La discussion est dans l’app">
+      <DiscussionPage />
+    </AppOnly>
+  );
+}
+
+function DiscussionPage() {
   const { code, sondage } = useLocalSearchParams<{ code: string; sondage?: string }>();
   const router = useRouter();
   const chat = useChat(code);

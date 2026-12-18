@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Link } from 'expo-router';
 import { ApiError } from '@/api/client';
 import { Avatar, Button, Card, EventPoster, Icon, partyMotif, RsvpPicker, Screen, T, TextField } from '@/components';
+import { LITE_WEB } from '@/data/appLink';
 import { missingSummary } from '@/data/bring';
 import { formatLong, formatRelative, placeLabel } from '@/data/format';
 import { addToCalendar, notify } from '@/data/notify';
@@ -11,6 +12,7 @@ import { registerForPush } from '@/data/push';
 import { respond } from '@/data/store';
 import type { Invitation, Rsvp } from '@/data/types';
 import { colors, posterColors, stroke } from '@/theme';
+import { AppCard } from './AppInvite';
 import { BringPicker, type Proposal } from './BringPicker';
 import { GiftSection } from './GiftSection';
 import { HostMessages } from './HostMessages';
@@ -64,6 +66,8 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
   const accent = posterColors[invitation.color];
   // Soirée passée : plus de réponse à donner, place aux photos.
   const over = isOver(invitation);
+  // Web réduit : l'invité répond ici, la discussion et les photos l'attendent dans l'app.
+  const lite = LITE_WEB && !invitation.isHost;
   // L'organisateur peut avoir baissé sa limite depuis : on s'y tient.
   const companions = rsvp === 'yes' ? Math.min(plusOnes, invitation.maxPlusOnes) : 0;
   const cta = invitation.me?.rsvp
@@ -109,7 +113,7 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
       gap={16}
       footer={
         <View style={{ gap: 10 }}>
-          {over ? (
+          {over && lite ? null : over ? (
             <Button icon="image" shadowColor={accent} href={`/c/${code}/photos`}>
               {invitation.photos.count ? 'Voir et ajouter des photos' : 'Ajouter mes photos'}
             </Button>
@@ -131,7 +135,7 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
             </Button>
           )}
           <T variant="small" color={colors.inkMuted} style={{ textAlign: 'center' }}>
-            Pas d’appli ni de compte à créer
+            {lite ? 'Pas besoin d’appli ni de compte pour répondre' : 'Pas d’appli ni de compte à créer'}
           </T>
         </View>
       }
@@ -161,7 +165,15 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
 
       <HostMessages host={invitation.host} messages={invitation.messages} accent={accent} />
 
-      {hasStarted(invitation.at) ? (
+      {lite && (over || (answered && invitation.me?.rsvp !== 'no')) ? (
+        <AppCard
+          code={code}
+          title={over ? 'Les photos sont dans l’app' : 'La suite est dans l’app'}
+          text={over ? 'Retrouve celles des autres et ajoute les tiennes, même les floues.' : 'Discute avec les autres invités, et partage tes photos le jour J.'}
+        />
+      ) : null}
+
+      {hasStarted(invitation.at) && !lite ? (
         <Link href={`/c/${code}/photos`} asChild>
           <Pressable accessibilityRole="link" style={styles.photos}>
             <Icon name="image" />
@@ -176,7 +188,7 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
         </Link>
       ) : null}
 
-      {invitation.me?.rsvp && !over ? (
+      {invitation.me?.rsvp && !over && !lite ? (
         <Link href={`/c/${code}/discussion`} asChild>
           <Pressable accessibilityRole="link" style={styles.photos}>
             <Icon name="chat" />
@@ -235,7 +247,7 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
           <T variant="body" color={colors.inkSoft}>
             {invitation.me?.rsvp
               ? WAS[invitation.me.rsvp]
-              : 'Plus besoin de répondre : ajoute tes photos ou regarde celles des autres.'}
+              : 'Plus besoin de répondre : place aux photos.'}
           </T>
         </Card>
       ) : answered && invitation.me?.rsvp ? (

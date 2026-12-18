@@ -374,7 +374,11 @@ export async function guestHeaders(code: string) {
   return { token: authToken(), guestToken, giftKey };
 }
 
-async function loadInvitation(code: string, giftKey?: string) {
+async function loadInvitation(code: string, giftKey?: string, guestToken?: string) {
+  // Réponse donnée sur le web, reprise dans l'app. Celle déjà connue de cet appareil passe avant.
+  if (guestToken && !(await getItem(guestTokenKey(code)).catch(() => null))) {
+    await setItem(guestTokenKey(code), guestToken).catch(() => undefined);
+  }
   if (giftKey) await setItem(giftKeyKey(code), giftKey).catch(() => undefined);
   set((s) => ({
     ...s,
@@ -413,14 +417,14 @@ export async function findInvitation(shortCode: string): Promise<Invitation | nu
  * Une invitation ouverte depuis son lien. error vaut 'not_found' si le code n'existe pas.
  * giftKey : la clé du lien des complices (?k=…), qui montre le cadeau commun.
  */
-export function useInvitation(code: string | undefined, giftKey?: string) {
+export function useInvitation(code: string | undefined, giftKey?: string, guestToken?: string) {
   const resource = useStore((s) => (code ? s.invitations[code] : undefined));
   const session = useSession();
   const ready = session.status !== 'loading';
 
   useEffect(() => {
-    if (code && ready) loadInvitation(code, giftKey);
-  }, [code, ready, giftKey]);
+    if (code && ready) loadInvitation(code, giftKey, guestToken);
+  }, [code, ready, giftKey, guestToken]);
 
   return {
     data: resource?.data ?? null,

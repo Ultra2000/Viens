@@ -6,12 +6,22 @@ import { hasStarted } from '@/data/parties';
 import { pickPhotos, refreshPartyCounts, uploadPhoto, type PickedPhoto } from '@/data/photos';
 import { useInvitation } from '@/data/store';
 import type { Invitation } from '@/data/types';
+import { AppOnly } from '@/screens/AppInvite';
 import { NotFound } from '@/screens/NotFound';
 import { ErrorScreen, FormError, LoadingScreen } from '@/screens/StateViews';
 import { colors, posterColors, shadow, stroke } from '@/theme';
 
 /** 14 · Ajouter ses photos, depuis le lien de la soirée (sans compte). */
 export default function AjoutPhotos() {
+  const { code } = useLocalSearchParams<{ code: string }>();
+  return (
+    <AppOnly code={code} title="Les photos sont dans l’app">
+      <AjoutPhotosPage />
+    </AppOnly>
+  );
+}
+
+function AjoutPhotosPage() {
   const { code } = useLocalSearchParams<{ code: string }>();
   const { data, loading, error, reload } = useInvitation(code);
 

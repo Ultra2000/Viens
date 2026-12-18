@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { isShortCode, resolvePartyCode, useInvitation } from '@/data/store';
 import { InvitationScreen } from '@/screens/InvitationScreen';
@@ -20,8 +21,9 @@ export default function LienInvitation() {
 
 function Invitation() {
   // k : clé du lien des complices, qui montre le cadeau commun en mode surprise.
-  const { code, k } = useLocalSearchParams<{ code: string; k?: string }>();
-  const { data, loading, error, reload } = useInvitation(code, k);
+  // g : jeton de l'invité qui a répondu sur le web et ouvre maintenant la soirée dans l'app.
+  const { code, k, g } = useLocalSearchParams<{ code: string; k?: string; g?: string }>();
+  const { data, loading, error, reload } = useInvitation(code, k, Platform.OS === 'web' ? undefined : g);
 
   if (!data && loading) return <LoadingScreen />;
   if (!data && error === 'not_found') return <NotFound guest />;
