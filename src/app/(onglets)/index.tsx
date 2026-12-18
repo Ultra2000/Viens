@@ -8,7 +8,7 @@ import { useSession } from '@/data/session';
 import { loadActivity, useActivity, useParties } from '@/data/store';
 import type { Party, User } from '@/data/types';
 import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
-import { WelcomeScreen } from '@/screens/WelcomeScreen';
+import { HomeScreen } from '@/screens/HomeScreen';
 import { colors, space, stroke } from '@/theme';
 
 /** 1 · Mes soirées */
@@ -18,7 +18,7 @@ const ACTIVITY_REFRESH_MS = 30_000;
 export default function Accueil() {
   const session = useSession();
   if (session.status === 'loading') return <LoadingScreen />;
-  if (session.status === 'signedOut') return <WelcomeScreen />;
+  if (session.status === 'signedOut') return <HomeScreen />;
   return <MesSoirees user={session.user} />;
 }
 

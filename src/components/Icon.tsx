@@ -26,7 +26,8 @@ export type IconName =
   | 'user'
   | 'redo'
   | 'heart'
-  | 'link';
+  | 'link'
+  | 'bag';
 
 const shapes: Record<IconName, ReactNode> = {
   plus: <Path d="M12 5v14M5 12h14" />,
@@ -76,6 +77,12 @@ const shapes: Record<IconName, ReactNode> = {
   ),
   redo: <Path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5" />,
   heart: <Path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z" />,
+  bag: (
+    <>
+      <Rect x={3} y={7} width={18} height={13} rx={2} />
+      <Path d="M8 7V5h8v2" />
+    </>
+  ),
   link: <Path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />,
   image: (
     <>

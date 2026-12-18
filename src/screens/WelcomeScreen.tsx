@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Button, EventPoster, HandNote, Screen, T, TextField } from '@/components';
-import { signInWithDemoToken, signUpWithName } from '@/data/session';
+import { Button, EventPoster, HandNote, IconButton, Screen, T, TextField } from '@/components';
+import { signUpWithName } from '@/data/session';
 import { colors } from '@/theme';
 import { FormError } from './StateViews';
 
 /**
- * Premier lancement : on demande juste un prénom.
+ * « Organise ta soirée », avant d'avoir un compte : on demande juste un prénom,
+ * puis on ouvre la création de la soirée.
  * Le compte est rattaché au téléphone ; l'e-mail viendra plus tard (profil).
  */
 export function WelcomeScreen() {
@@ -20,20 +21,12 @@ export function WelcomeScreen() {
     setBusy(true);
     setError(null);
     try {
+      // La route /bienvenue ouvre alors la création (compte prêt).
       await signUpWithName(name.trim());
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Une erreur est survenue.');
     } finally {
       setBusy(false);
-    }
-  }
-
-  async function demo() {
-    setError(null);
-    try {
-      await signInWithDemoToken();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Une erreur est survenue.');
     }
   }
 
@@ -46,6 +39,7 @@ export function WelcomeScreen() {
         </Button>
       }
     >
+      <IconButton icon="chevronLeft" label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <EventPoster title="Kichill" color="pink" height={220} titleSize={64} note="qui chill ce soir ?" isHeading pop />
       <View style={{ gap: 8 }}>
         <T variant="screenTitle">Organise une soirée en deux minutes</T>
@@ -67,15 +61,7 @@ export function WelcomeScreen() {
       <Button variant="ghost" onPress={() => router.push('/profil?mode=email')} style={{ alignSelf: 'flex-start', marginLeft: -8 }}>
         J’ai déjà un compte
       </Button>
-      <Button variant="ghost" href="/code" style={{ alignSelf: 'flex-start', marginLeft: -8, marginTop: -16 }}>
-        J’ai un code de soirée
-      </Button>
       <HandNote rotate={-3} style={{ alignSelf: 'flex-end' }}>pas de mot de passe !</HandNote>
-      {__DEV__ && process.env.EXPO_PUBLIC_DEMO_TOKEN ? (
-        <Button variant="ghost" onPress={demo} style={{ alignSelf: 'flex-start', marginLeft: -8 }}>
-          Dev · Compte démo (Fréjus)
-        </Button>
-      ) : null}
     </Screen>
   );
 }
