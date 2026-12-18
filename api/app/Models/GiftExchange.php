@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\GiftTheme;
+use App\Models\Concerns\HasShareLink;
 use Carbon\CarbonInterface;
 use Database\Factories\GiftExchangeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -24,6 +25,8 @@ class GiftExchange extends Model
     /** @use HasFactory<GiftExchangeFactory> */
     use HasFactory, HasUlids;
 
+    use HasShareLink;
+
     public const MIN_PARTICIPANTS = 3;
 
     public const MAX_PARTICIPANTS = 40;
@@ -38,28 +41,6 @@ class GiftExchange extends Model
             'budget' => 'integer',
             'exchange_at' => 'datetime',
         ];
-    }
-
-    protected static function booted(): void
-    {
-        static::creating(function (GiftExchange $exchange): void {
-            $exchange->code ??= self::uniqueCode();
-        });
-    }
-
-    /**
-     * Code de 6 caractères, dans le même alphabet que les soirées (facile à lire à voix haute).
-     */
-    public static function uniqueCode(int $length = 6): string
-    {
-        do {
-            $code = '';
-            for ($i = 0; $i < $length; $i++) {
-                $code .= Party::CODE_ALPHABET[random_int(0, strlen(Party::CODE_ALPHABET) - 1)];
-            }
-        } while (self::where('code', $code)->exists());
-
-        return $code;
     }
 
     /**

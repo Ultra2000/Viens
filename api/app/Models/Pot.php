@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\PosterColor;
 use App\Enums\PotOccasion;
+use App\Models\Concerns\HasShareLink;
 use Database\Factories\PotFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -24,6 +25,8 @@ class Pot extends Model
     /** @use HasFactory<PotFactory> */
     use HasFactory, HasUlids;
 
+    use HasShareLink;
+
     public const MAX_IDEAS = 10;
 
     /**
@@ -37,28 +40,6 @@ class Pot extends Model
             'goal' => 'integer',
             'deadline_on' => 'date',
         ];
-    }
-
-    protected static function booted(): void
-    {
-        static::creating(function (Pot $pot): void {
-            $pot->code ??= self::uniqueCode();
-        });
-    }
-
-    /**
-     * Code de 5 caractères, comme les soirées et les listes d'envies.
-     */
-    public static function uniqueCode(int $length = 5): string
-    {
-        do {
-            $code = '';
-            for ($i = 0; $i < $length; $i++) {
-                $code .= Party::CODE_ALPHABET[random_int(0, strlen(Party::CODE_ALPHABET) - 1)];
-            }
-        } while (self::where('code', $code)->exists());
-
-        return $code;
     }
 
     /**

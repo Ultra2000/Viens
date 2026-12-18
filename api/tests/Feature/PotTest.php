@@ -73,7 +73,7 @@ class PotTest extends TestCase
             ->assertJsonPath('ideas.0.label', 'Une poussette')
             ->assertJsonPath('participants', []);
 
-        $this->assertMatchesRegularExpression('/^[a-z2-9]{5}$/', $response->json('code'));
+        $this->assertMatchesRegularExpression('/^[a-z2-9]{20}$/', $response->json('code'));
         $this->assertSame('https://viens.fr/k/'.$response->json('code'), $response->json('shareUrl'));
     }
 

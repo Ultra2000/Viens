@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\PosterColor;
 use App\Enums\WishlistOccasion;
+use App\Models\Concerns\HasShareLink;
 use Database\Factories\WishlistFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -24,6 +25,8 @@ class Wishlist extends Model
     /** @use HasFactory<WishlistFactory> */
     use HasFactory, HasUlids;
 
+    use HasShareLink;
+
     public const MAX_ITEMS = 50;
 
     /**
@@ -36,28 +39,6 @@ class Wishlist extends Model
             'occasion' => WishlistOccasion::class,
             'occasion_on' => 'date',
         ];
-    }
-
-    protected static function booted(): void
-    {
-        static::creating(function (Wishlist $wishlist): void {
-            $wishlist->code ??= self::uniqueCode();
-        });
-    }
-
-    /**
-     * Code de 5 caractères, comme les soirées (facile à dicter).
-     */
-    public static function uniqueCode(int $length = 5): string
-    {
-        do {
-            $code = '';
-            for ($i = 0; $i < $length; $i++) {
-                $code .= Party::CODE_ALPHABET[random_int(0, strlen(Party::CODE_ALPHABET) - 1)];
-            }
-        } while (self::where('code', $code)->exists());
-
-        return $code;
     }
 
     /**
