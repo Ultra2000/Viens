@@ -59,8 +59,11 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::post('/', [PartyPhotoController::class, 'store'])->name('store');
         Route::delete('{photo}', [PartyPhotoController::class, 'destroy'])->scopeBindings()->name('destroy');
     });
-    Route::get('photos/{photo}', [PartyPhotoController::class, 'file'])->name('photos.show');
-    Route::get('photos/{photo}/thumb', [PartyPhotoController::class, 'thumb'])->name('photos.thumb');
+    // Fichiers des photos : seulement par un lien signé qui expire (donné avec la galerie de la soirée).
+    Route::middleware('signed')->group(function () {
+        Route::get('photos/{photo}', [PartyPhotoController::class, 'file'])->name('photos.show');
+        Route::get('photos/{photo}/thumb', [PartyPhotoController::class, 'thumb'])->name('photos.thumb');
+    });
 
     Route::middleware('throttle:invitations')->prefix('tirages/{giftExchange:code}')->name('draws.')->group(function () {
         Route::get('/', [GiftDrawController::class, 'show'])->name('show');

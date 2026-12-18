@@ -2,13 +2,16 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Database\Factories\PartyPhotoFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 
 /**
  * Une photo de la soirée. Son identifiant (ULID) sert aussi d'adresse du fichier :
@@ -49,15 +52,32 @@ class PartyPhoto extends Model
         return "photos/{$party->id}";
     }
 
+    /**
+     * Les liens des photos sont signés et expirent : sans passer par l'invitation, on ne peut pas les ouvrir.
+     * Un lien reste le même pendant une fenêtre de 12 h (le téléphone garde la photo en cache),
+     * puis il vaut encore au moins 12 h : entre 12 et 24 h en tout.
+     */
+    public const LINK_WINDOW_SECONDS = 43200;
+
+    public static function linkExpiry(): CarbonInterface
+    {
+        $window = self::LINK_WINDOW_SECONDS;
+        $start = intdiv(now()->getTimestamp(), $window) * $window;
+
+        return Carbon::createFromTimestamp($start + 2 * $window);
+    }
+
     public function url(): string
     {
-        return route('v1.photos.show', $this);
+        return URL::temporarySignedRoute('v1.photos.show', self::linkExpiry(), ['photo' => $this]);
     }
 
     /** La miniature, ou la photo elle-même si la miniature n'a pas pu être faite. */
     public function thumbUrl(): string
     {
-        return $this->thumb_path ? route('v1.photos.thumb', $this) : $this->url();
+        return $this->thumb_path
+            ? URL::temporarySignedRoute('v1.photos.thumb', self::linkExpiry(), ['photo' => $this])
+            : $this->url();
     }
 
     /** Deux lettres pour l'avatar : « Inès » → « IN ». */

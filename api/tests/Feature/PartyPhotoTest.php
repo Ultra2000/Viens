@@ -160,17 +160,55 @@ class PartyPhotoTest extends TestCase
         $this->putJson("/api/v1/parties/{$party->id}/photos/album", ['photoIds' => []])->assertForbidden();
     }
 
-    public function test_the_file_and_its_thumbnail_are_served_and_cached(): void
+    public function test_the_file_and_its_thumbnail_are_served_by_their_signed_links(): void
     {
         $party = $this->pastParty();
-        $id = $this->post("/api/v1/invitations/{$party->link}/photos", [
+        $photo = $this->post("/api/v1/invitations/{$party->link}/photos", [
             'photo' => UploadedFile::fake()->image('a.jpg', 800, 600),
             'name' => 'Sarah',
-        ], ['Accept' => 'application/json'])->json('id');
+        ], ['Accept' => 'application/json'])->json();
 
-        $this->get("/api/v1/photos/{$id}")->assertOk()->assertHeader('Cache-Control', 'immutable, max-age=31536000, public');
-        $this->get("/api/v1/photos/{$id}/thumb")->assertOk();
-        $this->get('/api/v1/photos/01jzzzzzzzzzzzzzzzzzzzzzzz')->assertNotFound();
+        $this->get($photo['url'])->assertOk()->assertHeader('Cache-Control', 'max-age=43200, private');
+        $this->get($photo['thumbUrl'])->assertOk();
+    }
+
+    public function test_a_photo_cannot_be_opened_with_its_id_alone(): void
+    {
+        $party = $this->pastParty();
+        $photo = $this->post("/api/v1/invitations/{$party->link}/photos", [
+            'photo' => UploadedFile::fake()->image('a.jpg'),
+            'name' => 'Sarah',
+        ], ['Accept' => 'application/json'])->json();
+
+        $this->get("/api/v1/photos/{$photo['id']}")->assertForbidden();
+        $this->get("/api/v1/photos/{$photo['id']}/thumb")->assertForbidden();
+        // Une signature ne vaut que pour sa photo.
+        $other = $this->post("/api/v1/invitations/{$party->link}/photos", [
+            'photo' => UploadedFile::fake()->image('b.jpg'),
+            'name' => 'Sarah',
+        ], ['Accept' => 'application/json'])->json('id');
+        $this->get(str_replace($photo['id'], $other, $photo['url']))->assertForbidden();
+    }
+
+    public function test_photo_links_expire_and_stay_the_same_within_a_window(): void
+    {
+        $this->travelTo(now()->setTime(13, 0));
+        $party = $this->pastParty();
+        $first = $this->post("/api/v1/invitations/{$party->link}/photos", [
+            'photo' => UploadedFile::fake()->image('a.jpg'),
+            'name' => 'Sarah',
+        ], ['Accept' => 'application/json'])->json();
+
+        // Même lien une heure plus tard : le téléphone le garde en cache.
+        $this->travel(1)->hours();
+        $this->assertSame($first['url'], $this->getJson("/api/v1/invitations/{$party->link}/photos")->json('photos.0.url'));
+
+        // Au-delà de 24 h, le vieux lien ne marche plus ; la galerie en donne un nouveau.
+        $this->travel(24)->hours();
+        $this->get($first['url'])->assertForbidden();
+        $fresh = $this->getJson("/api/v1/invitations/{$party->link}/photos")->json('photos.0.url');
+        $this->assertNotSame($first['url'], $fresh);
+        $this->get($fresh)->assertOk();
     }
 
     public function test_deleting_the_party_removes_its_files(): void

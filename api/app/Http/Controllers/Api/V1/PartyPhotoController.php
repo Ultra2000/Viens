@@ -135,8 +135,8 @@ class PartyPhotoController extends Controller
         abort_unless(Storage::disk(PartyPhoto::DISK)->exists($path), Response::HTTP_NOT_FOUND);
 
         return Storage::disk(PartyPhoto::DISK)->response($path, null, [
-            // Une photo ne change jamais : le téléphone la garde en cache.
-            'Cache-Control' => 'public, max-age=31536000, immutable',
+            // Gardée en cache sur l'appareil seulement, le temps que son lien signé reste le même.
+            'Cache-Control' => 'private, max-age='.PartyPhoto::LINK_WINDOW_SECONDS,
         ]);
     }
 
