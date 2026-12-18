@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { PRIVACY_URL } from '@/api/client';
 import { Button, EventPoster, HandNote, IconButton, Screen, T, TextField } from '@/components';
 import { signUpWithName } from '@/data/session';
 import { colors } from '@/theme';
@@ -62,6 +63,12 @@ export function WelcomeScreen() {
         J’ai déjà un compte
       </Button>
       <HandNote rotate={-3} style={{ alignSelf: 'flex-end' }}>pas de mot de passe !</HandNote>
+      <T variant="small" color={colors.inkMuted}>
+        Ce qu’on garde, et pourquoi :{' '}
+        <T variant="small" color={colors.violet} accessibilityRole="link" onPress={() => Linking.openURL(PRIVACY_URL)} style={{ textDecorationLine: 'underline' }}>
+          confidentialité
+        </T>
+      </T>
     </Screen>
   );
 }

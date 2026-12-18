@@ -8,6 +8,9 @@
 
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1').replace(/\/$/, '');
 
+/** La politique de confidentialité : une page publique servie par l'API (le même lien est donné aux stores). */
+export const PRIVACY_URL = `${API_URL.replace(/\/api\/v1$/, '')}/confidentialite`;
+
 export class ApiError extends Error {
   constructor(
     message: string,

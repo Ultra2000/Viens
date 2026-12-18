@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { PRIVACY_URL } from '@/api/client';
 import { Avatar, Button, Card, IconButton, Screen, T, TextField } from '@/components';
 import { confirmAction } from '@/data/notify';
 import { unregisterPush } from '@/data/push';
@@ -180,6 +181,10 @@ function ProfilForm({ user, inTab }: { user: User | null; inTab?: boolean }) {
       )}
 
       <FormError message={error} />
+
+      <Button variant="ghost" onPress={() => Linking.openURL(PRIVACY_URL)} style={{ ...styles.ghost, marginTop: 8 }}>
+        Confidentialité et données
+      </Button>
 
       <View style={styles.danger}>
         <T variant="section" accessibilityRole="header">Supprimer mon compte</T>

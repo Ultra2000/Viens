@@ -16,6 +16,15 @@ return [
     'name' => env('APP_NAME', 'Laravel'),
 
     /*
+    | Mentions de la politique de confidentialité (/confidentialite) : qui édite l'app,
+    | et l'adresse où écrire pour ses données. Vides, la page le signale en rouge.
+    */
+    'legal' => [
+        'editor' => env('LEGAL_EDITOR'),
+        'contact' => env('PRIVACY_CONTACT'),
+    ],
+
+    /*
     |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
