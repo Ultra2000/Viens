@@ -199,7 +199,7 @@ class InvitationController extends Controller
 
         return response(
             '<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
-            .'<title>Viens</title><body style="font-family:system-ui;padding:32px;color:#17132A">'
+            .'<title>Kichill</title><body style="font-family:system-ui;padding:32px;color:#17132A">'
             .'<h1>C’est noté</h1><p>Tu ne recevras plus d’e-mail pour '.e($party->title).'.</p></body></html>',
             Response::HTTP_OK,
             ['Content-Type' => 'text/html; charset=utf-8'],

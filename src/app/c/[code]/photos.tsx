@@ -84,7 +84,7 @@ function Envoi({ code, invitation }: { code: string; invitation: Invitation }) {
           {invitation.isHost ? null : (
             <Link href="/creer" style={styles.footerLink}>
               <T variant="captionStrong" color={colors.violet}>
-                Toi aussi, organise ta soirée avec Viens
+                Toi aussi, organise ta soirée avec Kichill
               </T>
             </Link>
           )}

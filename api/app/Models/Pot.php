@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * Un cadeau commun sans soirée : un pot de départ, une naissance, l'anniversaire d'un ami…
  * L'organisateur partage le lien ; chacun donne son prénom, vote pour une idée et dit combien il met.
  *
- * Viens ne touche jamais à l'argent : les montants sont déclarés, on paie l'organisateur par son lien.
+ * Kichill ne touche jamais à l'argent : les montants sont déclarés, on paie l'organisateur par son lien.
  */
 #[Fillable(['title', 'for_name', 'occasion', 'color', 'goal', 'url', 'deadline_on', 'note'])]
 class Pot extends Model

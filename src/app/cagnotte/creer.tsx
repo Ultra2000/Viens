@@ -87,7 +87,7 @@ export default function CreerCagnotte() {
       footer={
         <View style={{ gap: 10 }}>
           <T variant="small" color={colors.inkMuted} style={{ textAlign: 'center' }}>
-            Chacun te paie par ton lien. Viens ne touche jamais à l’argent.
+            Chacun te paie par ton lien. Kichill ne touche jamais à l’argent.
           </T>
           <Button icon="gift" onPress={create} disabled={!canCreate} shadowColor={posterColors[color]}>
             {busy ? 'Un instant…' : 'Lancer le cadeau commun'}

@@ -235,7 +235,7 @@ function Cagnotte({ code, pot, loading, reload }: { code: string; pot: PotView; 
             {busy === 'amount' ? 'Envoi…' : `Je participe${value ? ` ${value} €` : ''}`}
           </Button>
           <T variant="small" color={colors.inkMuted} style={{ textAlign: 'center' }}>
-            {`Tu paies directement ${organizer}. Viens ne touche jamais à l’argent.`}
+            {`Tu paies directement ${organizer}. Kichill ne touche jamais à l’argent.`}
           </T>
           {changing ? (
             <Pressable accessibilityRole="button" onPress={() => setChanging(false)} style={{ alignSelf: 'center' }} hitSlop={6}>

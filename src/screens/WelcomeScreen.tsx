@@ -46,7 +46,7 @@ export function WelcomeScreen() {
         </Button>
       }
     >
-      <EventPoster title="Viens" color="pink" height={220} titleSize={64} note="ta prochaine soirée" isHeading pop />
+      <EventPoster title="Kichill" color="pink" height={220} titleSize={64} note="qui chill ce soir ?" isHeading pop />
       <View style={{ gap: 8 }}>
         <T variant="screenTitle">Organise une soirée en deux minutes</T>
         <T variant="body" color={colors.inkSoft}>

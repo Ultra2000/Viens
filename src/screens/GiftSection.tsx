@@ -206,7 +206,7 @@ export function GiftSection({ code, invitation, gift }: { code: string; invitati
               : `Participer${value ? ` ${value} €` : ''}${payment ? ` via ${payment}` : ''}`}
           </Button>
           <T variant="small" color={colors.inkMuted} style={{ textAlign: 'center' }}>
-            {`Tu paies directement ${host}. Viens ne touche jamais à l’argent.`}
+            {`Tu paies directement ${host}. Kichill ne touche jamais à l’argent.`}
           </T>
         </View>
       ) : (

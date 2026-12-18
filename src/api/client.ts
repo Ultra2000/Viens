@@ -1,5 +1,5 @@
 /**
- * Client HTTP de l'API Viens (Laravel, api/).
+ * Client HTTP de l'API Kichill (Laravel, api/).
  *
  * L'adresse vient de EXPO_PUBLIC_API_URL (fichier .env.local).
  * Sur un vrai téléphone, « localhost » désigne le téléphone lui-même :

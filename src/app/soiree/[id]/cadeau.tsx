@@ -130,7 +130,7 @@ function Activer({ party, gift }: { party: Party; gift: PartyGift }) {
             {busy ? 'Activation…' : 'Activer le cadeau commun'}
           </Button>
           <T variant="small" color={colors.inkMuted} style={{ textAlign: 'center' }}>
-            Les invités te paient directement. Viens ne touche jamais à l’argent.
+            Les invités te paient directement. Kichill ne touche jamais à l’argent.
           </T>
         </View>
       }

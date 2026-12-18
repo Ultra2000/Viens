@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Viens",
+    "name": "Kichill",
     "slug": "Viens",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -11,7 +11,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#F3F0FA",
+        "backgroundColor": "#FF5C8A",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -21,7 +21,7 @@
     "web": {
       "favicon": "./assets/favicon.png",
       "output": "static",
-      "name": "Viens",
+      "name": "Kichill",
       "themeColor": "#F3F0FA"
     },
     "plugins": [
@@ -33,7 +33,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Viens a besoin de tes photos pour les ajouter à l’album de la soirée.",
+          "photosPermission": "Kichill a besoin de tes photos pour les ajouter à l’album de la soirée.",
           "cameraPermission": false,
           "microphonePermission": false
         }

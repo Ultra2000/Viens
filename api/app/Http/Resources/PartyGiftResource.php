@@ -11,7 +11,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * Le cadeau commun d'une soirée.
  * L'organisateur voit les réglages et le lien des complices ; un invité voit son vote et sa participation.
- * Les montants sont déclarés par les invités : Viens ne touche jamais à l'argent.
+ * Les montants sont déclarés par les invités : Kichill ne touche jamais à l'argent.
  *
  * @mixin Party
  */
