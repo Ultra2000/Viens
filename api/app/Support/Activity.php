@@ -163,6 +163,21 @@ class Activity
     }
 
     /**
+     * Dans un mois, les photos hors album de la soirée seront effacées : l'organisateur peut encore en ajouter à l'album.
+     */
+    public static function photosExpiring(Party $party): void
+    {
+        self::record($party->host, null, [
+            'key' => "photos-expiring:{$party->id}",
+            'kind' => 'photo',
+            'title' => 'Les photos hors album seront effacées le '.GuestMail::formatDay($party->photosExpireAt()),
+            'detail' => "{$party->title} · mets dans l’album celles à garder",
+            'actor' => null,
+            'href' => "/soiree/{$party->id}/photos",
+        ]);
+    }
+
+    /**
      * Un ami réserve un cadeau de la liste d'envies : la personne fêtée sait quoi, jamais qui.
      */
     public static function wishTaken(Wishlist $wishlist, WishItem $item): void

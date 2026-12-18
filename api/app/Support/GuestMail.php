@@ -24,6 +24,12 @@ class GuestMail
         return $local->isoFormat('dddd D MMMM [à] H[h]').($local->minute ? $local->format('i') : '');
     }
 
+    /** « 13 décembre 2026 », à l'heure de Paris. */
+    public static function formatDay(CarbonInterface $date): string
+    {
+        return $date->copy()->setTimezone('Europe/Paris')->locale('fr')->isoFormat('D MMMM YYYY');
+    }
+
     /**
      * Un e-mail pour un seul invité, s'il a laissé son adresse.
      *

@@ -84,7 +84,8 @@
     <h2>Combien de temps</h2>
     <ul>
         <li>Ton compte et ce que tu as créé : jusqu'à ce que tu supprimes ton compte, ou l'élément.</li>
-        <li>Une soirée, avec ses réponses, messages et photos : jusqu'à ce que l'organisateur la supprime ou supprime son compte.</li>
+        <li>Les photos d'une soirée : un an après la date de la soirée, elles sont effacées. L'organisateur et les invités qui ont laissé leur e-mail sont prévenus un mois avant. Seules les photos que l'organisateur a mises dans l'album souvenir restent, jusqu'à la suppression de la soirée.</li>
+        <li>Une soirée, avec ses réponses et messages : jusqu'à ce que l'organisateur la supprime ou supprime son compte.</li>
         <li>Les liens de connexion par e-mail : quelques minutes.</li>
     </ul>
 

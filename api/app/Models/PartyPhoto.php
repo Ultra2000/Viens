@@ -5,9 +5,11 @@ namespace App\Models;
 use Carbon\CarbonInterface;
 use Database\Factories\PartyPhotoFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
@@ -21,7 +23,7 @@ use Illuminate\Support\Facades\URL;
 class PartyPhoto extends Model
 {
     /** @use HasFactory<PartyPhotoFactory> */
-    use HasFactory, HasUlids;
+    use HasFactory, HasUlids, Prunable;
 
     /** Disque où sont rangés les fichiers. */
     public const DISK = 'local';
@@ -35,6 +37,19 @@ class PartyPhoto extends Model
             'by_host' => 'boolean',
             'in_album' => 'boolean',
         ];
+    }
+
+    /**
+     * Effacées chaque nuit (model:prune) : les photos hors album, un an après la soirée.
+     * L'album choisi par l'organisateur reste, jusqu'à la suppression de la soirée.
+     *
+     * @return Builder<PartyPhoto>
+     */
+    public function prunable(): Builder
+    {
+        return static::query()
+            ->where('in_album', false)
+            ->whereHas('party', fn (Builder $query) => $query->where('starts_at', '<=', now()->subMonthsNoOverflow(Party::PHOTO_KEEP_MONTHS)));
     }
 
     protected static function booted(): void

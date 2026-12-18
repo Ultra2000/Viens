@@ -3,6 +3,7 @@ import { Image, Pressable, RefreshControl, StyleSheet, View } from 'react-native
 import { useRouter } from 'expo-router';
 import { Button, HandNote, IconButton, Screen, T } from '@/components';
 import { confirmAction, notify } from '@/data/notify';
+import { formatFullDate } from '@/data/format';
 import { deletePhoto, refreshPartyCounts, saveAlbum, usePhotoGallery } from '@/data/photos';
 import type { PartyPhoto } from '@/data/types';
 import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
@@ -161,6 +162,13 @@ export function PhotoGalleryScreen({ code, partyId }: { code: string; partyId?: 
               );
             })}
           </View>
+          {gallery.expiresAt ? (
+            <T variant="small" color={colors.inkMuted} style={{ marginTop: 4 }}>
+              {isHost
+                ? `Les photos hors album seront effacées le ${formatFullDate(gallery.expiresAt)}. Mets dans l’album celles à garder.`
+                : `Les photos seront effacées le ${formatFullDate(gallery.expiresAt)}, sauf l’album souvenir. Enregistre celles que tu veux garder.`}
+            </T>
+          ) : null}
         </>
       ) : (
         <View style={[styles.empty, { backgroundColor: accent }]}>

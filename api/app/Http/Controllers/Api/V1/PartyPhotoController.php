@@ -50,6 +50,8 @@ class PartyPhotoController extends Controller
             'shareUrl' => $party->shareUrl(),
             'albumCount' => $album ? $photos->count() : $photos->where('in_album', true)->count(),
             'canAdd' => $party->hasStarted(),
+            // Les photos hors album sont effacées ce jour-là (un an après la soirée).
+            'expiresAt' => $party->photosExpireAt()?->toIso8601String(),
             // Ceux qui ont partagé le plus en premier.
             'authors' => $photos->countBy('author_name')->sortDesc()->keys(),
             'photos' => $photos->map(fn (PartyPhoto $photo): PartyPhotoResource => new PartyPhotoResource($photo, $guest, $isHost)),

@@ -37,6 +37,12 @@ export function formatLong(iso: string) {
   return `${DAYS_LONG[d.getDay()]} ${d.getDate()} ${MONTHS_LONG[d.getMonth()]} · ${hour(d)}`;
 }
 
+/** « 18 décembre 2027 » */
+export function formatFullDate(iso: string) {
+  const d = new Date(iso);
+  return `${d.getDate()} ${MONTHS_LONG[d.getMonth()]} ${d.getFullYear()}`;
+}
+
 /** « Ven. 11 » (pastille de date) */
 export function formatDay(iso: string) {
   const d = new Date(iso);

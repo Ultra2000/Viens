@@ -381,6 +381,8 @@ export interface PhotoGallery {
   kind: PartyKind;
   /** La soirée a commencé : on peut ajouter des photos. */
   canAdd: boolean;
+  /** Les photos hors album sont effacées ce jour-là, un an après la soirée (ISO 8601). */
+  expiresAt: string | null;
   /** Ceux qui ont partagé, le plus généreux en premier. */
   authors: string[];
   photos: PartyPhoto[];

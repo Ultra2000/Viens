@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\PartyKind;
 use App\Enums\PosterColor;
 use App\Enums\Rsvp;
+use Carbon\CarbonInterface;
 use Database\Factories\PartyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -30,6 +31,11 @@ class Party extends Model
 
     /** Durée d'une soirée, en heures : au-delà, elle est terminée. */
     public const LENGTH_HOURS = 6;
+
+    /** Les photos hors album sont effacées un an après la soirée ; on prévient un mois avant. */
+    public const PHOTO_KEEP_MONTHS = 12;
+
+    public const PHOTO_WARN_MONTHS = 11;
 
     /** Accompagnants qu'un organisateur peut accepter par invité, au plus. */
     public const MAX_PLUS_ONES = 5;
@@ -60,6 +66,7 @@ class Party extends Model
             'bring_enabled' => 'boolean',
             'kitty_enabled' => 'boolean',
             'address_approval' => 'boolean',
+            'photos_warned_at' => 'datetime',
             'gift_enabled' => 'boolean',
             'gift_goal' => 'integer',
             'gift_surprise' => 'boolean',
@@ -144,6 +151,14 @@ class Party extends Model
     public function isOver(): bool
     {
         return $this->starts_at !== null && $this->starts_at->copy()->addHours(self::LENGTH_HOURS)->isPast();
+    }
+
+    /**
+     * Le jour où les photos hors album seront effacées (un an après la soirée).
+     */
+    public function photosExpireAt(): ?CarbonInterface
+    {
+        return $this->starts_at?->copy()->addMonthsNoOverflow(self::PHOTO_KEEP_MONTHS);
     }
 
     /**

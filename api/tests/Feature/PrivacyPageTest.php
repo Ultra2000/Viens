@@ -16,6 +16,7 @@ class PrivacyPageTest extends TestCase
             ->assertSee('Kichill SAS')
             ->assertSee('mailto:vie-privee@example.com', false)
             ->assertSee('Supprimer mon compte')
+            ->assertSee('un an après la date de la soirée')
             ->assertDontSee('à compléter');
     }
 
