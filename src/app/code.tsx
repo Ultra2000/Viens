@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { IconButton, Screen, T } from '@/components';
+import { IconButton, KichillLogo, Screen, T } from '@/components';
 import { useSession } from '@/data/session';
 import { CodeSearch, OrDivider, OrganiseCard } from '@/screens/CodeSearch';
 
@@ -18,9 +18,7 @@ export default function CodeDeSoiree() {
     <Screen gap={14}>
       <View style={styles.header}>
         <IconButton icon="chevronLeft" label="Retour" onPress={close} />
-        <T variant="screenTitle" style={styles.brand}>
-          Kichill
-        </T>
+        <KichillLogo size={26} />
       </View>
 
       <T variant="screenTitle" accessibilityRole="header" style={{ marginTop: 8 }}>
@@ -36,5 +34,4 @@ export default function CodeDeSoiree() {
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 8 },
-  brand: { fontSize: 28, lineHeight: 32 },
 });

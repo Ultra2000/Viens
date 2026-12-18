@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { PRIVACY_URL } from '@/api/client';
-import { Button, EventPoster, HandNote, IconButton, Screen, T, TextField } from '@/components';
+import { Button, HandNote, IconButton, KichillLogo, Screen, T, TextField } from '@/components';
 import { signUpWithName } from '@/data/session';
-import { colors } from '@/theme';
+import { colors, radius, shadow, stroke } from '@/theme';
 import { FormError } from './StateViews';
 
 /**
@@ -41,7 +41,15 @@ export function WelcomeScreen() {
       }
     >
       <IconButton icon="chevronLeft" label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-      <EventPoster title="Kichill" color="pink" height={220} titleSize={64} note="qui chill ce soir ?" isHeading pop />
+      <View style={styles.poster}>
+        <HandNote rotate={6} style={styles.posterNote}>
+          qui chill ce soir ?
+        </HandNote>
+        <KichillLogo size={52} />
+        <T variant="body" color={colors.inkSoft} style={{ fontWeight: '500' }}>
+          Ta soirée, sans le groupe WhatsApp.
+        </T>
+      </View>
       <View style={{ gap: 8 }}>
         <T variant="screenTitle">Organise une soirée en deux minutes</T>
         <T variant="body" color={colors.inkSoft}>
@@ -72,3 +80,21 @@ export function WelcomeScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  poster: {
+    minHeight: 200,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+    paddingTop: 28,
+    paddingBottom: 22,
+    paddingHorizontal: 16,
+    backgroundColor: colors.surface,
+    borderWidth: stroke,
+    borderColor: colors.ink,
+    borderRadius: radius.lg,
+    boxShadow: shadow.pop,
+  },
+  posterNote: { position: 'absolute', top: 12, right: 16 },
+});

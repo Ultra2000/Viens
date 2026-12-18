@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Button, Icon, Screen, T, type IconName } from '@/components';
+import { Button, Icon, KichillLogo, Screen, T, type IconName } from '@/components';
 import { signInWithDemoToken } from '@/data/session';
 import { notify } from '@/data/notify';
 import { colors, fonts, radius, stroke } from '@/theme';
@@ -34,9 +34,7 @@ export function HomeScreen() {
   return (
     <Screen gap={14}>
       <View style={styles.header}>
-        <T variant="screenTitle" style={styles.brand}>
-          Kichill
-        </T>
+        <KichillLogo size={28} />
         <Pressable
           accessibilityRole="button"
           accessibilityHint="Retrouver tes soirées avec ton e-mail"
@@ -101,7 +99,6 @@ export function HomeScreen() {
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8 },
-  brand: { fontSize: 28, lineHeight: 32, letterSpacing: -1 },
   mine: {
     minHeight: 44,
     paddingHorizontal: 14,

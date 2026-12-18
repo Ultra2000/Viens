@@ -9,6 +9,7 @@ export * from './GiftArt';
 export * from './HandNote';
 export * from './Icon';
 export * from './IconButton';
+export * from './KichillLogo';
 export * from './PastEventCard';
 export * from './PosterArt';
 export * from './Progress';
