@@ -64,6 +64,6 @@ class Chat
             ? "{$author->name()} lance un sondage : {$message->body}"
             : "{$author->name()} : {$message->body}";
 
-        Push::send($userIds, $party->title, Str::limit($body, 140), ['href' => "/c/{$party->code}/discussion"]);
+        Push::send($userIds, $party->title, Str::limit($body, 140), ['href' => "/c/{$party->link}/discussion"]);
     }
 }

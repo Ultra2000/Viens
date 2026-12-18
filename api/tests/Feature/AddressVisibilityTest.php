@@ -20,7 +20,7 @@ class AddressVisibilityTest extends TestCase
     {
         $party = Party::factory()->create(['address' => '12 rue des Lilas', 'kitty_url' => 'https://lydia.example/abc']);
 
-        $this->postJson("/api/v1/invitations/{$party->code}/response", ['name' => 'Awa', 'rsvp' => 'no'])
+        $this->postJson("/api/v1/invitations/{$party->link}/response", ['name' => 'Awa', 'rsvp' => 'no'])
             ->assertCreated()
             ->assertJsonPath('invitation.address', null)
             ->assertJsonPath('invitation.kittyUrl', null)
@@ -31,7 +31,7 @@ class AddressVisibilityTest extends TestCase
     {
         $party = Party::factory()->create(['address' => '12 rue des Lilas']);
 
-        $this->postJson("/api/v1/invitations/{$party->code}/response", ['name' => 'Awa', 'rsvp' => 'maybe'])
+        $this->postJson("/api/v1/invitations/{$party->link}/response", ['name' => 'Awa', 'rsvp' => 'maybe'])
             ->assertCreated()
             ->assertJsonPath('invitation.address', '12 rue des Lilas');
     }
@@ -41,7 +41,7 @@ class AddressVisibilityTest extends TestCase
         Mail::fake();
         $party = Party::factory()->create(['address' => '12 rue des Lilas', 'address_approval' => true]);
 
-        $response = $this->postJson("/api/v1/invitations/{$party->code}/response", ['name' => 'Awa', 'rsvp' => 'yes', 'email' => 'awa@example.com'])
+        $response = $this->postJson("/api/v1/invitations/{$party->link}/response", ['name' => 'Awa', 'rsvp' => 'yes', 'email' => 'awa@example.com'])
             ->assertCreated()
             ->assertJsonPath('invitation.address', null)
             ->assertJsonPath('invitation.addressPending', true);
@@ -57,7 +57,7 @@ class AddressVisibilityTest extends TestCase
             && $mail->lines === ['Adresse : 12 rue des Lilas.']);
 
         $this->flushHeaders()->withHeader('X-Guest-Token', $token)
-            ->getJson("/api/v1/invitations/{$party->code}")
+            ->getJson("/api/v1/invitations/{$party->link}")
             ->assertJsonPath('address', '12 rue des Lilas')
             ->assertJsonPath('addressPending', false);
     }

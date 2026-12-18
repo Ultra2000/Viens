@@ -21,7 +21,7 @@ class PlusOneAndEmailTest extends TestCase
         $party = Party::factory()->create(['max_plus_ones' => 2]);
         Guest::factory()->for($party)->create();
 
-        $this->postJson("/api/v1/invitations/{$party->code}/response", [
+        $this->postJson("/api/v1/invitations/{$party->link}/response", [
             'name' => 'Awa', 'rsvp' => 'yes', 'plusOnes' => 2, 'plusOneNames' => ['Camille', '  '],
         ])
             ->assertCreated()
@@ -50,7 +50,7 @@ class PlusOneAndEmailTest extends TestCase
     {
         $party = Party::factory()->create(['max_plus_ones' => 1]);
 
-        $this->postJson("/api/v1/invitations/{$party->code}/response", ['name' => 'Awa', 'rsvp' => 'yes', 'plusOnes' => 2])
+        $this->postJson("/api/v1/invitations/{$party->link}/response", ['name' => 'Awa', 'rsvp' => 'yes', 'plusOnes' => 2])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['plusOnes' => 'Pas plus de 1 personne en plus.']);
     }
@@ -61,7 +61,7 @@ class PlusOneAndEmailTest extends TestCase
         Guest::factory()->for($party)->withToken('secret')->create(['plus_ones' => 2, 'plus_one_names' => ['Léo']]);
 
         $this->withHeader('X-Guest-Token', 'secret')
-            ->postJson("/api/v1/invitations/{$party->code}/response", ['name' => 'Awa', 'rsvp' => 'maybe', 'plusOnes' => 2])
+            ->postJson("/api/v1/invitations/{$party->link}/response", ['name' => 'Awa', 'rsvp' => 'maybe', 'plusOnes' => 2])
             ->assertOk()
             ->assertJsonPath('invitation.me.plusOnes', 0)
             ->assertJsonPath('invitation.me.plusOneNames', [])
@@ -86,7 +86,7 @@ class PlusOneAndEmailTest extends TestCase
         Mail::fake();
         $party = Party::factory()->create();
 
-        $this->postJson("/api/v1/invitations/{$party->code}/response", ['name' => 'Awa', 'rsvp' => 'yes', 'email' => ' Awa@Example.com '])
+        $this->postJson("/api/v1/invitations/{$party->link}/response", ['name' => 'Awa', 'rsvp' => 'yes', 'email' => ' Awa@Example.com '])
             ->assertCreated()
             ->assertJsonPath('invitation.me.email', 'awa@example.com');
         Guest::factory()->for($party)->rsvp(Rsvp::No)->create(['email' => 'no@example.com']);
@@ -103,7 +103,7 @@ class PlusOneAndEmailTest extends TestCase
     {
         $party = Party::factory()->create();
 
-        $this->postJson("/api/v1/invitations/{$party->code}/response", ['name' => 'Awa', 'rsvp' => 'yes', 'email' => 'pas-un-mail'])
+        $this->postJson("/api/v1/invitations/{$party->link}/response", ['name' => 'Awa', 'rsvp' => 'yes', 'email' => 'pas-un-mail'])
             ->assertJsonValidationErrors(['email' => 'Cette adresse e-mail n’a pas l’air valide.']);
     }
 
@@ -135,7 +135,7 @@ class PlusOneAndEmailTest extends TestCase
     public function test_the_link_in_the_email_unsubscribes_the_guest(): void
     {
         $guest = Guest::factory()->create(['email' => 'awa@example.com']);
-        $url = URL::signedRoute('v1.invitations.unsubscribe', ['party' => $guest->party->code, 'guest' => $guest->id]);
+        $url = URL::signedRoute('v1.invitations.unsubscribe', ['party' => $guest->party->link, 'guest' => $guest->id]);
 
         $this->get($url.'x')->assertForbidden();
         $this->get($url)->assertOk()->assertSee('C’est noté', false);

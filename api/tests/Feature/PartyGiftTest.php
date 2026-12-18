@@ -53,7 +53,7 @@ class PartyGiftTest extends TestCase
 
     private function invitation(string $path = ''): string
     {
-        return "/api/v1/invitations/{$this->party->code}".$path;
+        return "/api/v1/invitations/{$this->party->link}".$path;
     }
 
     public function test_a_new_party_has_the_gift_off_and_in_surprise_mode(): void

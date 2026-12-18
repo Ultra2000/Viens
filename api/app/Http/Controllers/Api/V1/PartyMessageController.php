@@ -38,7 +38,7 @@ class PartyMessageController extends Controller
                 ->pluck('user_id')->reject(fn (int $id): bool => $id === $party->user_id),
             "{$party->host->name} · {$party->title}",
             Str::limit($message->body, 140),
-            ['href' => "/c/{$party->code}"],
+            ['href' => "/c/{$party->link}"],
         );
 
         // Et ceux qui ont laissé leur e-mail en répondant.

@@ -68,7 +68,7 @@ class PushNotificationTest extends TestCase
         PushToken::factory()->for($host)->create();
         $party = Party::factory()->for($host, 'host')->create(['title' => 'Mon anniv']);
 
-        $this->postJson("/api/v1/invitations/{$party->code}/response", ['name' => 'Sarah', 'rsvp' => 'yes'])->assertCreated();
+        $this->postJson("/api/v1/invitations/{$party->link}/response", ['name' => 'Sarah', 'rsvp' => 'yes'])->assertCreated();
 
         Bus::assertDispatched(SendPushNotification::class, fn (SendPushNotification $job): bool => $job->userIds === [$host->id]
             && $job->title === 'Sarah vient'
@@ -84,9 +84,9 @@ class PushNotificationTest extends TestCase
         PushToken::factory()->for($host)->create();
         $party = Party::factory()->for($host, 'host')->create();
 
-        $token = $this->postJson("/api/v1/invitations/{$party->code}/response", ['name' => 'Sarah', 'rsvp' => 'yes'])->json('guestToken');
+        $token = $this->postJson("/api/v1/invitations/{$party->link}/response", ['name' => 'Sarah', 'rsvp' => 'yes'])->json('guestToken');
         $this->withHeader('X-Guest-Token', $token)
-            ->postJson("/api/v1/invitations/{$party->code}/response", ['name' => 'Sarah', 'rsvp' => 'maybe'])
+            ->postJson("/api/v1/invitations/{$party->link}/response", ['name' => 'Sarah', 'rsvp' => 'maybe'])
             ->assertOk();
 
         Bus::assertDispatchedTimes(SendPushNotification::class, 1);
@@ -97,7 +97,7 @@ class PushNotificationTest extends TestCase
         Bus::fake();
         $party = Party::factory()->create();
 
-        $this->postJson("/api/v1/invitations/{$party->code}/response", ['name' => 'Sarah', 'rsvp' => 'yes'])->assertCreated();
+        $this->postJson("/api/v1/invitations/{$party->link}/response", ['name' => 'Sarah', 'rsvp' => 'yes'])->assertCreated();
 
         Bus::assertNotDispatched(SendPushNotification::class);
     }
@@ -122,7 +122,7 @@ class PushNotificationTest extends TestCase
         Bus::assertDispatched(SendPushNotification::class, fn (SendPushNotification $job): bool => $job->userIds === [$coming->id, $voter->id]
             && $job->title === 'Fréjus · Crémaillère'
             && $job->body === 'Ramenez vos maillots !'
-            && $job->data === ['href' => "/c/{$party->code}"]);
+            && $job->data === ['href' => "/c/{$party->link}"]);
     }
 
     public function test_a_thank_you_reaches_only_the_guests_who_came(): void

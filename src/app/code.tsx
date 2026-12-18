@@ -4,13 +4,12 @@ import { useRouter } from 'expo-router';
 import { Button, HandNote, Icon, IconButton, partyMotif, PosterArt, Screen, T, useRevealFocused } from '@/components';
 import { formatDate } from '@/data/format';
 import { useSession } from '@/data/session';
-import { findInvitation } from '@/data/store';
+import { findInvitation, SHORT_CODE_LENGTH } from '@/data/store';
 import type { Invitation } from '@/data/types';
 import { FormError } from '@/screens/StateViews';
 import { colors, fonts, posterColors, radius, shadow, stroke } from '@/theme';
 
-/** Longueur des codes d'invitation (api : Party::uniqueCode). */
-const CODE_LENGTH = 5;
+const CODE_LENGTH = SHORT_CODE_LENGTH;
 
 /** 23 · Rejoindre une soirée avec le code donné par l'hôte (à l'oral, par SMS…). */
 export default function CodeDeSoiree() {
@@ -38,7 +37,7 @@ export default function CodeDeSoiree() {
     setError(null);
     try {
       const invitation = await findInvitation(value);
-      if (invitation) setFound({ code: value, invitation });
+      if (invitation) setFound({ code: invitation.code, invitation });
       else setError('Aucune soirée avec ce code. Vérifie-le auprès de l’hôte.');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Une erreur est survenue.');

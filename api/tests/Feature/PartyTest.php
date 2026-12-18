@@ -69,8 +69,10 @@ class PartyTest extends TestCase
             ->assertJsonPath('dateOptions', null)
             ->assertJsonPath('bringEnabled', true)
             ->assertJsonCount(0, 'items');
-        $this->assertMatchesRegularExpression('/^[a-z2-9]{5}$/', $response->json('code'));
-        $this->assertStringEndsWith($response->json('code'), $response->json('shareUrl'));
+        // Le lien porte un identifiant long ; le code court, à part, n'est montré qu'à l'organisateur.
+        $this->assertMatchesRegularExpression('/^[a-z2-9]{20}$/', $response->json('code'));
+        $this->assertMatchesRegularExpression('/^[a-z2-9]{5}$/', $response->json('shortCode'));
+        $this->assertStringEndsWith('/c/'.$response->json('code'), $response->json('shareUrl'));
     }
 
     public function test_dates_sent_with_an_offset_are_stored_in_utc(): void

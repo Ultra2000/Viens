@@ -93,7 +93,7 @@ class BringListTest extends TestCase
 
         foreach (['Awa', 'Léo', 'Inès'] as $i => $name) {
             $this->flushHeaders()
-                ->postJson("/api/v1/invitations/{$this->party->code}/response", [
+                ->postJson("/api/v1/invitations/{$this->party->link}/response", [
                     'name' => $name, 'rsvp' => 'yes', 'bring' => [['itemId' => $drinks->id, 'quantity' => 2]],
                 ])
                 ->assertCreated()
@@ -101,7 +101,7 @@ class BringListTest extends TestCase
                 ->assertJsonPath('invitation.items.0.complete', $i === 2);
         }
 
-        $this->postJson("/api/v1/invitations/{$this->party->code}/response", [
+        $this->postJson("/api/v1/invitations/{$this->party->link}/response", [
             'name' => 'Yanis', 'rsvp' => 'yes', 'bring' => [['itemId' => $drinks->id, 'quantity' => 1]],
         ])->assertJsonValidationErrors(['bring' => '« Boissons » est déjà complet. Choisis autre chose !']);
     }
@@ -111,7 +111,7 @@ class BringListTest extends TestCase
         $drinks = BringItem::factory()->for($this->party)->create(['label' => 'Boissons', 'quantity' => 6]);
         BringClaim::factory()->for($drinks, 'item')->for(Guest::factory()->for($this->party))->create(['quantity' => 4]);
 
-        $this->postJson("/api/v1/invitations/{$this->party->code}/response", [
+        $this->postJson("/api/v1/invitations/{$this->party->link}/response", [
             'name' => 'Awa', 'rsvp' => 'yes', 'bring' => [['itemId' => $drinks->id, 'quantity' => 3]],
         ])->assertJsonValidationErrors(['bring' => 'Il ne reste que 2 « Boissons » à prendre.']);
     }
@@ -125,7 +125,7 @@ class BringListTest extends TestCase
         BringClaim::factory()->for($drinks, 'item')->for(Guest::factory()->for($this->party))->create(['quantity' => 2]);
 
         $this->withHeader('X-Guest-Token', 'secret-awa')
-            ->postJson("/api/v1/invitations/{$this->party->code}/response", [
+            ->postJson("/api/v1/invitations/{$this->party->link}/response", [
                 'name' => 'Awa', 'rsvp' => 'yes', 'bring' => [
                     ['itemId' => $drinks->id, 'quantity' => 4],
                     ['itemId' => $chips->id, 'quantity' => 1],
@@ -138,7 +138,7 @@ class BringListTest extends TestCase
             ->assertJsonPath('invitation.me.bring', '4 '.mb_strtolower($drinks->label).', chips');
 
         // Plus rien de coché sur les boissons : sa part est libérée.
-        $this->postJson("/api/v1/invitations/{$this->party->code}/response", [
+        $this->postJson("/api/v1/invitations/{$this->party->link}/response", [
             'name' => 'Awa', 'rsvp' => 'yes', 'bring' => [['itemId' => $chips->id, 'quantity' => 2]],
         ])
             ->assertOk()
@@ -150,7 +150,7 @@ class BringListTest extends TestCase
     {
         BringItem::factory()->for($this->party)->create(['label' => 'Boissons']);
 
-        $response = $this->postJson("/api/v1/invitations/{$this->party->code}/response", [
+        $response = $this->postJson("/api/v1/invitations/{$this->party->link}/response", [
             'name' => 'Awa', 'rsvp' => 'yes', 'bring' => [['label' => ' Un gâteau ', 'quantity' => 1]],
         ]);
 
@@ -161,19 +161,19 @@ class BringListTest extends TestCase
             ->assertJsonPath('invitation.items.1.complete', true)
             ->assertJsonPath('invitation.me.bring', 'un gâteau');
 
-        $this->postJson("/api/v1/invitations/{$this->party->code}/response", [
+        $this->postJson("/api/v1/invitations/{$this->party->link}/response", [
             'name' => 'Léo', 'rsvp' => 'yes', 'bring' => [['label' => 'boissons', 'quantity' => 2]],
         ])->assertJsonValidationErrors(['bring' => '« boissons » est déjà dans la liste : choisis-le plus haut.']);
     }
 
     public function test_a_proposal_nobody_brings_anymore_leaves_the_list(): void
     {
-        $token = $this->postJson("/api/v1/invitations/{$this->party->code}/response", [
+        $token = $this->postJson("/api/v1/invitations/{$this->party->link}/response", [
             'name' => 'Awa', 'rsvp' => 'yes', 'bring' => [['label' => 'Un gâteau', 'quantity' => 1]],
         ])->assertCreated()->json('guestToken');
         $this->assertSame(1, $this->party->items()->count());
 
-        $this->withHeader('X-Guest-Token', $token)->postJson("/api/v1/invitations/{$this->party->code}/response", ['name' => 'Awa', 'rsvp' => 'maybe'])
+        $this->withHeader('X-Guest-Token', $token)->postJson("/api/v1/invitations/{$this->party->link}/response", ['name' => 'Awa', 'rsvp' => 'maybe'])
             ->assertOk()
             ->assertJsonCount(0, 'invitation.items');
     }
@@ -183,7 +183,7 @@ class BringListTest extends TestCase
         $this->party->update(['bring_enabled' => false]);
         $item = BringItem::factory()->for($this->party)->create();
 
-        $this->postJson("/api/v1/invitations/{$this->party->code}/response", [
+        $this->postJson("/api/v1/invitations/{$this->party->link}/response", [
             'name' => 'Awa', 'rsvp' => 'yes', 'bring' => [['itemId' => $item->id, 'quantity' => 1]],
         ])->assertCreated();
 

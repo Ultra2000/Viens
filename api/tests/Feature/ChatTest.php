@@ -21,7 +21,7 @@ class ChatTest extends TestCase
 
     private function url(Party $party, string $path = ''): string
     {
-        return "/api/v1/invitations/{$party->code}/chat{$path}";
+        return "/api/v1/invitations/{$party->link}/chat{$path}";
     }
 
     public function test_someone_who_has_not_answered_cannot_read_the_chat(): void
@@ -72,7 +72,7 @@ class ChatTest extends TestCase
 
         Bus::assertDispatched(SendPushNotification::class, fn (SendPushNotification $job): bool => collect($job->userIds)->sort()->values()->all() === collect([$party->user_id, $sarah->id])->sort()->values()->all()
             && $job->body === 'Awa : Je passe à 19h'
-            && $job->data['href'] === "/c/{$party->code}/discussion");
+            && $job->data['href'] === "/c/{$party->link}/discussion");
     }
 
     public function test_answering_writes_events_in_the_chat_only_when_something_changes(): void
@@ -80,12 +80,12 @@ class ChatTest extends TestCase
         $party = Party::factory()->create(['max_plus_ones' => 2]);
         $dessert = BringItem::factory()->for($party)->create(['label' => 'Dessert', 'quantity' => 1]);
 
-        $token = $this->postJson("/api/v1/invitations/{$party->code}/response", [
+        $token = $this->postJson("/api/v1/invitations/{$party->link}/response", [
             'name' => 'Yanis', 'rsvp' => 'yes', 'plusOnes' => 1, 'bring' => [['itemId' => $dessert->id, 'quantity' => 1]],
         ])->json('guestToken');
 
         $this->withHeader('X-Guest-Token', $token)
-            ->postJson("/api/v1/invitations/{$party->code}/response", [
+            ->postJson("/api/v1/invitations/{$party->link}/response", [
                 'name' => 'Yanis', 'rsvp' => 'yes', 'plusOnes' => 1, 'bring' => [['itemId' => $dessert->id, 'quantity' => 1]],
             ])->assertOk();
 

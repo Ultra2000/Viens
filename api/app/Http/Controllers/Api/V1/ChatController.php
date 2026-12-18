@@ -131,7 +131,7 @@ class ChatController extends Controller
 
         return response()->json([
             'partyId' => $member->isHost() ? $party->id : null,
-            'code' => $party->code,
+            'code' => $party->link,
             'title' => $party->title,
             'color' => $party->color->value,
             'host' => $party->host->name,

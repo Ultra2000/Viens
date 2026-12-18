@@ -22,7 +22,7 @@ class InvitationCalendarTest extends TestCase
             'description' => 'Musique, bonne bouffe; et visite du balcon.',
         ]);
 
-        $response = $this->get("/api/v1/invitations/{$party->code}/calendar.ics");
+        $response = $this->get("/api/v1/invitations/{$party->link}/calendar.ics");
 
         $response->assertOk()
             ->assertHeader('Content-Type', 'text/calendar; charset=utf-8')
@@ -35,7 +35,7 @@ class InvitationCalendarTest extends TestCase
         $this->assertStringContainsString("SUMMARY:Crémaillère\r\n", $ics);
         $this->assertStringContainsString('LOCATION:Chez Fréjus\, Juvisy-sur-Orge', $ics);
         $this->assertStringContainsString('bonne bouffe\; et', $ics);
-        $this->assertStringContainsString($party->code, $ics);
+        $this->assertStringContainsString($party->link, $ics);
         $this->assertStringNotContainsString('rue des Lilas', $ics);
     }
 
@@ -43,7 +43,7 @@ class InvitationCalendarTest extends TestCase
     {
         $party = Party::factory()->create(['description' => str_repeat('Soirée à thème é ', 20)]);
 
-        $ics = $this->get("/api/v1/invitations/{$party->code}/calendar.ics")->assertOk()->getContent();
+        $ics = $this->get("/api/v1/invitations/{$party->link}/calendar.ics")->assertOk()->getContent();
 
         foreach (explode("\r\n", $ics) as $line) {
             $this->assertLessThanOrEqual(75, strlen($line));
@@ -55,6 +55,6 @@ class InvitationCalendarTest extends TestCase
     {
         $party = Party::factory()->poll()->create();
 
-        $this->get("/api/v1/invitations/{$party->code}/calendar.ics")->assertNotFound();
+        $this->get("/api/v1/invitations/{$party->link}/calendar.ics")->assertNotFound();
     }
 }

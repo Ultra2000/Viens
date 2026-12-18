@@ -43,7 +43,7 @@ class SouvenirController extends Controller
         return response()->json([
             'parties' => $parties->map(fn (Party $party): array => [
                 'id' => $party->id,
-                'code' => $party->code,
+                'code' => $party->link,
                 'title' => $party->title,
                 'color' => $party->color->value,
                 'at' => $party->starts_at?->toIso8601String(),

@@ -20,7 +20,7 @@ class InvitationTest extends TestCase
     {
         $party = Party::factory()->create(['address' => '12 rue des Lilas', 'kitty_url' => 'https://lydia.example/abc']);
 
-        $this->getJson("/api/v1/invitations/{$party->code}")
+        $this->getJson("/api/v1/invitations/{$party->link}")
             ->assertOk()
             ->assertJsonPath('title', $party->title)
             ->assertJsonPath('address', null)
@@ -39,7 +39,7 @@ class InvitationTest extends TestCase
         $party = Party::factory()->create(['address' => '12 rue des Lilas']);
         $item = BringItem::factory()->for($party)->create(['label' => 'Glaçons']);
 
-        $response = $this->postJson("/api/v1/invitations/{$party->code}/response", [
+        $response = $this->postJson("/api/v1/invitations/{$party->link}/response", [
             'name' => 'Awa', 'rsvp' => 'yes', 'bring' => [['itemId' => $item->id, 'quantity' => 1]],
         ]);
 
@@ -62,7 +62,7 @@ class InvitationTest extends TestCase
         BringClaim::factory()->for($item, 'item')->for($guest)->create(['quantity' => 2]);
 
         $this->withHeader('X-Guest-Token', 'secret-awa')
-            ->postJson("/api/v1/invitations/{$party->code}/response", ['name' => 'Awa', 'rsvp' => 'no'])
+            ->postJson("/api/v1/invitations/{$party->link}/response", ['name' => 'Awa', 'rsvp' => 'no'])
             ->assertOk()
             ->assertJsonPath('guestToken', null)
             ->assertJsonPath('invitation.me.rsvp', 'no')
@@ -77,7 +77,7 @@ class InvitationTest extends TestCase
         $party = Party::factory()->create();
         $otherItem = BringItem::factory()->create();
 
-        $this->postJson("/api/v1/invitations/{$party->code}/response", [
+        $this->postJson("/api/v1/invitations/{$party->link}/response", [
             'name' => 'Awa', 'rsvp' => 'yes', 'bring' => [['itemId' => $otherItem->id, 'quantity' => 1]],
         ])->assertJsonValidationErrors('bring');
 
@@ -91,7 +91,7 @@ class InvitationTest extends TestCase
         Guest::factory()->withToken('secret-awa')->create();
 
         $this->withHeader('X-Guest-Token', 'secret-awa')
-            ->getJson("/api/v1/invitations/{$party->code}")
+            ->getJson("/api/v1/invitations/{$party->link}")
             ->assertJsonPath('me', null)
             ->assertJsonPath('address', null);
     }
@@ -102,7 +102,7 @@ class InvitationTest extends TestCase
         $me = User::factory()->device()->create();
         Sanctum::actingAs($me);
 
-        $this->postJson("/api/v1/invitations/{$party->code}/response", ['name' => 'Fréjus', 'rsvp' => 'maybe'])
+        $this->postJson("/api/v1/invitations/{$party->link}/response", ['name' => 'Fréjus', 'rsvp' => 'maybe'])
             ->assertCreated();
 
         $this->getJson('/api/v1/parties')->assertJsonPath('0.id', $party->id);
@@ -114,7 +114,7 @@ class InvitationTest extends TestCase
         $party = Party::factory()->for($host, 'host')->create();
         Sanctum::actingAs($host);
 
-        $this->getJson("/api/v1/invitations/{$party->code}")->assertJsonPath('isHost', true);
+        $this->getJson("/api/v1/invitations/{$party->link}")->assertJsonPath('isHost', true);
     }
 
     public function test_voting_records_the_dates_and_can_be_changed(): void
@@ -122,7 +122,7 @@ class InvitationTest extends TestCase
         $party = Party::factory()->poll()->create();
         [$first, $second, $third] = $party->dateOptions()->get()->all();
 
-        $token = $this->postJson("/api/v1/invitations/{$party->code}/votes", [
+        $token = $this->postJson("/api/v1/invitations/{$party->link}/votes", [
             'name' => 'Sarah', 'optionIds' => [$first->id, $second->id],
         ])
             ->assertCreated()
@@ -133,7 +133,7 @@ class InvitationTest extends TestCase
             ->json('guestToken');
 
         $this->withHeader('X-Guest-Token', $token)
-            ->postJson("/api/v1/invitations/{$party->code}/votes", ['name' => 'Sarah', 'optionIds' => [$third->id]])
+            ->postJson("/api/v1/invitations/{$party->link}/votes", ['name' => 'Sarah', 'optionIds' => [$third->id]])
             ->assertOk()
             ->assertJsonPath('invitation.dateOptions.0.votes', 0)
             ->assertJsonPath('invitation.dateOptions.2.votes', 1);
@@ -145,9 +145,9 @@ class InvitationTest extends TestCase
         $otherOption = Party::factory()->poll()->create()->dateOptions()->first();
         $fixed = Party::factory()->create();
 
-        $this->postJson("/api/v1/invitations/{$poll->code}/votes", ['name' => 'Sarah', 'optionIds' => [$otherOption->id]])
+        $this->postJson("/api/v1/invitations/{$poll->link}/votes", ['name' => 'Sarah', 'optionIds' => [$otherOption->id]])
             ->assertJsonValidationErrors('optionIds');
-        $this->postJson("/api/v1/invitations/{$fixed->code}/votes", ['name' => 'Sarah', 'optionIds' => []])
+        $this->postJson("/api/v1/invitations/{$fixed->link}/votes", ['name' => 'Sarah', 'optionIds' => []])
             ->assertJsonValidationErrors('optionIds');
 
         $this->assertSame(0, Guest::count());
@@ -157,7 +157,7 @@ class InvitationTest extends TestCase
     {
         $party = Party::factory()->create();
 
-        $this->postJson("/api/v1/invitations/{$party->code}/response", ['name' => '', 'rsvp' => 'peut-etre'])
+        $this->postJson("/api/v1/invitations/{$party->link}/response", ['name' => '', 'rsvp' => 'peut-etre'])
             ->assertJsonValidationErrors(['name', 'rsvp']);
     }
 
@@ -168,7 +168,7 @@ class InvitationTest extends TestCase
         Guest::factory()->for($party)->rsvp(Rsvp::No)->create();
         Guest::factory()->for($party)->create(['rsvp' => null]);
 
-        $this->getJson("/api/v1/invitations/{$party->code}")
+        $this->getJson("/api/v1/invitations/{$party->link}")
             ->assertJsonPath('counts', ['yes' => 2, 'maybe' => 0, 'no' => 1]);
     }
 
@@ -176,7 +176,7 @@ class InvitationTest extends TestCase
     {
         $party = Party::factory()->create(['starts_at' => now()->subHours(7)]);
 
-        $this->postJson("/api/v1/invitations/{$party->code}/response", ['name' => 'Sarah', 'rsvp' => 'yes'])
+        $this->postJson("/api/v1/invitations/{$party->link}/response", ['name' => 'Sarah', 'rsvp' => 'yes'])
             ->assertJsonValidationErrors(['rsvp' => 'Cette soirée est passée : plus besoin de répondre.']);
         $this->assertSame(0, $party->guests()->count());
     }
@@ -185,6 +185,6 @@ class InvitationTest extends TestCase
     {
         $party = Party::factory()->create(['starts_at' => now()->subHours(2)]);
 
-        $this->postJson("/api/v1/invitations/{$party->code}/response", ['name' => 'Sarah', 'rsvp' => 'yes'])->assertCreated();
+        $this->postJson("/api/v1/invitations/{$party->link}/response", ['name' => 'Sarah', 'rsvp' => 'yes'])->assertCreated();
     }
 }

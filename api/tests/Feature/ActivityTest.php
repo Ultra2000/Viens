@@ -41,7 +41,7 @@ class ActivityTest extends TestCase
     {
         $item = $this->party->items()->create(['label' => 'Boissons', 'quantity' => 6, 'position' => 0]);
 
-        $this->postJson("/api/v1/invitations/{$this->party->code}/response", [
+        $this->postJson("/api/v1/invitations/{$this->party->link}/response", [
             'name' => 'Sarah', 'rsvp' => 'yes', 'bring' => [['itemId' => $item->id, 'quantity' => 2]],
         ])->assertCreated();
 
@@ -57,10 +57,10 @@ class ActivityTest extends TestCase
 
     public function test_changing_ones_mind_replaces_the_unread_line(): void
     {
-        $token = $this->postJson("/api/v1/invitations/{$this->party->code}/response", ['name' => 'Sarah', 'rsvp' => 'yes'])
+        $token = $this->postJson("/api/v1/invitations/{$this->party->link}/response", ['name' => 'Sarah', 'rsvp' => 'yes'])
             ->json('guestToken');
         $this->withHeader('X-Guest-Token', $token)
-            ->postJson("/api/v1/invitations/{$this->party->code}/response", ['name' => 'Sarah', 'rsvp' => 'no'])
+            ->postJson("/api/v1/invitations/{$this->party->link}/response", ['name' => 'Sarah', 'rsvp' => 'no'])
             ->assertOk();
 
         $this->activity()
@@ -72,7 +72,7 @@ class ActivityTest extends TestCase
     public function test_host_is_not_told_about_his_own_actions(): void
     {
         Sanctum::actingAs($this->host);
-        $this->postJson("/api/v1/invitations/{$this->party->code}/response", ['name' => 'Fréjus', 'rsvp' => 'yes'])
+        $this->postJson("/api/v1/invitations/{$this->party->link}/response", ['name' => 'Fréjus', 'rsvp' => 'yes'])
             ->assertCreated();
 
         $this->activity()->assertJsonPath('unread', 0)->assertJsonCount(0, 'items');
@@ -87,7 +87,7 @@ class ActivityTest extends TestCase
         $guest->save();
 
         $this->withHeader('X-Guest-Token', $token)
-            ->postJson("/api/v1/invitations/{$this->party->code}/gift", ['ideaId' => $idea->id, 'amount' => 15])
+            ->postJson("/api/v1/invitations/{$this->party->link}/gift", ['ideaId' => $idea->id, 'amount' => 15])
             ->assertOk();
 
         $this->activity()
@@ -122,7 +122,7 @@ class ActivityTest extends TestCase
 
     public function test_opening_the_feed_marks_everything_read(): void
     {
-        $this->postJson("/api/v1/invitations/{$this->party->code}/response", ['name' => 'Sarah', 'rsvp' => 'yes']);
+        $this->postJson("/api/v1/invitations/{$this->party->link}/response", ['name' => 'Sarah', 'rsvp' => 'yes']);
         $this->activity()->assertJsonPath('unread', 1);
 
         $this->postJson('/api/v1/me/activity/read')->assertNoContent();
@@ -134,7 +134,7 @@ class ActivityTest extends TestCase
 
     public function test_each_host_only_sees_his_own_activity(): void
     {
-        $this->postJson("/api/v1/invitations/{$this->party->code}/response", ['name' => 'Sarah', 'rsvp' => 'yes']);
+        $this->postJson("/api/v1/invitations/{$this->party->link}/response", ['name' => 'Sarah', 'rsvp' => 'yes']);
 
         Sanctum::actingAs(User::factory()->device()->create());
         $this->getJson('/api/v1/me/activity')->assertJsonPath('unread', 0)->assertJsonCount(0, 'items');
@@ -143,13 +143,13 @@ class ActivityTest extends TestCase
     public function test_deleting_a_party_removes_its_activity(): void
     {
         $other = Party::factory()->for($this->host, 'host')->create();
-        $this->postJson("/api/v1/invitations/{$this->party->code}/response", ['name' => 'Sarah', 'rsvp' => 'yes']);
-        $this->postJson("/api/v1/invitations/{$other->code}/response", ['name' => 'Yanis', 'rsvp' => 'yes']);
+        $this->postJson("/api/v1/invitations/{$this->party->link}/response", ['name' => 'Sarah', 'rsvp' => 'yes']);
+        $this->postJson("/api/v1/invitations/{$other->link}/response", ['name' => 'Yanis', 'rsvp' => 'yes']);
         $this->party->update(['gift_enabled' => true, 'gift_surprise' => false]);
         $guest = Guest::factory()->for($this->party)->make(['name' => 'Awa']);
         $token = $guest->issueToken();
         $guest->save();
-        $this->withHeader('X-Guest-Token', $token)->postJson("/api/v1/invitations/{$this->party->code}/gift", ['amount' => 10]);
+        $this->withHeader('X-Guest-Token', $token)->postJson("/api/v1/invitations/{$this->party->link}/gift", ['amount' => 10]);
 
         $this->activity()->assertJsonCount(3, 'items');
         $this->deleteJson("/api/v1/parties/{$this->party->id}")->assertNoContent();

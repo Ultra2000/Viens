@@ -183,7 +183,7 @@ class PartyController extends Controller
             ->pluck('user_id')
             ->reject(fn (int $id): bool => $id === $party->user_id);
 
-        Push::send($userIds, "{$party->host->name} remet ça !", "{$party->title} · réponds en un geste", ['href' => "/c/{$party->code}"]);
+        Push::send($userIds, "{$party->host->name} remet ça !", "{$party->title} · réponds en un geste", ['href' => "/c/{$party->link}"]);
     }
 
     /**

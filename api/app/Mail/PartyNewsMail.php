@@ -38,7 +38,7 @@ class PartyNewsMail extends Mailable
             with: [
                 'url' => $this->party->shareUrl(),
                 'unsubscribeUrl' => URL::signedRoute('v1.invitations.unsubscribe', [
-                    'party' => $this->party->code,
+                    'party' => $this->party->link,
                     'guest' => $this->guest->id,
                 ]),
             ],

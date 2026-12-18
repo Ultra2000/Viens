@@ -114,6 +114,8 @@ interface PartyBase {
 export interface Party extends PartyBase {
   id: string;
   shareUrl: string;
+  /** Le code court à dire à voix haute (organisateur seulement) ; null s'il est coupé. */
+  shortCode: string | null;
   /** Ma réponse quand je suis invité (et connecté). */
   me: { rsvp: Rsvp | null; bring: string | null } | null;
   dateOptions: DateOption[] | null;

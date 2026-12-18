@@ -36,7 +36,7 @@ class InvitationResource extends JsonResource
         $viewer = $request->user('sanctum');
 
         return [
-            'code' => $this->code,
+            'code' => $this->link,
             'title' => $this->title,
             'color' => $this->color->value,
             'kind' => $this->kind->value,

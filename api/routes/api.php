@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\GiftExchangeController;
 use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\PartyBringController;
+use App\Http\Controllers\Api\V1\PartyCodeController;
 use App\Http\Controllers\Api\V1\PartyController;
 use App\Http\Controllers\Api\V1\PartyGiftController;
 use App\Http\Controllers\Api\V1\PartyGuestController;
@@ -29,7 +30,10 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::post('magic-link/verify', [AuthController::class, 'verifyMagicLink'])->name('magic-link.verify');
     });
 
-    Route::middleware('throttle:invitations')->prefix('invitations/{party:code}')->name('invitations.')->group(function () {
+    // « Tu as un code de soirée ? » : limite stricte sur les échecs (App\Support\CodeAttempts).
+    Route::post('party-codes', [PartyCodeController::class, 'resolve'])->name('party-codes.resolve');
+
+    Route::middleware('throttle:invitations')->prefix('invitations/{party:link}')->name('invitations.')->group(function () {
         Route::get('/', [InvitationController::class, 'show'])->name('show');
         Route::get('calendar.ics', [InvitationController::class, 'calendar'])->name('calendar');
         Route::post('response', [InvitationController::class, 'respond'])->name('respond');
@@ -41,7 +45,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
     });
 
     // 20 · La discussion, avec le lien : l'app la recharge régulièrement quand elle est ouverte.
-    Route::middleware('throttle:chat')->prefix('invitations/{party:code}/chat')->name('invitations.chat.')->scopeBindings()->group(function () {
+    Route::middleware('throttle:chat')->prefix('invitations/{party:link}/chat')->name('invitations.chat.')->scopeBindings()->group(function () {
         Route::get('/', [ChatController::class, 'index'])->name('index');
         Route::post('/', [ChatController::class, 'store'])->name('store');
         Route::post('{chatMessage}/vote', [ChatController::class, 'vote'])->name('vote');
@@ -50,7 +54,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
     });
 
     // Photos de la soirée, avec le lien : limite plus large (envoi en rafale).
-    Route::middleware('throttle:photos')->prefix('invitations/{party:code}/photos')->name('invitations.photos.')->group(function () {
+    Route::middleware('throttle:photos')->prefix('invitations/{party:link}/photos')->name('invitations.photos.')->group(function () {
         Route::get('/', [PartyPhotoController::class, 'index'])->name('index');
         Route::post('/', [PartyPhotoController::class, 'store'])->name('store');
         Route::delete('{photo}', [PartyPhotoController::class, 'destroy'])->scopeBindings()->name('destroy');
@@ -95,6 +99,8 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::delete('parties/{party}/items/{item}', [PartyBringController::class, 'destroy'])
             ->scopeBindings()
             ->name('parties.items.destroy');
+        Route::post('parties/{party}/code', [PartyCodeController::class, 'store'])->name('parties.code.store');
+        Route::delete('parties/{party}/code', [PartyCodeController::class, 'destroy'])->name('parties.code.destroy');
         Route::post('parties/{party}/guests/{guest}/approval', [PartyGuestController::class, 'approve'])
             ->scopeBindings()
             ->name('parties.guests.approve');

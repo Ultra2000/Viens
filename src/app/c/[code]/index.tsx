@@ -1,16 +1,24 @@
-import { useLocalSearchParams } from 'expo-router';
-import { useInvitation } from '@/data/store';
+import { useEffect, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { isShortCode, resolvePartyCode, useInvitation } from '@/data/store';
 import { InvitationScreen } from '@/screens/InvitationScreen';
 import { NotFound } from '@/screens/NotFound';
 import { SondageScreen } from '@/screens/SondageScreen';
 import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
 
 /**
- * Le lien partagé : viens.fr/c/<code>.
+ * Le lien partagé : viens.fr/c/<identifiant>.
  * Ouvert sans compte. Tant que la date est en sondage, l'invité vote ;
  * ensuite, il répond à l'invitation.
+ * Les anciens liens courts (viens.fr/c/<code>) passent par la recherche de code, puis mènent au vrai lien.
  */
 export default function LienInvitation() {
+  const { code } = useLocalSearchParams<{ code: string }>();
+  if (code && isShortCode(code)) return <AncienLien code={code} />;
+  return <Invitation />;
+}
+
+function Invitation() {
   // k : clé du lien des complices, qui montre le cadeau commun en mode surprise.
   const { code, k } = useLocalSearchParams<{ code: string; k?: string }>();
   const { data, loading, error, reload } = useInvitation(code, k);
@@ -20,4 +28,33 @@ export default function LienInvitation() {
   if (!data) return <ErrorScreen message={error ?? 'Invitation introuvable.'} onRetry={reload} />;
   if (!data.at && data.dateOptions?.length) return <SondageScreen code={code} invitation={data} />;
   return <InvitationScreen code={code} invitation={data} />;
+}
+
+/** Un lien court d'avant : on retrouve la soirée par son code, puis on remplace l'adresse par le vrai lien. */
+function AncienLien({ code }: { code: string }) {
+  const router = useRouter();
+  const { k } = useLocalSearchParams<{ k?: string }>();
+  const [state, setState] = useState<'loading' | 'not_found' | string>('loading');
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    resolvePartyCode(code)
+      .then((link) => {
+        if (cancelled) return;
+        if (link) router.replace({ pathname: '/c/[code]', params: { code: link, ...(k ? { k } : {}) } });
+        else setState('not_found');
+      })
+      .catch((e: unknown) => !cancelled && setState(e instanceof Error ? e.message : 'Invitation introuvable.'));
+    return () => {
+      cancelled = true;
+    };
+  }, [code, k, router, attempt]);
+
+  if (state === 'loading') return <LoadingScreen />;
+  if (state === 'not_found') return <NotFound guest />;
+  return <ErrorScreen message={state} onRetry={() => {
+        setState('loading');
+        setAttempt((n) => n + 1);
+      }} />;
 }

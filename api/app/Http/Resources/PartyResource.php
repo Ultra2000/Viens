@@ -29,7 +29,10 @@ class PartyResource extends JsonResource
 
         return [
             'id' => $this->id,
-            'code' => $this->code,
+            // L'identifiant du lien d'invitation (long, impossible à deviner).
+            'code' => $this->link,
+            // Le code court à dire à voix haute : pour l'organisateur seulement, null s'il est coupé.
+            'shortCode' => $isHost ? $this->code : null,
             'shareUrl' => $this->shareUrl(),
             'title' => $this->title,
             'color' => $this->color->value,

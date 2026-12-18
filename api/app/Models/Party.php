@@ -15,7 +15,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Une soirée, identifiée publiquement par son code court (lien d'invitation).
+ * Une soirée. Son lien d'invitation porte un identifiant long et aléatoire (link) ;
+ * le code court (code), facultatif, se dit à voix haute et passe par une recherche limitée.
  */
 #[Fillable([
     'title', 'color', 'kind', 'starts_at', 'place', 'city', 'address', 'address_approval',
@@ -69,8 +70,25 @@ class Party extends Model
     protected static function booted(): void
     {
         static::creating(function (Party $party): void {
+            $party->link ??= self::newLink();
             $party->code ??= self::uniqueCode();
         });
+    }
+
+    /** Longueur de l'identifiant du lien : 31^20, soit environ 2^99 possibilités. */
+    public const LINK_LENGTH = 20;
+
+    /**
+     * Un identifiant de lien d'invitation, impossible à deviner.
+     */
+    public static function newLink(): string
+    {
+        $link = '';
+        for ($i = 0; $i < self::LINK_LENGTH; $i++) {
+            $link .= self::CODE_ALPHABET[random_int(0, strlen(self::CODE_ALPHABET) - 1)];
+        }
+
+        return $link;
     }
 
     /**
@@ -228,7 +246,7 @@ class Party extends Model
 
     public function shareUrl(): string
     {
-        return config('app.share_url').$this->code;
+        return config('app.share_url').$this->link;
     }
 
     /**

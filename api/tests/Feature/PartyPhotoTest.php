@@ -27,7 +27,7 @@ class PartyPhotoTest extends TestCase
     {
         $party = $this->pastParty();
 
-        $response = $this->post("/api/v1/invitations/{$party->code}/photos", [
+        $response = $this->post("/api/v1/invitations/{$party->link}/photos", [
             'photo' => UploadedFile::fake()->image('soiree.jpg', 1600, 1200),
             'name' => 'Sarah',
         ], ['Accept' => 'application/json']);
@@ -49,7 +49,7 @@ class PartyPhotoTest extends TestCase
         $someoneElses = PartyPhoto::factory()->for($party)->create();
 
         $id = $this->withHeader('X-Guest-Token', 'secret-awa')
-            ->post("/api/v1/invitations/{$party->code}/photos", ['photo' => UploadedFile::fake()->image('a.jpg')], ['Accept' => 'application/json'])
+            ->post("/api/v1/invitations/{$party->link}/photos", ['photo' => UploadedFile::fake()->image('a.jpg')], ['Accept' => 'application/json'])
             ->assertCreated()
             ->assertJsonPath('author.name', 'Awa')
             ->assertJsonPath('author.color', 'lilac')
@@ -57,10 +57,10 @@ class PartyPhotoTest extends TestCase
             ->json('id');
 
         $this->withHeader('X-Guest-Token', 'secret-awa')
-            ->deleteJson("/api/v1/invitations/{$party->code}/photos/{$someoneElses->id}")
+            ->deleteJson("/api/v1/invitations/{$party->link}/photos/{$someoneElses->id}")
             ->assertForbidden();
         $this->withHeader('X-Guest-Token', 'secret-awa')
-            ->deleteJson("/api/v1/invitations/{$party->code}/photos/{$id}")
+            ->deleteJson("/api/v1/invitations/{$party->link}/photos/{$id}")
             ->assertNoContent();
 
         $this->assertModelExists($someoneElses);
@@ -71,7 +71,7 @@ class PartyPhotoTest extends TestCase
     {
         $party = $this->pastParty();
 
-        $this->post("/api/v1/invitations/{$party->code}/photos", ['photo' => UploadedFile::fake()->image('a.jpg')], ['Accept' => 'application/json'])
+        $this->post("/api/v1/invitations/{$party->link}/photos", ['photo' => UploadedFile::fake()->image('a.jpg')], ['Accept' => 'application/json'])
             ->assertJsonValidationErrors('name');
     }
 
@@ -79,7 +79,7 @@ class PartyPhotoTest extends TestCase
     {
         $party = $this->pastParty();
 
-        $this->post("/api/v1/invitations/{$party->code}/photos", [
+        $this->post("/api/v1/invitations/{$party->link}/photos", [
             'photo' => UploadedFile::fake()->create('notes.pdf', 100, 'application/pdf'),
             'name' => 'Sarah',
         ], ['Accept' => 'application/json'])->assertJsonValidationErrors('photo');
@@ -89,12 +89,12 @@ class PartyPhotoTest extends TestCase
     {
         $party = Party::factory()->create(['starts_at' => now()->addDays(3), 'kind' => 'anniv']);
 
-        $this->post("/api/v1/invitations/{$party->code}/photos", [
+        $this->post("/api/v1/invitations/{$party->link}/photos", [
             'photo' => UploadedFile::fake()->image('a.jpg'),
             'name' => 'Sarah',
         ], ['Accept' => 'application/json'])->assertJsonValidationErrors('photo');
 
-        $this->getJson("/api/v1/invitations/{$party->code}/photos")->assertOk()->assertJsonPath('canAdd', false)
+        $this->getJson("/api/v1/invitations/{$party->link}/photos")->assertOk()->assertJsonPath('canAdd', false)
             ->assertJsonPath('kind', 'anniv');
     }
 
@@ -103,7 +103,7 @@ class PartyPhotoTest extends TestCase
         $party = $this->pastParty();
 
         foreach (range(1, 3) as $i) {
-            $this->post("/api/v1/invitations/{$party->code}/photos", [
+            $this->post("/api/v1/invitations/{$party->link}/photos", [
                 'photo' => UploadedFile::fake()->image("{$i}.jpg"),
                 'name' => 'Sarah',
             ], ['Accept' => 'application/json'])->assertCreated();
@@ -121,7 +121,7 @@ class PartyPhotoTest extends TestCase
         PartyPhoto::factory()->for($party)->count(2)->create(['author_name' => 'Inès']);
         PartyPhoto::factory()->for($party)->create(['author_name' => 'Yanis']);
 
-        $this->getJson("/api/v1/invitations/{$party->code}/photos")
+        $this->getJson("/api/v1/invitations/{$party->link}/photos")
             ->assertOk()
             ->assertJsonCount(3, 'photos')
             ->assertJsonPath('authors', ['Inès', 'Yanis'])
@@ -148,7 +148,7 @@ class PartyPhotoTest extends TestCase
 
         $this->getJson("/api/v1/parties/{$party->id}")->assertJsonPath('photos.album', 2);
 
-        $this->deleteJson("/api/v1/invitations/{$party->code}/photos/{$third->id}")->assertNoContent();
+        $this->deleteJson("/api/v1/invitations/{$party->link}/photos/{$third->id}")->assertNoContent();
         $this->assertModelMissing($third);
     }
 
@@ -163,7 +163,7 @@ class PartyPhotoTest extends TestCase
     public function test_the_file_and_its_thumbnail_are_served_and_cached(): void
     {
         $party = $this->pastParty();
-        $id = $this->post("/api/v1/invitations/{$party->code}/photos", [
+        $id = $this->post("/api/v1/invitations/{$party->link}/photos", [
             'photo' => UploadedFile::fake()->image('a.jpg', 800, 600),
             'name' => 'Sarah',
         ], ['Accept' => 'application/json'])->json('id');
@@ -176,7 +176,7 @@ class PartyPhotoTest extends TestCase
     public function test_deleting_the_party_removes_its_files(): void
     {
         $party = $this->pastParty();
-        $this->post("/api/v1/invitations/{$party->code}/photos", [
+        $this->post("/api/v1/invitations/{$party->link}/photos", [
             'photo' => UploadedFile::fake()->image('a.jpg'),
             'name' => 'Sarah',
         ], ['Accept' => 'application/json'])->assertCreated();
@@ -194,7 +194,7 @@ class PartyPhotoTest extends TestCase
         $first = PartyPhoto::factory()->for($party)->inAlbum()->create(['created_at' => now()->subHours(2)]);
         PartyPhoto::factory()->for($party)->create();
 
-        $this->getJson("/api/v1/invitations/{$party->code}/photos?album=1")
+        $this->getJson("/api/v1/invitations/{$party->link}/photos?album=1")
             ->assertOk()
             ->assertJsonPath('albumCount', 2)
             ->assertJsonPath('partyId', null)
@@ -202,7 +202,7 @@ class PartyPhotoTest extends TestCase
             ->assertJsonPath('photos.1.id', $second->id);
 
         Sanctum::actingAs($party->host);
-        $this->getJson("/api/v1/invitations/{$party->code}/photos?album=1")->assertJsonPath('partyId', $party->id);
+        $this->getJson("/api/v1/invitations/{$party->link}/photos?album=1")->assertJsonPath('partyId', $party->id);
     }
 
     public function test_souvenirs_list_my_parties_with_photos_newest_first(): void

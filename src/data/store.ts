@@ -323,11 +323,47 @@ export async function deleteParty(partyId: string) {
   });
 }
 
+/** Un nouveau code court : l'ancien ne marche plus. Sert aussi à le remettre en service. */
+export async function regeneratePartyCode(partyId: string) {
+  putParty(await request<Party>(`/parties/${partyId}/code`, { method: 'POST', token: authToken() }));
+}
+
+/** Couper le code court : on ne rejoint plus la soirée qu'avec le lien. */
+export async function disablePartyCode(partyId: string) {
+  putParty(await request<Party>(`/parties/${partyId}/code`, { method: 'DELETE', token: authToken() }));
+}
+
 /* ---------------------------------------------------------------- Invité (lien public) */
 
 const guestTokenKey = (code: string) => `viens.guest.${code}`;
 /** Clé du lien des complices : gardée une fois reçue, pour revoir le cadeau sans le lien. */
 const giftKeyKey = (code: string) => `viens.giftkey.${code}`;
+
+/** Longueur du code court d'une soirée (api : Party::uniqueCode). Le lien, lui, est bien plus long. */
+export const SHORT_CODE_LENGTH = 5;
+
+export const isShortCode = (code: string) => code.length <= SHORT_CODE_LENGTH;
+
+/**
+ * Code court → identifiant du lien d'invitation. La recherche est très limitée côté serveur
+ * (quelques échecs, puis une attente qui s'allonge). Renvoie null si le code n'existe pas.
+ * Ce que l'appareil avait gardé sous l'ancien lien court (jeton d'invité, clé des complices) suit.
+ */
+export async function resolvePartyCode(code: string): Promise<string | null> {
+  try {
+    const res = await request<{ code: string }>('/party-codes', { method: 'POST', body: { code } });
+    await Promise.all(
+      [guestTokenKey, giftKeyKey].map(async (key) => {
+        const value = await getItem(key(code)).catch(() => null);
+        if (value && !(await getItem(key(res.code)).catch(() => null))) await setItem(key(res.code), value).catch(() => undefined);
+      }),
+    );
+    return res.code;
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 422) return null;
+    throw new Error(message(e));
+  }
+}
 
 /** En-têtes pour le lien public : compte, jeton d'invité, clé des complices. */
 export async function guestHeaders(code: string) {
@@ -358,9 +394,11 @@ async function loadInvitation(code: string, giftKey?: string) {
 
 /**
  * Cherche une soirée à partir du code tapé à la main. Renvoie null si le code n'existe pas.
- * L'invitation trouvée est gardée : l'ouvrir ensuite ne la recharge pas à vide.
+ * L'invitation trouvée est gardée (sous l'identifiant de son lien) : l'ouvrir ensuite ne la recharge pas à vide.
  */
-export async function findInvitation(code: string): Promise<Invitation | null> {
+export async function findInvitation(shortCode: string): Promise<Invitation | null> {
+  const code = await resolvePartyCode(shortCode);
+  if (!code) return null;
   try {
     const data = await request<Invitation>(`/invitations/${code}`, await guestHeaders(code));
     set((s) => ({ ...s, invitations: { ...s.invitations, [code]: { data, loading: false, error: null } } }));

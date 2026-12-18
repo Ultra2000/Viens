@@ -25,7 +25,7 @@ class PartyMessageTest extends TestCase
 
         $this->app['auth']->forgetGuards();
 
-        $this->getJson("/api/v1/invitations/{$party->code}")
+        $this->getJson("/api/v1/invitations/{$party->link}")
             ->assertOk()
             ->assertJsonCount(1, 'messages')
             ->assertJsonPath('messages.0.body', 'On commence à 21h !');
@@ -38,7 +38,7 @@ class PartyMessageTest extends TestCase
             PartyMessage::factory()->for($party)->create(['body' => "Message {$i}", 'created_at' => now()->addMinutes($i)]);
         }
 
-        $this->getJson("/api/v1/invitations/{$party->code}")
+        $this->getJson("/api/v1/invitations/{$party->link}")
             ->assertJsonCount(PartyMessage::SHOWN, 'messages')
             ->assertJsonPath('messages.0.body', 'Message '.(PartyMessage::SHOWN + 2));
     }

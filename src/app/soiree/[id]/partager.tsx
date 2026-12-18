@@ -6,8 +6,8 @@ import * as Clipboard from 'expo-clipboard';
 import type Svg from 'react-native-svg';
 import { Button, EventPoster, IconButton, partyMotif, QrCode, T } from '@/components';
 import { formatShort } from '@/data/format';
-import { notify, shareLink } from '@/data/notify';
-import { useParty } from '@/data/store';
+import { confirmAction, notify, shareLink } from '@/data/notify';
+import { disablePartyCode, regeneratePartyCode, useParty } from '@/data/store';
 import type { Party } from '@/data/types';
 import { colors, radius, shadow, stroke } from '@/theme';
 
@@ -150,7 +150,77 @@ function Sheet({ party, onClose }: { party: Party; onClose: () => void }) {
         <Button icon={copied ? 'check' : undefined} onPress={copy} shadowColor={colors.partyPink}>
           {copied ? `Lien copié : ${short(link)}` : 'Copier le lien'}
         </Button>
+
+        <ShortCode party={party} />
       </ScrollView>
+    </View>
+  );
+}
+
+/** Le code court, à dire à voix haute (« Tu as un code de soirée ? »). L'organisateur peut le changer ou le couper. */
+function ShortCode({ party }: { party: Party }) {
+  const [busy, setBusy] = useState(false);
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    try {
+      await action();
+    } catch (e) {
+      notify('Impossible de modifier le code', e instanceof Error ? e.message : undefined);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function regenerate() {
+    const ok = await confirmAction(
+      'Changer le code ?',
+      'L’ancien code ne marchera plus. Le lien de l’invitation, lui, ne change pas.',
+      'Changer',
+    );
+    if (ok) run(() => regeneratePartyCode(party.id));
+  }
+
+  async function disable() {
+    const ok = await confirmAction(
+      'Couper le code ?',
+      'On ne pourra plus rejoindre la soirée qu’avec le lien. Tu pourras remettre un code plus tard.',
+      'Couper',
+    );
+    if (ok) run(() => disablePartyCode(party.id));
+  }
+
+  return (
+    <View style={styles.codeCard}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <T variant="label" style={{ fontFamily: 'DMSans_800ExtraBold' }}>Code de soirée</T>
+        {party.shortCode ? (
+          <>
+            <T variant="cardTitle" selectable accessibilityLabel={`Code : ${party.shortCode.split('').join(' ')}`} style={styles.code}>
+              {party.shortCode.toUpperCase()}
+            </T>
+            <T variant="small" color={colors.inkMuted}>À dire à voix haute : on le tape dans « Tu as un code ? ».</T>
+          </>
+        ) : (
+          <T variant="small" color={colors.inkMuted}>Coupé : on rejoint seulement avec le lien.</T>
+        )}
+      </View>
+      <View style={{ gap: 8, alignItems: 'flex-end' }}>
+        {party.shortCode ? (
+          <>
+            <Pressable onPress={regenerate} disabled={busy} accessibilityRole="button" accessibilityLabel="Changer le code" hitSlop={6}>
+              <T variant="smallBold" color={colors.violet}>{busy ? '…' : 'Changer'}</T>
+            </Pressable>
+            <Pressable onPress={disable} disabled={busy} accessibilityRole="button" accessibilityLabel="Couper le code" hitSlop={6}>
+              <T variant="smallBold" color={colors.danger}>Couper</T>
+            </Pressable>
+          </>
+        ) : (
+          <Pressable onPress={() => run(() => regeneratePartyCode(party.id))} disabled={busy} accessibilityRole="button" hitSlop={6}>
+            <T variant="smallBold" color={colors.violet}>{busy ? '…' : 'Créer un code'}</T>
+          </Pressable>
+        )}
+      </View>
     </View>
   );
 }
@@ -223,6 +293,17 @@ const styles = StyleSheet.create({
     borderColor: colors.ink,
     backgroundColor: colors.lime,
   },
+  codeCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: colors.surface,
+    borderWidth: stroke,
+    borderColor: colors.ink,
+    borderRadius: 20,
+    padding: 12,
+  },
+  code: { letterSpacing: 4 },
   apps: { flexDirection: 'row', gap: 8 },
   app: {
     flex: 1,
