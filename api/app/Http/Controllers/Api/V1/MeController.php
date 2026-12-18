@@ -4,7 +4,11 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
+use App\Models\Party;
+use App\Support\PhotoStorage;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Le profil de l'organisateur connecté.
@@ -25,5 +29,30 @@ class MeController extends Controller
         $request->user()->update(['name' => trim($validated['name'])]);
 
         return new UserResource($request->user());
+    }
+
+    /**
+     * Supprimer son compte, pour de bon : ses soirées (avec leurs photos), tirages, listes
+     * d'envies et cadeaux communs, ses notifications, appareils et connexions.
+     * Ses réponses aux soirées des autres restent dans leur liste d'invités, mais
+     * détachées du compte et sans e-mail : on ne lui écrit plus.
+     */
+    public function destroy(Request $request): Response
+    {
+        $user = $request->user();
+        $parties = $user->parties()->get(['id']);
+
+        DB::transaction(function () use ($user): void {
+            $user->guestEntries()->update(['email' => null]);
+            $user->notifications()->delete();
+            $user->tokens()->delete();
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+            // Le reste suit par les clés étrangères (soirées, tirages, listes, cagnottes, appareils).
+            $user->delete();
+        });
+
+        $parties->each(fn (Party $party) => PhotoStorage::forget($party));
+
+        return response()->noContent();
     }
 }

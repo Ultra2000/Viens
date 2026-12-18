@@ -89,6 +89,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
         Route::get('me', [MeController::class, 'show'])->name('me.show');
         Route::patch('me', [MeController::class, 'update'])->name('me.update');
+        Route::delete('me', [MeController::class, 'destroy'])->name('me.destroy');
         Route::get('me/activity', [ActivityController::class, 'index'])->name('me.activity');
         Route::get('me/souvenirs', [SouvenirController::class, 'index'])->name('me.souvenirs');
         Route::post('me/activity/read', [ActivityController::class, 'read'])->name('me.activity.read');

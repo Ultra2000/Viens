@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Avatar, Button, Card, IconButton, Screen, T, TextField } from '@/components';
+import { confirmAction } from '@/data/notify';
 import { unregisterPush } from '@/data/push';
-import { sendMagicLink, signOut, updateName, useSession } from '@/data/session';
+import { deleteAccount, sendMagicLink, signOut, updateName, useSession } from '@/data/session';
 import { resetStore } from '@/data/store';
 import type { User } from '@/data/types';
 import { FormError, LoadingScreen } from '@/screens/StateViews';
@@ -72,6 +73,28 @@ function ProfilForm({ user, inTab }: { user: User | null; inTab?: boolean }) {
     await signOut();
     resetStore();
     router.replace('/');
+  }
+
+  const [deleting, setDeleting] = useState(false);
+
+  async function removeAccount() {
+    const ok = await confirmAction(
+      'Supprimer ton compte ?',
+      'Tes soirées (avec leurs photos), tirages, listes d’envies et cadeaux communs seront effacés, pour tout le monde. Tes réponses aux soirées des autres restent dans leur liste d’invités. C’est définitif.',
+      'Supprimer',
+    );
+    if (!ok) return;
+    setDeleting(true);
+    setError(null);
+    try {
+      await unregisterPush();
+      await deleteAccount();
+      resetStore();
+      router.replace('/');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Une erreur est survenue.');
+      setDeleting(false);
+    }
   }
 
   const emailBlock = sentTo ? (
@@ -157,6 +180,24 @@ function ProfilForm({ user, inTab }: { user: User | null; inTab?: boolean }) {
       )}
 
       <FormError message={error} />
+
+      <View style={styles.danger}>
+        <T variant="section" accessibilityRole="header">Supprimer mon compte</T>
+        <T variant="caption" color={colors.inkMuted}>
+          Efface ton compte et tout ce que tu as créé. On ne peut pas revenir en arrière.
+        </T>
+        <Pressable
+          accessibilityRole="button"
+          onPress={removeAccount}
+          disabled={deleting}
+          hitSlop={6}
+          style={({ pressed }) => [styles.dangerButton, (pressed || deleting) && { opacity: 0.6 }]}
+        >
+          <T variant="label" color={colors.danger}>
+            {deleting ? 'Suppression…' : 'Supprimer mon compte'}
+          </T>
+        </Pressable>
+      </View>
     </Screen>
   );
 }
@@ -166,4 +207,15 @@ const styles = StyleSheet.create({
   identity: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   sent: { paddingVertical: 14, gap: 4 },
   ghost: { alignSelf: 'flex-start', marginLeft: -8 },
+  danger: { gap: 6, marginTop: 24, paddingTop: 18, borderTopWidth: 1.5, borderColor: colors.line },
+  dangerButton: {
+    alignSelf: 'flex-start',
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    marginTop: 4,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: colors.danger,
+  },
 });

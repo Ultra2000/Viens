@@ -98,6 +98,13 @@ export async function updateName(name: string) {
   if (state.status === 'signedIn') set({ ...state, user });
 }
 
+/** Supprime le compte pour de bon sur le serveur, puis oublie la session sur ce téléphone. */
+export async function deleteAccount() {
+  await request('/me', { method: 'DELETE', token: state.token });
+  await deleteItem(TOKEN_KEY);
+  set({ status: 'signedOut', user: null, token: null });
+}
+
 export async function signOut() {
   await request('/auth/logout', { method: 'POST', token: state.token }).catch(() => undefined);
   await deleteItem(TOKEN_KEY);
