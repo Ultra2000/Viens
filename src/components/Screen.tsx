@@ -24,6 +24,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 import { colors, maxContentWidth, space } from '@/theme';
+import { useScreenMenu, WithMenu } from './Menu';
 
 export interface ScreenProps {
   children: ReactNode;
@@ -46,6 +47,9 @@ const BOTTOM_SLACK = 80;
 
 /** Marge laissée entre le champ actif et le haut du clavier (ou du pied). */
 const FOCUS_MARGIN = 16;
+
+/** Entre le pied et le menu : le bouton « + » dépasse de 22 px au-dessus de la barre. */
+const ABOVE_MENU = 32;
 
 const ScreenContext = createContext<{ revealFocused: () => void }>({ revealFocused: () => {} });
 
@@ -77,8 +81,9 @@ export function Screen({ children, footer, gap = space[4], refreshControl, heade
   const keyboardOpen = overlap > 0;
   // Dans un onglet, la barre d'onglets occupe déjà le bas (et sa zone de sécurité).
   const inTabs = (useContext(BottomTabBarHeightContext) ?? 0) > 0;
+  const menu = useScreenMenu();
   // Clavier ouvert : la zone de sécurité du bas est déjà cachée dessous.
-  const bottomPad = keyboardOpen || inTabs ? 14 : Math.max(insets.bottom, 14) + 14;
+  const bottomPad = keyboardOpen ? 14 : menu || inTabs ? ABOVE_MENU : Math.max(insets.bottom, 14) + 14;
   // Hauteur réelle du pied (bouton seul, ou bouton + légende).
   const [footerH, setFooterH] = useState(56 + 14 + bottomPad);
   // Lue au moment de défiler (hors rendu), d'où la ref.
@@ -136,6 +141,7 @@ export function Screen({ children, footer, gap = space[4], refreshControl, heade
 
   return (
     <ScreenContext.Provider value={context}>
+      <WithMenu>
       <View ref={rootRef} style={styles.root}>
         {header ? (
           <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
@@ -175,6 +181,7 @@ export function Screen({ children, footer, gap = space[4], refreshControl, heade
           </View>
         ) : null}
       </View>
+      </WithMenu>
     </ScreenContext.Provider>
   );
 }

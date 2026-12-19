@@ -2,16 +2,18 @@ import type { ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Redirect, type Href } from 'expo-router';
 import { SIGNED_OUT } from '@/api/client';
-import { Button, Screen, T } from '@/components';
+import { Button, Screen, T, WithMenu } from '@/components';
 import { useSession } from '@/data/session';
 import { colors } from '@/theme';
 
 /** Écran pendant le premier chargement. */
 export function LoadingScreen() {
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground, alignItems: 'center', justifyContent: 'center' }}>
-      <ActivityIndicator color={colors.ink} size="large" accessibilityLabel="Chargement" />
-    </View>
+    <WithMenu>
+      <View style={{ flex: 1, backgroundColor: colors.ground, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color={colors.ink} size="large" accessibilityLabel="Chargement" />
+      </View>
+    </WithMenu>
   );
 }
 

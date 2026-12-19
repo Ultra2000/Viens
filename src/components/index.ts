@@ -16,6 +16,7 @@ export * from './PosterArt';
 export * from './Progress';
 export * from './QrCode';
 export * from './RsvpPicker';
+export * from './Menu';
 export * from './Screen';
 export * from './StatCard';
 export * from './Stepper';
