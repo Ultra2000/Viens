@@ -40,5 +40,5 @@ export async function openInApp(code: string) {
   if (guestToken) params.set('g', guestToken);
   if (giftKey) params.set('k', giftKey);
   const query = params.toString();
-  globalThis.location?.assign(`viens://c/${encodeURIComponent(code)}${query ? `?${query}` : ''}`);
+  globalThis.location?.assign(`kichill://c/${encodeURIComponent(code)}${query ? `?${query}` : ''}`);
 }
