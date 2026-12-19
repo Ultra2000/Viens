@@ -3,6 +3,7 @@ export * from './AvatarStack';
 export * from './Button';
 export * from './Card';
 export * from './Chip';
+export * from './DatePicker';
 export * from './EventCard';
 export * from './EventPoster';
 export * from './GiftArt';

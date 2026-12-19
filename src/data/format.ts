@@ -37,6 +37,22 @@ export function formatLong(iso: string) {
   return `${DAYS_LONG[d.getDay()]} ${d.getDate()} ${MONTHS_LONG[d.getMonth()]} · ${hour(d)}`;
 }
 
+/** « Samedi 12 décembre » */
+export function formatLongDay(d: Date) {
+  return `${DAYS_LONG[d.getDay()]} ${d.getDate()} ${MONTHS_LONG[d.getMonth()]}`;
+}
+
+/** « Décembre 2026 » */
+export function formatMonth(d: Date) {
+  const month = MONTHS_LONG[d.getMonth()];
+  return `${month[0].toUpperCase()}${month.slice(1)} ${d.getFullYear()}`;
+}
+
+/** Pastille d'une date : « Ven. 11 » pour une date suggérée, « Mar. 6 janv. · 19h » pour une date choisie au calendrier. */
+export function formatPill(iso: string, suggestions: string[]) {
+  return suggestions.includes(iso) ? formatDay(iso) : formatShort(iso);
+}
+
 /** « 18 décembre 2027 » */
 export function formatFullDate(iso: string) {
   const d = new Date(iso);
@@ -49,13 +65,13 @@ export function formatDay(iso: string) {
   return `${DAYS_SHORT[d.getDay()]} ${d.getDate()}`;
 }
 
-/** « dans 10 jours », « demain », « ce soir » */
+/** « dans 10 jours », « demain », « ce soir », « aujourd’hui » (en journée) */
 export function formatRelative(iso: string, now = new Date()) {
   const a = new Date(iso);
   const start = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const days = Math.round((start(a) - start(now)) / 86_400_000);
   if (days < 0) return 'passée';
-  if (days === 0) return 'ce soir';
+  if (days === 0) return a.getHours() < 17 ? 'aujourd’hui' : 'ce soir';
   if (days === 1) return 'demain';
   return `dans ${days} jours`;
 }

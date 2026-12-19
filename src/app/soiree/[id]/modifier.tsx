@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ApiError } from '@/api/client';
-import { Button, Card, CardRow, IconButton, Screen, Stepper, Switch, T, TextField } from '@/components';
+import { Button, Card, CardRow, DatePicker, Icon, IconButton, Screen, Stepper, Switch, T, TextField } from '@/components';
 import { MAX_PLUS_ONES } from '@/data/parties';
-import { formatDay, formatShort, upcomingWeekendEvenings } from '@/data/format';
+import { formatPill, formatShort, upcomingWeekendEvenings } from '@/data/format';
 import { confirmAction } from '@/data/notify';
 import { deleteParty, updateParty, useParty, type PartyPatch } from '@/data/store';
 import type { Party } from '@/data/types';
@@ -31,6 +31,9 @@ function Formulaire({ party }: { party: Party }) {
   const [title, setTitle] = useState(party.title);
   const [color, setColor] = useState<PosterColor>(party.color);
   const [at, setAt] = useState(party.at);
+  /** Date choisie au calendrier, en plus des suggestions. */
+  const [added, setAdded] = useState<string | null>(null);
+  const [calendar, setCalendar] = useState(false);
   const [place, setPlace] = useState(party.place ?? '');
   const [city, setCity] = useState(party.city);
   const [address, setAddress] = useState(party.address ?? '');
@@ -44,10 +47,12 @@ function Formulaire({ party }: { party: Party }) {
   const [error, setError] = useState<string | null>(null);
 
   // Date actuelle + les prochains week-ends, sans doublon.
-  const dateChoices = useMemo(() => {
-    const next = upcomingWeekendEvenings(6);
-    return party.at && !next.some((d) => sameTime(d, party.at!)) ? [party.at, ...next] : next;
-  }, [party.at]);
+  const suggestions = useMemo(() => upcomingWeekendEvenings(3), []);
+  const dateChoices = [party.at, added].reduce<string[]>(
+    (all, d) => (d && !all.some((x) => sameTime(x, d)) ? [...all, d] : all),
+    [...suggestions],
+  );
+  dateChoices.sort((a, b) => new Date(a).getTime() - new Date(b).getTime());
 
   const accent = posterColors[color];
   const kittyValid = !kitty || !kittyUrl.trim() || /^https:\/\/\S+\.\S+/.test(kittyUrl.trim());
@@ -165,14 +170,28 @@ function Formulaire({ party }: { party: Party }) {
                     onPress={() => setAt(d)}
                     style={[styles.date, { backgroundColor: on ? accent : colors.surface }]}
                   >
-                    <T variant="captionStrong" style={{ fontFamily: fonts.sansBold }}>{formatDay(d)}</T>
+                    <T variant="captionStrong" style={{ fontFamily: fonts.sansBold }}>{formatPill(d, suggestions)}</T>
                   </Pressable>
                 );
               })}
+              <Pressable accessibilityRole="button" onPress={() => setCalendar(true)} style={[styles.date, styles.dateAdd]}>
+                <Icon name="calendar" size={16} />
+                <T variant="captionStrong">Autre date ou heure</T>
+              </Pressable>
             </View>
             <T variant="small" color={colors.inkMuted}>
               {formatShort(at)}
             </T>
+            <DatePicker
+              visible={calendar}
+              value={at}
+              accent={accent}
+              onClose={() => setCalendar(false)}
+              onPick={(d) => {
+                setAdded(d);
+                setAt(d);
+              }}
+            />
           </>
         ) : (
           <T variant="body" color={colors.inkSoft}>
@@ -300,4 +319,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 8,
   },
+  dateAdd: { flexDirection: 'row', gap: 6, backgroundColor: colors.surface, borderStyle: 'dashed' },
 });

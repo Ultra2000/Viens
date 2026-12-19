@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ApiError } from '@/api/client';
-import { AddField, Avatar, Button, Card, CardRow, Chip, giftMotif, HandNote, Icon, IconButton, PosterArt, Screen, T, TextField } from '@/components';
+import { AddField, Avatar, Button, Card, CardRow, Chip, DatePicker, giftMotif, HandNote, Icon, IconButton, PosterArt, Screen, T, TextField } from '@/components';
 import { formatDate, initials, upcomingWeekendEvenings } from '@/data/format';
 import { GIFT_THEMES, themeColor } from '@/data/gifts';
 import { useSession } from '@/data/session';
@@ -57,6 +57,9 @@ function Formulaire() {
   const [editingExclusions, setEditingExclusions] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [pickingDate, setPickingDate] = useState(false);
+  const [calendar, setCalendar] = useState(false);
+  /** Date choisie au calendrier. */
+  const [added, setAdded] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const nameInput = useRef<TextInputInstance>(null);
@@ -68,14 +71,14 @@ function Formulaire() {
       .filter((p) => p.isHost && p.at && new Date(p.at).getTime() > now.getTime())
       .map((p) => ({ key: `party:${p.id}`, label: `${formatDate(p.at!)} · ${p.title}`, partyId: p.id, at: p.at }));
     const eve = christmasEve(now);
-    const dates = [...(eve ? [eve] : []), ...upcomingWeekendEvenings(3, now)].map((at) => ({
+    const dates = [...new Set([...(eve ? [eve] : []), ...upcomingWeekendEvenings(3, now), ...(added ? [added] : [])])].sort().map((at) => ({
       key: `date:${at}`,
       label: at === eve ? `${formatDate(at)} · réveillon` : formatDate(at),
       partyId: null,
       at,
     }));
     return [...mine, ...dates, { key: 'none', label: 'Pas encore de date', partyId: null, at: null }];
-  }, [parties, now]);
+  }, [parties, now, added]);
   const [exchangeKey, setExchangeKey] = useState<string>(() => {
     const eve = christmasEve(now);
     return eve ? `date:${eve}` : 'none';
@@ -251,7 +254,7 @@ function Formulaire() {
           </Pressable>
         </CardRow>
         {pickingDate
-          ? options.map((o, i) => (
+          ? options.map((o) => (
               <Pressable
                 key={o.key}
                 accessibilityRole="radio"
@@ -261,7 +264,7 @@ function Formulaire() {
                   setPickingDate(false);
                 }}
               >
-                <CardRow last={i === options.length - 1}>
+                <CardRow>
                   <View style={[styles.radio, o.key === exchange.key && { backgroundColor: colors.ink }]} />
                   <T variant={o.key === exchange.key ? 'label' : 'body'} style={{ flex: 1 }}>
                     {o.partyId ? `${o.label} (ta soirée)` : o.label}
@@ -270,7 +273,27 @@ function Formulaire() {
               </Pressable>
             ))
           : null}
+        {pickingDate ? (
+          <Pressable accessibilityRole="button" onPress={() => setCalendar(true)}>
+            <CardRow last>
+              <Icon name="calendar" size={20} color={colors.violet} />
+              <T variant="label" color={colors.violet}>Choisir une autre date</T>
+            </CardRow>
+          </Pressable>
+        ) : null}
       </Card>
+      <DatePicker
+        visible={calendar}
+        value={exchange.partyId ? null : exchange.at}
+        withTime={false}
+        accent={color}
+        onClose={() => setCalendar(false)}
+        onPick={(at) => {
+          setAdded(at);
+          setExchangeKey(`date:${at}`);
+          setPickingDate(false);
+        }}
+      />
 
       <View style={{ gap: 8 }}>
         <View style={styles.sectionHead}>

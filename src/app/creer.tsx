@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Button, Card, CardRow, Chip, HandNote, IconButton, partyMotif, PosterArt, Screen, Stepper, Switch, T, TextField } from '@/components';
+import { Button, Card, CardRow, Chip, DatePicker, HandNote, Icon, IconButton, partyMotif, PosterArt, Screen, Stepper, Switch, T, TextField } from '@/components';
 import { MAX_PLUS_ONES } from '@/data/parties';
-import { formatDay, formatShort, upcomingWeekendEvenings } from '@/data/format';
+import { formatPill, formatShort, upcomingWeekendEvenings } from '@/data/format';
 import { registerForPush } from '@/data/push';
 import { createParty } from '@/data/store';
 import type { PartyKind } from '@/data/types';
@@ -27,6 +27,9 @@ const KINDS: { id: PartyKind; label: string; title: string }[] = [
   { id: 'evjf', label: 'EVJF / EVG', title: 'EVJF' },
   { id: 'bde', label: 'Soirée BDE', title: 'Soirée BDE' },
 ];
+
+/** Dates d'un sondage, au plus (comme l'API). */
+const MAX_DATES = 10;
 
 const COLORS: PosterColor[] = ['pink', 'lime', 'lilac', 'tangerine'];
 
@@ -59,13 +62,15 @@ export default function Creer() {
 function Formulaire() {
   const router = useRouter();
   const from = useLocalSearchParams<FromParams>();
-  const suggestions = useMemo(() => upcomingWeekendEvenings(8), []);
+  const suggestions = useMemo(() => upcomingWeekendEvenings(3), []);
 
   const [title, setTitle] = useState(from.title || 'Crémaillère');
   const [kind, setKind] = useState<PartyKind>(KINDS.some((k) => k.id === from.kind) ? from.kind! : 'cremaillere');
   const [color, setColor] = useState<PosterColor>(COLORS.includes(from.color!) ? from.color! : 'pink');
   const [poll, setPoll] = useState(true);
-  const [dateCount, setDateCount] = useState(3);
+  /** Dates choisies au calendrier, en plus des suggestions. */
+  const [added, setAdded] = useState<string[]>([]);
+  const [calendar, setCalendar] = useState(false);
   const [dates, setDates] = useState<string[]>(suggestions.slice(0, 2));
   const [where, setWhere] = useState(from.where || from.city || '');
   const [address, setAddress] = useState(from.address ?? '');
@@ -89,11 +94,17 @@ function Formulaire() {
     setDates((d) => (d.includes(at) ? d.filter((x) => x !== at) : [...d, at].sort()));
   }
 
+  function addDate(at: string) {
+    if (!suggestions.includes(at)) setAdded((d) => (d.includes(at) ? d : [...d, at]));
+    setDates((d) => (poll ? [...new Set([...d, at])].sort() : [at]));
+  }
+
   function switchMode(nextPoll: boolean) {
     setPoll(nextPoll);
     if (!nextPoll) setDates((d) => d.slice(0, 1));
   }
 
+  const full = poll && dates.length >= MAX_DATES;
   const canCreate = title.trim().length > 0 && dates.length > 0 && (!poll || dates.length >= 2);
 
   async function submit() {
@@ -230,7 +241,7 @@ function Formulaire() {
           ))}
         </View>
         <View style={styles.dates}>
-          {suggestions.slice(0, dateCount).map((at) => {
+          {[...suggestions, ...added].sort().map((at) => {
             const on = dates.includes(at);
             return (
               <Pressable
@@ -239,22 +250,27 @@ function Formulaire() {
                 accessibilityState={{ checked: on }}
                 accessibilityLabel={formatShort(at)}
                 onPress={() => toggleDate(at)}
+                disabled={full && !on}
                 style={[styles.date, on ? { backgroundColor: cover } : styles.dateOff]}
               >
-                <T variant="captionStrong" style={{ fontFamily: fonts.sansBold }}>{formatDay(at)}</T>
+                <T variant="captionStrong" style={{ fontFamily: fonts.sansBold }}>{formatPill(at, suggestions)}</T>
               </Pressable>
             );
           })}
-          {dateCount < suggestions.length ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setDateCount((n) => n + 1)}
-              style={[styles.date, styles.dateAdd]}
-            >
-              <T variant="captionStrong">+ date</T>
+          {full ? null : (
+            <Pressable accessibilityRole="button" onPress={() => setCalendar(true)} style={[styles.date, styles.dateAdd]}>
+              <Icon name="calendar" size={16} />
+              <T variant="captionStrong">{poll ? 'Ajouter une date' : 'Autre date ou heure'}</T>
             </Pressable>
-          ) : null}
+          )}
         </View>
+        <DatePicker
+          visible={calendar}
+          value={poll ? null : dates[0]}
+          accent={cover}
+          onClose={() => setCalendar(false)}
+          onPick={addDate}
+        />
         <T variant="small" color={colors.inkMuted}>
           {poll
             ? `${dates.length} date${dates.length > 1 ? 's' : ''} proposée${dates.length > 1 ? 's' : ''} · tes invités votent`
@@ -385,5 +401,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   dateOff: { backgroundColor: colors.surface },
-  dateAdd: { backgroundColor: colors.surface, borderStyle: 'dashed', borderColor: colors.ink },
+  dateAdd: { flexDirection: 'row', gap: 6, backgroundColor: colors.surface, borderStyle: 'dashed', borderColor: colors.ink },
 });
