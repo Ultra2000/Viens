@@ -18,6 +18,7 @@ import { GiftSection } from './GiftSection';
 import { AccountNote, GuestPushPrompt } from './GuestAccount';
 import { HostMessages } from './HostMessages';
 import { PlusOnePicker } from './PlusOnePicker';
+import { PublicBack } from './PublicBack';
 import { FormError } from './StateViews';
 
 /** Ce que j'ai déjà réservé, par ligne. */
@@ -145,6 +146,7 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
       }
     >
       <View style={styles.host}>
+        <PublicBack mine={invitation.isHost} />
         <Avatar person={invitation.host} size={28} />
         <T variant="captionStrong">
           {invitation.isHost

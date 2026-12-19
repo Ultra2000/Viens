@@ -139,6 +139,24 @@ class InvitationTest extends TestCase
             ->assertJsonPath('invitation.dateOptions.2.votes', 1);
     }
 
+    public function test_a_guest_can_say_that_no_date_suits_them(): void
+    {
+        $host = User::factory()->device()->create();
+        $party = Party::factory()->poll()->for($host, 'host')->create();
+
+        $this->postJson("/api/v1/invitations/{$party->link}/votes", ['name' => 'Sarah', 'optionIds' => []])
+            ->assertCreated()
+            ->assertJsonPath('invitation.pollRespondents', 1)
+            ->assertJsonPath('invitation.me.name', 'Sarah')
+            ->assertJsonPath('invitation.dateOptions.0.votes', 0);
+
+        Sanctum::actingAs($host);
+        $this->getJson("/api/v1/parties/{$party->id}")
+            ->assertJsonPath('pollRespondents', 1)
+            ->assertJsonPath('guests.0.dateVotes', 0);
+        $this->assertSame('Aucune date ne va à Sarah', $host->notifications()->first()->data['title']);
+    }
+
     public function test_voting_rejects_dates_outside_the_poll_and_parties_with_a_fixed_date(): void
     {
         $poll = Party::factory()->poll()->create();

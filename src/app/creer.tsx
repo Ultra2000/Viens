@@ -6,6 +6,7 @@ import { MAX_PLUS_ONES } from '@/data/parties';
 import { formatPill, formatShort, upcomingWeekendEvenings } from '@/data/format';
 import { registerForPush } from '@/data/push';
 import { createParty } from '@/data/store';
+import { normalizeUrl } from '@/data/wishes';
 import type { PartyKind } from '@/data/types';
 import { AccountGate, FormError } from '@/screens/StateViews';
 import {
@@ -76,6 +77,7 @@ function Formulaire() {
   const [address, setAddress] = useState(from.address ?? '');
   const [bring, setBring] = useState(from.bring !== '0');
   const [kitty, setKitty] = useState(false);
+  const [kittyUrl, setKittyUrl] = useState('');
   const [approval, setApproval] = useState(from.approval === '1');
   const [plusOnes, setPlusOnes] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -105,7 +107,9 @@ function Formulaire() {
   }
 
   const full = poll && dates.length >= MAX_DATES;
-  const canCreate = title.trim().length > 0 && dates.length > 0 && (!poll || dates.length >= 2);
+  const kittyLink = kitty ? normalizeUrl(kittyUrl) : null;
+  const kittyValid = !kittyLink || /^https:\/\/\S+\.\S+$/.test(kittyLink);
+  const canCreate = kittyValid && title.trim().length > 0 && dates.length > 0 && (!poll || dates.length >= 2);
 
   async function submit() {
     setBusy(true);
@@ -123,6 +127,7 @@ function Formulaire() {
         address: address.trim(),
         bringEnabled: bring,
         kittyEnabled: kitty,
+        kittyUrl: kittyLink,
         addressApproval: approval,
         maxPlusOnes: plusOnes,
         ...(samePlace ? { city: from.city } : {}),
@@ -335,6 +340,25 @@ function Formulaire() {
           <Switch label="Activer la cagnotte" value={kitty} onValueChange={setKitty} knobColor={cover} />
         </CardRow>
       </Card>
+      {kitty ? (
+        <View style={{ gap: 6 }}>
+          <TextField
+            label="Lien de la cagnotte (facultatif)"
+            value={kittyUrl}
+            onChangeText={setKittyUrl}
+            placeholder="Ex. lydia-app.com/pots/…"
+            keyboardType="url"
+            autoCapitalize="none"
+            autoCorrect={false}
+            maxLength={240}
+          />
+          <T variant="small" color={kittyValid ? colors.inkMuted : colors.danger}>
+            {kittyValid
+              ? 'Tu peux aussi l’ajouter plus tard, dans « Modifier la soirée ».'
+              : 'Colle le lien complet, il doit commencer par https://'}
+          </T>
+        </View>
+      ) : null}
       {from.from && from.reinvite && Number(from.invited) > 0 ? (
         <T variant="small" color={colors.inkMuted}>
           {`${from.invited} ancien${Number(from.invited) > 1 ? 's' : ''} invité${Number(from.invited) > 1 ? 's' : ''} prévenu${Number(from.invited) > 1 ? 's' : ''} à la création, s’ils ont l’app. Aux autres, partage le lien.`}

@@ -10,6 +10,7 @@ import { colors, fonts, posterColors, shadow, stroke } from '@/theme';
 import { GiftSection } from './GiftSection';
 import { AccountNote, GuestPushPrompt } from './GuestAccount';
 import { HostMessages } from './HostMessages';
+import { PublicBack } from './PublicBack';
 import { FormError } from './StateViews';
 
 /** 5 · Sondage de dates (vue invité) */
@@ -18,6 +19,8 @@ export function SondageScreen({ code, invitation }: { code: string; invitation: 
   const voted = !!invitation.me;
   const [name, setName] = useState(invitation.me?.name ?? '');
   const [mine, setMine] = useState<string[]>(options.filter((o) => o.mine).map((o) => o.id));
+  /** « Aucune date ne me va » : exclut les autres choix. */
+  const [none, setNone] = useState(voted && mine.length === 0);
   const [editing, setEditing] = useState(!voted);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +35,14 @@ export function SondageScreen({ code, invitation }: { code: string; invitation: 
 
   function toggle(id: string) {
     if (!editing) return;
+    setNone(false);
     setMine((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]));
+  }
+
+  function toggleNone() {
+    if (!editing) return;
+    setMine([]);
+    setNone((v) => !v);
   }
 
   async function send() {
@@ -56,7 +66,7 @@ export function SondageScreen({ code, invitation }: { code: string; invitation: 
       footer={
         editing ? (
           <View style={{ gap: 10 }}>
-            <Button onPress={send} disabled={!name.trim() || mine.length === 0 || busy}>
+            <Button onPress={send} disabled={!name.trim() || (mine.length === 0 && !none) || busy}>
               {busy ? 'Envoi…' : voted ? 'Mettre à jour mes dispos' : 'Envoyer mes dispos'}
             </Button>
             <AccountNote answered={false} />
@@ -67,6 +77,7 @@ export function SondageScreen({ code, invitation }: { code: string; invitation: 
       }
     >
       <View style={styles.host}>
+        <PublicBack mine={invitation.isHost} />
         <Avatar person={invitation.host} size={28} />
         <T variant="captionStrong">{invitation.host.name} organise</T>
       </View>
@@ -94,6 +105,7 @@ export function SondageScreen({ code, invitation }: { code: string; invitation: 
         <Card style={{ paddingVertical: 14, gap: 4 }}>
           <T variant="section">Merci {name.trim()} !</T>
           <T variant="body" color={colors.inkSoft}>
+            {none ? `C’est noté : aucune date ne te va. ${invitation.host.name} le verra. ` : ''}
             {GUEST_ACCOUNTS
               ? `${invitation.host.name} te préviendra dès que la date sera choisie.`
               : 'Garde ce lien : la date choisie s’affichera ici.'}
@@ -141,6 +153,19 @@ export function SondageScreen({ code, invitation }: { code: string; invitation: 
             </Pressable>
           );
         })}
+        {editing || none ? (
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: none, disabled: !editing }}
+            onPress={toggleNone}
+            style={[styles.option, none && { backgroundColor: colors.lilac, boxShadow: shadow.popSm }]}
+          >
+            <View style={[styles.box, none && { backgroundColor: colors.ink }]}>
+              {none ? <Icon name="check" color={colors.surface} size={18} strokeWidth={3} /> : null}
+            </View>
+            <T variant="bodyStrong" style={{ flex: 1 }}>Aucune date ne me va</T>
+          </Pressable>
+        ) : null}
       </View>
 
       <FormError message={error} />

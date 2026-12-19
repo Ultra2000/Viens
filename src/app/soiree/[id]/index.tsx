@@ -21,7 +21,7 @@ import { formatRelative, formatShort } from '@/data/format';
 import { confirmAction, notify } from '@/data/notify';
 import { fixDate, useParty } from '@/data/store';
 import type { DateOption } from '@/data/types';
-import { isOver } from '@/data/parties';
+import { isOver, noDateSuits } from '@/data/parties';
 import { NotFound } from '@/screens/NotFound';
 import { PartyOverScreen } from '@/screens/PartyOverScreen';
 import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
@@ -43,6 +43,7 @@ export default function GestionSoiree() {
   const complete = party.items.filter((i) => i.complete).length;
   const missing = missingSummary(party.items);
   const answered = party.guests.filter((g) => g.rsvp !== null);
+  const stuck = party.guests.filter((g) => noDateSuits(party, g));
   const options = party.dateOptions ?? [];
   const bestDate = options.reduce<DateOption | null>((a, b) => (!a || b.votes > a.votes ? b : a), null);
 
@@ -134,6 +135,11 @@ export default function GestionSoiree() {
               </CardRow>
             ))}
           </Card>
+          {stuck.length ? (
+            <T variant="small" color={colors.inkMuted}>
+              {`Aucune date ne va à ${stuck.map((g) => g.name).join(', ')}`}
+            </T>
+          ) : null}
         </View>
       ) : null}
 
@@ -204,7 +210,7 @@ export default function GestionSoiree() {
         <Pressable style={styles.guestsLink} accessibilityRole="link">
           {answered.length ? <AvatarStack people={answered.slice(0, 3)} /> : <Icon name="users" />}
           <T variant="label" style={{ flex: 1 }}>
-            {party.guests.length ? `Voir les ${party.guests.length} réponses` : 'Pas encore de réponse'}
+            {party.guests.length ? (party.guests.length > 1 ? `Voir les ${party.guests.length} réponses` : 'Voir la réponse') : 'Pas encore de réponse'}
           </T>
           <Icon name="chevronRight" size={18} strokeWidth={2} />
         </Pressable>

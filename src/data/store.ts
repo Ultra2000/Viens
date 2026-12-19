@@ -181,6 +181,7 @@ export interface NewParty {
   addressApproval?: boolean;
   bringEnabled: boolean;
   kittyEnabled: boolean;
+  kittyUrl?: string | null;
   /** Personnes en plus acceptées par invité. */
   maxPlusOnes?: number;
   /** Nouvelle soirée à partir d'une ancienne. */
@@ -207,6 +208,7 @@ export async function createParty(input: NewParty): Promise<Party> {
       addressApproval: input.addressApproval ?? false,
       bringEnabled: input.bringEnabled,
       kittyEnabled: input.kittyEnabled,
+      kittyUrl: input.kittyUrl ?? null,
       maxPlusOnes: input.maxPlusOnes ?? 0,
       fromPartyId: input.fromPartyId ?? null,
       copyItems: input.copyItems ?? false,

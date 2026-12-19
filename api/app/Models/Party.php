@@ -312,9 +312,9 @@ class Party extends Model
         ];
     }
 
-    /** Nombre de personnes ayant voté au sondage de dates. */
+    /** Nombre de personnes ayant répondu au sondage de dates, y compris « aucune date ne me va » (ni vote, ni réponse). */
     public function pollRespondents(): int
     {
-        return $this->guests->filter(fn (Guest $guest): bool => $guest->votes->isNotEmpty())->count();
+        return $this->guests->filter(fn (Guest $guest): bool => $guest->rsvp === null || $guest->votes->isNotEmpty())->count();
     }
 }

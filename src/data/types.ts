@@ -25,6 +25,8 @@ export interface Guest extends Person {
   id: string;
   /** Nul pour un invité qui a seulement voté au sondage. */
   rsvp: Rsvp | null;
+  /** Dates cochées au sondage ; 0 sans réponse : aucune date ne lui va. */
+  dateVotes?: number;
   /** Accompagnants (« +2 »), et leurs prénoms s'il les a donnés. */
   plusOnes: number;
   plusOneNames: string[];

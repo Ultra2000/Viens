@@ -9,6 +9,7 @@ import { releaseWish, reserveWish, useWishlistView } from '@/data/store';
 import type { WishlistView } from '@/data/types';
 import { occasionLabel, siteOf } from '@/data/wishes';
 import { NotFound } from '@/screens/NotFound';
+import { PublicBack } from '@/screens/PublicBack';
 import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
 import { colors, fonts, radius, shadow, stroke } from '@/theme';
 
@@ -77,6 +78,7 @@ function Liste({ code, wishlist, loading, reload }: { code: string; wishlist: Wi
 
   return (
     <Screen gap={14} refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} tintColor={colors.ink} />}>
+      <PublicBack mine={wishlist.isOwner} />
       <EventPoster
         title={wishlist.title}
         color={wishlist.color}

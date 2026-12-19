@@ -4,6 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { Avatar, Button, Card, CardRow, Chip, HandNote, IconButton, Screen, T } from '@/components';
 import { de } from '@/data/format';
 import { confirmAction, notify, shareMessage } from '@/data/notify';
+import { noDateSuits } from '@/data/parties';
 import { approveGuest, useParty } from '@/data/store';
 import type { Guest, Rsvp } from '@/data/types';
 import { colors, posterColors, radius, space, stroke } from '@/theme';
@@ -19,11 +20,12 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'no', label: 'Non' },
 ];
 
-const STATUS: Record<Rsvp | 'poll', { label: string; bg: string }> = {
+const STATUS: Record<Rsvp | 'poll' | 'noDate', { label: string; bg: string }> = {
   yes: { label: 'Vient', bg: colors.lime },
   maybe: { label: 'Peut-être', bg: colors.surface },
   no: { label: 'Non', bg: colors.lilac },
   poll: { label: 'A voté', bg: colors.surface },
+  noDate: { label: 'Aucune date', bg: colors.lilac },
 };
 
 /** 6 · Liste des invités (vue hôte) */
@@ -115,7 +117,9 @@ export default function Invites() {
 
       {list.length ? (
         <Card style={{ borderRadius: 20 }}>
-          {list.map((g, i) => (
+          {list.map((g, i) => {
+            const status = STATUS[g.rsvp ?? (noDateSuits(party, g) ? 'noDate' : 'poll')];
+            return (
             <CardRow key={g.id} last={i === list.length - 1} style={{ paddingVertical: 9 }}>
               <Avatar person={g} size={34} />
               <View style={{ flex: 1, minWidth: 0 }}>
@@ -138,11 +142,12 @@ export default function Invites() {
                   </Pressable>
                 ) : null}
               </View>
-              <View style={[styles.pill, { backgroundColor: STATUS[g.rsvp ?? 'poll'].bg }]}>
-                <T variant="smallBold">{STATUS[g.rsvp ?? 'poll'].label}</T>
+              <View style={[styles.pill, { backgroundColor: status.bg }]}>
+                <T variant="smallBold">{status.label}</T>
               </View>
             </CardRow>
-          ))}
+            );
+          })}
         </Card>
       ) : (
         <T variant="body" color={colors.inkMuted}>

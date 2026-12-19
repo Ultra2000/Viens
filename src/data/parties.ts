@@ -1,7 +1,7 @@
 /**
  * Où en est une soirée dans le temps : à venir, ou terminée.
  */
-import type { Party } from './types';
+import type { Guest, Party } from './types';
 
 /** Une soirée compte encore « à venir » jusqu'à 6 h après son début. */
 const PARTY_LENGTH_MS = 6 * 3600_000;
@@ -14,6 +14,11 @@ export function whenOf(party: Party) {
 export function isUpcoming(party: Party, now = Date.now()) {
   const when = whenOf(party);
   return !when || new Date(when).getTime() >= now - PARTY_LENGTH_MS;
+}
+
+/** Il a répondu au sondage, encore ouvert, qu'aucune date ne lui va. */
+export function noDateSuits(party: Party, guest: Guest) {
+  return !party.at && guest.rsvp === null && guest.dateVotes === 0;
 }
 
 /** La soirée a commencé (date fixée et atteinte) : on peut y ajouter des photos. */

@@ -10,6 +10,7 @@ import { deadlineLabel, potProgress } from '@/data/pots';
 import { contributePot, usePotView } from '@/data/store';
 import type { PotView } from '@/data/types';
 import { NotFound } from '@/screens/NotFound';
+import { PublicBack } from '@/screens/PublicBack';
 import { ErrorScreen, FormError, LoadingScreen } from '@/screens/StateViews';
 import { colors, fonts, radius, shadow, stroke } from '@/theme';
 
@@ -98,6 +99,7 @@ function Cagnotte({ code, pot, loading, reload }: { code: string; pot: PotView; 
 
   return (
     <Screen gap={14} refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} tintColor={colors.ink} />}>
+      <PublicBack mine={pot.isOwner} />
       <EventPoster
         title={pot.title}
         color={pot.color}

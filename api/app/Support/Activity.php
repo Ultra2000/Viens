@@ -54,8 +54,8 @@ class Activity
         self::record($party->host, $guest->user_id, [
             'key' => "poll:{$guest->id}",
             'kind' => 'poll',
-            'title' => "{$guest->name} a donné ses dispos",
-            'detail' => "{$party->title} · {$count} date".($count > 1 ? 's' : ''),
+            'title' => $count ? "{$guest->name} a donné ses dispos" : "Aucune date ne va à {$guest->name}",
+            'detail' => $count ? "{$party->title} · {$count} date".($count > 1 ? 's' : '') : $party->title,
             'actor' => self::actor($guest->name, $guest->color),
             'href' => "/soiree/{$party->id}",
         ]);

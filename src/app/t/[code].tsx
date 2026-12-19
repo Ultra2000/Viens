@@ -9,6 +9,7 @@ import { confirmAction } from '@/data/notify';
 import { claimDraw, revealDraw, saveWishes, useDraw } from '@/data/store';
 import type { GiftDraw } from '@/data/types';
 import { NotFound } from '@/screens/NotFound';
+import { PublicBack } from '@/screens/PublicBack';
 import { ErrorScreen, FormError, LoadingScreen } from '@/screens/StateViews';
 import { colors, fonts, posterColors, radius, shadow, stroke } from '@/theme';
 
@@ -78,6 +79,7 @@ function QuiEsTu({ code, draw, refresh, initialError = null }: Props) {
   return (
     <Screen gap={14} refreshControl={refresh}>
       <View style={styles.hostRow}>
+        <PublicBack />
         <Avatar person={draw.host} size={28} />
         <T variant="captionStrong">{`${draw.host.name} organise · ${drawSubtitle(draw)}`}</T>
       </View>
@@ -181,6 +183,7 @@ function MonTirage({ code, draw, refresh }: Props) {
 
   return (
     <Screen gap={16} refreshControl={refresh}>
+      <PublicBack />
       <View style={{ gap: 2 }}>
         <T variant="captionStrong" color={colors.inkMuted}>
           {drawSubtitle(draw)}

@@ -129,7 +129,7 @@ function MesSoirees({ user }: { user: User }) {
                 answered
                   ? countLabel(p.counts.yes, p.counts.maybe)
                   : p.pollRespondents
-                    ? `${p.pollRespondents} ${p.pollRespondents > 1 ? 'ont' : 'a'} voté`
+                    ? `${p.pollRespondents} ${p.pollRespondents > 1 ? 'ont' : 'a'} répondu`
                     : 'Personne n’a encore répondu'
               }
               note={p.counts.yes >= 10 && i === 0 ? 'ça va être plein !' : undefined}

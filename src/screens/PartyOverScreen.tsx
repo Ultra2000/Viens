@@ -94,7 +94,7 @@ export function PartyOverScreen({ party }: { party: Party }) {
         <Row
           last
           href={`/soiree/${party.id}/invites`}
-          title={party.guests.length ? `Voir les ${party.guests.length} réponses` : 'Pas de réponse'}
+          title={party.guests.length ? (party.guests.length > 1 ? `Voir les ${party.guests.length} réponses` : 'Voir la réponse') : 'Pas de réponse'}
           leading={came.length ? <AvatarStack people={came.slice(0, 3)} /> : <Icon name="users" />}
         />
       </Card>

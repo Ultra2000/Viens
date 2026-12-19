@@ -26,6 +26,8 @@ class GuestResource extends JsonResource
             'rsvp' => $this->rsvp?->value,
             'plusOnes' => $this->plus_ones,
             'plusOneNames' => $this->plus_one_names ?? [],
+            // Dates cochées au sondage ; 0 sans réponse (rsvp nul) : aucune date ne lui va.
+            'dateVotes' => $this->whenLoaded('votes', fn (): int => $this->votes->count()),
             'note' => $this->note,
             'approved' => $this->approved_at !== null,
             'bring' => $this->whenLoaded('claims', fn (): ?string => $this->bringSummary()),
