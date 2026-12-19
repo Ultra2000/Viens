@@ -7,6 +7,7 @@ import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import { ApiError, request } from '@/api/client';
 import { deleteItem, getItem, setItem } from '@/api/storage';
+import { isTestToken } from './testAccounts';
 import type { User } from './types';
 
 const TOKEN_KEY = 'viens.auth_token';
@@ -117,10 +118,8 @@ export async function verifyMagicLink(token: string) {
   await signIn(res.token, res.user);
 }
 
-/** Dev uniquement : ouvre la session du compte de démo créé par le seeder de l'API. */
-export async function signInWithDemoToken() {
-  const token = process.env.EXPO_PUBLIC_DEMO_TOKEN;
-  if (!token) throw new Error('EXPO_PUBLIC_DEMO_TOKEN n’est pas défini.');
+/** Dev uniquement : ouvre la session d'un compte de test (voir testAccounts.ts). */
+export async function signInWithTestToken(token: string) {
   const user = await request<User>('/me', { token });
   await signIn(token, user);
 }
@@ -138,7 +137,9 @@ export async function deleteAccount() {
 }
 
 export async function signOut() {
-  await request('/auth/logout', { method: 'POST', token: state.token }).catch(() => undefined);
+  if (!isTestToken(state.token)) {
+    await request('/auth/logout', { method: 'POST', token: state.token }).catch(() => undefined);
+  }
   await deleteItem(TOKEN_KEY);
   set({ status: 'signedOut', user: null, token: null });
 }

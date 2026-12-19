@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Button, Icon, KichillLogo, PastEventCard, Screen, T, type IconName } from '@/components';
-import { signInWithDemoToken } from '@/data/session';
+import { signInWithTestToken } from '@/data/session';
+import { TEST_ACCOUNTS } from '@/data/testAccounts';
 import { notify } from '@/data/notify';
 import { colors, fonts, radius, stroke } from '@/theme';
 import { CodeSearch, OrDivider, OrganiseCard } from './CodeSearch';
@@ -24,11 +25,11 @@ export function HomeScreen() {
   const router = useRouter();
   const organise = () => router.push('/bienvenue');
 
-  async function demo() {
+  async function signInAs(token: string) {
     try {
-      await signInWithDemoToken();
+      await signInWithTestToken(token);
     } catch (e) {
-      notify('Compte démo indisponible', e instanceof Error ? e.message : undefined);
+      notify('Compte de test indisponible', e instanceof Error ? e.message : undefined);
     }
   }
 
@@ -108,10 +109,15 @@ export function HomeScreen() {
         </Pressable>
       </View>
 
-      {__DEV__ && process.env.EXPO_PUBLIC_DEMO_TOKEN ? (
-        <Button variant="ghost" onPress={demo} style={{ alignSelf: 'flex-start', marginLeft: -8 }}>
-          Dev · Compte démo (Fréjus)
-        </Button>
+      {TEST_ACCOUNTS.length ? (
+        <View style={{ gap: 8 }}>
+          <T variant="label">Comptes de test (développement)</T>
+          {TEST_ACCOUNTS.map((a) => (
+            <Button key={a.name} variant="secondary" onPress={() => signInAs(a.token)}>
+              {`${a.name} · ${a.role}`}
+            </Button>
+          ))}
+        </View>
       ) : null}
     </Screen>
   );
