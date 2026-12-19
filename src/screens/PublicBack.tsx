@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useCanGoBack, useRouter } from 'expo-router';
 import { IconButton } from '@/components';
 
 /**
@@ -7,7 +7,8 @@ import { IconButton } from '@/components';
  */
 export function PublicBack({ mine }: { mine?: boolean }) {
   const router = useRouter();
-  if (!router.canGoBack() && !mine) return null;
+  const canGoBack = useCanGoBack();
+  if (!canGoBack && !mine) return null;
   return (
     <IconButton icon="chevronLeft" label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
   );
