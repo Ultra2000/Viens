@@ -93,6 +93,14 @@ class User extends Authenticatable
         return $this->hasMany(Pot::class);
     }
 
+    /**
+     * Un compte « appareil » dont on s'est déconnecté : sans e-mail ni connexion, plus personne ne peut y revenir.
+     */
+    public function isAbandoned(): bool
+    {
+        return $this->email === null && $this->tokens()->doesntExist();
+    }
+
     public function initials(): string
     {
         $parts = preg_split('/\s+/', trim($this->name)) ?: [];

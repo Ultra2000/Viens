@@ -6,7 +6,7 @@ import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { ApiError, request } from '@/api/client';
 import { getItem, setItem } from '@/api/storage';
 import type { PosterColor } from '@/theme';
-import { authToken, useSession } from './session';
+import { authToken, linkGuestAnswer, useSession } from './session';
 import { clearBadge } from './push';
 import type {
   ActivityFeed,
@@ -376,7 +376,8 @@ export async function guestHeaders(code: string) {
 
 async function loadInvitation(code: string, giftKey?: string, guestToken?: string) {
   // Réponse donnée sur le web, reprise dans l'app. Celle déjà connue de cet appareil passe avant.
-  if (guestToken && !(await getItem(guestTokenKey(code)).catch(() => null))) {
+  const imported = !!guestToken && !(await getItem(guestTokenKey(code)).catch(() => null));
+  if (imported) {
     await setItem(guestTokenKey(code), guestToken).catch(() => undefined);
   }
   if (giftKey) await setItem(giftKeyKey(code), giftKey).catch(() => undefined);
@@ -387,6 +388,10 @@ async function loadInvitation(code: string, giftKey?: string, guestToken?: strin
   try {
     const data = await request<Invitation>(`/invitations/${code}`, await guestHeaders(code));
     set((s) => ({ ...s, invitations: { ...s.invitations, [code]: { data, loading: false, error: null } } }));
+    if (imported && data.me && data.me.rsvp !== 'no' && !data.isHost) {
+      await linkGuestAnswer(code, guestToken);
+      if (authToken()) loadParties();
+    }
   } catch (e) {
     const error = e instanceof ApiError && e.status === 404 ? 'not_found' : message(e);
     set((s) => ({
@@ -441,6 +446,10 @@ async function sendAsGuest(code: string, path: 'response' | 'votes', body: objec
     body,
   });
   if (res.guestToken) await setItem(guestTokenKey(code), res.guestToken);
+  // Une nouvelle réponse donnée connecté est déjà rattachée au compte par le serveur.
+  const guestToken = res.guestToken ?? (await getItem(guestTokenKey(code)).catch(() => null));
+  const linked = !!authToken() && !!res.guestToken;
+  if (guestToken && !linked && res.invitation.me?.rsvp !== 'no' && !res.invitation.isHost) await linkGuestAnswer(code, guestToken);
   set((s) => ({ ...s, invitations: { ...s.invitations, [code]: { data: res.invitation, loading: false, error: null } } }));
   // Si je suis connecté, la soirée rejoint « Mes soirées ».
   if (authToken()) loadParties();
@@ -450,7 +459,7 @@ async function sendAsGuest(code: string, path: 'response' | 'votes', body: objec
 /** Une ligne de ce que je ramène : une ligne existante, ou ma propre proposition. */
 export type BringChoice = { itemId: string; quantity: number } | { label: string; quantity: number };
 
-/** Réponse d'un invité, sans compte. Peut être renvoyée pour changer d'avis. Remplace tout ce qu'il ramène. */
+/** Réponse d'un invité. Peut être renvoyée pour changer d'avis. Remplace tout ce qu'il ramène. */
 export function respond(
   code: string,
   input: { name: string; rsvp: Rsvp; bring?: BringChoice[]; plusOnes?: number; plusOneNames?: string[]; email?: string },

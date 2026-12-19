@@ -46,13 +46,13 @@
     </p>
 
     <h2>Ce qu'on garde</h2>
-    <p><strong>Si tu organises</strong> (tu as un compte) :</p>
+    <p><strong>Si tu as un compte</strong>, parce que tu organises ou que tu as répondu depuis l'appli (elle crée alors un compte avec ton prénom, pour te prévenir et garder la soirée dans « Mes soirées ») :</p>
     <ul>
         <li>ton prénom, et ton e-mail si tu l'ajoutes pour retrouver ton compte ;</li>
         <li>ce que tu crées : soirées (titre, date, lieu, adresse, affiche), listes de choses à ramener, sondages de dates, messages, tirages au sort, listes d'envies, cadeaux communs ;</li>
         <li>l'identifiant de notifications de ton téléphone, si tu les acceptes.</li>
     </ul>
-    <p><strong>Si tu es invité</strong> (sans compte) :</p>
+    <p><strong>Si tu es invité</strong>, avec ou sans compte :</p>
     <ul>
         <li>le prénom que tu donnes, ta réponse, tes accompagnants, ce que tu ramènes, tes votes ;</li>
         <li>ton e-mail seulement si tu le laisses, pour recevoir les infos de la soirée ;</li>

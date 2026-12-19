@@ -2,10 +2,13 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Avatar, Button, Card, EventPoster, HandNote, Icon, partyMotif, Screen, T, TextField } from '@/components';
 import { formatDay, formatShort } from '@/data/format';
+import { registerForPush } from '@/data/push';
+import { GUEST_ACCOUNTS } from '@/data/session';
 import { voteDates } from '@/data/store';
 import type { Invitation } from '@/data/types';
 import { colors, fonts, posterColors, shadow, stroke } from '@/theme';
 import { GiftSection } from './GiftSection';
+import { AccountNote, GuestPushPrompt } from './GuestAccount';
 import { HostMessages } from './HostMessages';
 import { FormError } from './StateViews';
 
@@ -38,6 +41,8 @@ export function SondageScreen({ code, invitation }: { code: string; invitation: 
     try {
       await voteDates(code, { name, optionIds: mine });
       setEditing(false);
+      // Dans l'app : être prévenu quand la date est choisie.
+      if (!invitation.isHost) registerForPush({ ask: true });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Une erreur est survenue.');
     } finally {
@@ -50,9 +55,14 @@ export function SondageScreen({ code, invitation }: { code: string; invitation: 
       gap={14}
       footer={
         editing ? (
-          <Button onPress={send} disabled={!name.trim() || mine.length === 0 || busy}>
-            {busy ? 'Envoi…' : voted ? 'Mettre à jour mes dispos' : 'Envoyer mes dispos'}
-          </Button>
+          <View style={{ gap: 10 }}>
+            <Button onPress={send} disabled={!name.trim() || mine.length === 0 || busy}>
+              {busy ? 'Envoi…' : voted ? 'Mettre à jour mes dispos' : 'Envoyer mes dispos'}
+            </Button>
+            <AccountNote answered={false} />
+          </View>
+        ) : GUEST_ACCOUNTS && !invitation.isHost ? (
+          <AccountNote answered />
         ) : undefined
       }
     >
@@ -72,6 +82,8 @@ export function SondageScreen({ code, invitation }: { code: string; invitation: 
           {invitation.description}
         </T>
       ) : null}
+
+      {!editing && !invitation.isHost ? <GuestPushPrompt /> : null}
 
       {!editing ? (
         <Card style={{ paddingVertical: 14, gap: 4 }}>

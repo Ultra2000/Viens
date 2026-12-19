@@ -1,13 +1,18 @@
 /**
  * Session de l'organisateur : son jeton d'accès et son profil.
- * Les invités n'en ont pas besoin (ils passent par le lien public).
+ * Les invités n'en ont pas besoin sur le web (ils passent par le lien public) ;
+ * dans l'app, leur première réponse leur crée un compte.
  */
 import { useSyncExternalStore } from 'react';
+import { Platform } from 'react-native';
 import { ApiError, request } from '@/api/client';
 import { deleteItem, getItem, setItem } from '@/api/storage';
 import type { User } from './types';
 
 const TOKEN_KEY = 'viens.auth_token';
+
+/** Dans l'app, un invité qui répond a un compte (notifications, « Mes soirées »). Jamais sur le web. */
+export const GUEST_ACCOUNTS = Platform.OS !== 'web';
 
 export type SessionState =
   | { status: 'loading'; user: null; token: null }
@@ -69,6 +74,25 @@ async function signIn(token: string, user: User) {
 export async function signUpWithName(name: string) {
   const res = await request<{ token: string; user: User }>('/auth/device', { method: 'POST', body: { name } });
   await signIn(res.token, res.user);
+}
+
+/**
+ * Rattache ma réponse à mon compte, ou en crée un avec le prénom que j'ai donné si je n'en ai pas.
+ * Sans effet visible en cas d'échec : la réponse, elle, est déjà enregistrée.
+ */
+export async function linkGuestAnswer(code: string, guestToken: string) {
+  if (!GUEST_ACCOUNTS || state.status === 'loading') return;
+  try {
+    const res = await request<{ token: string | null; user: User }>(`/invitations/${code}/account`, {
+      method: 'POST',
+      token: state.token,
+      guestToken,
+    });
+    if (res.token) await signIn(res.token, res.user);
+  } catch (e) {
+    // 409 : réponse déjà rattachée, ou ce compte participe déjà. Le reste : on réessaiera à la prochaine réponse.
+    if (__DEV__ && !(e instanceof ApiError && e.status === 409)) console.warn('Réponse non rattachée à un compte :', e);
+  }
 }
 
 /** Envoie un lien de connexion par e-mail (rattaché au compte actuel s'il y en a un). */

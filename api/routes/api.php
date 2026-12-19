@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ChatController;
 use App\Http\Controllers\Api\V1\GiftDrawController;
 use App\Http\Controllers\Api\V1\GiftExchangeController;
+use App\Http\Controllers\Api\V1\GuestAccountController;
 use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\PartyBringController;
@@ -39,6 +40,8 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::post('response', [InvitationController::class, 'respond'])->name('respond');
         Route::post('votes', [InvitationController::class, 'vote'])->name('vote');
         Route::post('gift', [InvitationController::class, 'gift'])->name('gift');
+        // L'invité ouvre l'app : sa réponse rejoint un compte, pour les notifications et « Mes soirées ».
+        Route::post('account', [GuestAccountController::class, 'store'])->name('account');
         // Lien en bas des e-mails : l'invité ne reçoit plus les infos de la soirée.
         Route::get('guests/{guest}/unsubscribe', [InvitationController::class, 'unsubscribe'])
             ->middleware('signed')->scopeBindings()->name('unsubscribe');

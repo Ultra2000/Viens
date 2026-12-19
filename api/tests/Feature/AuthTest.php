@@ -3,10 +3,13 @@
 namespace Tests\Feature;
 
 use App\Mail\MagicLinkMail;
+use App\Models\GiftExchange;
 use App\Models\Guest;
 use App\Models\MagicLink;
 use App\Models\Party;
+use App\Models\Pot;
 use App\Models\User;
+use App\Models\Wishlist;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Laravel\Sanctum\Sanctum;
@@ -86,6 +89,27 @@ class AuthTest extends TestCase
         $this->assertSame($existing->id, $party->fresh()->user_id);
         $this->assertSame($existing->id, $answer->fresh()->user_id);
         $this->assertModelMissing($device);
+    }
+
+    public function test_magic_link_keeps_draws_lists_pots_and_activity_of_the_device_account(): void
+    {
+        Mail::fake();
+        $existing = User::factory()->create(['email' => 'frejus@example.com']);
+        $device = User::factory()->device()->create();
+        $exchange = GiftExchange::factory()->for($device, 'host')->create();
+        $wishlist = Wishlist::factory()->for($device, 'owner')->create();
+        $pot = Pot::factory()->for($device, 'owner')->create();
+        $party = Party::factory()->for($device, 'host')->create();
+        $this->postJson("/api/v1/invitations/{$party->link}/response", ['name' => 'Sarah', 'rsvp' => 'yes'])->assertCreated();
+        Sanctum::actingAs($device);
+
+        $this->postJson('/api/v1/auth/magic-link', ['email' => 'frejus@example.com'])->assertAccepted();
+        $this->postJson('/api/v1/auth/magic-link/verify', ['token' => $this->sentToken()])->assertOk();
+
+        $this->assertSame($existing->id, $exchange->fresh()->user_id);
+        $this->assertSame($existing->id, $wishlist->fresh()->user_id);
+        $this->assertSame($existing->id, $pot->fresh()->user_id);
+        $this->assertSame(1, $existing->notifications()->count());
     }
 
     public function test_magic_link_without_account_creates_one(): void

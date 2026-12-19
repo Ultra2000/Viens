@@ -2,7 +2,10 @@
 
 namespace App\Support;
 
+use App\Enums\Rsvp;
 use App\Jobs\SendPushNotification;
+use App\Models\Guest;
+use App\Models\Party;
 use App\Models\PushToken;
 
 /**
@@ -25,5 +28,25 @@ class Push
         }
 
         SendPushNotification::dispatch($userIds->all(), $title, $body, $data, $badges)->afterResponse();
+    }
+
+    /**
+     * Un changement de date ou de lieu, aux invités qui ont l'app et ne disent pas « non ».
+     * L'adresse n'est jamais écrite dans la notification, et son changement n'est signalé qu'à ceux qui peuvent la voir.
+     *
+     * @param  list<string>  $lines
+     */
+    public static function partyChanged(Party $party, array $lines, bool $addressChanged): void
+    {
+        $party->guests()
+            ->whereNotNull('user_id')
+            ->where('user_id', '!=', $party->user_id)
+            ->where(fn ($query) => $query->whereNull('rsvp')->orWhere('rsvp', '!=', Rsvp::No->value))
+            ->get()
+            ->groupBy(fn (Guest $guest): string => implode(' ', $addressChanged && $party->addressVisibleTo($guest)
+                ? [...$lines, 'L’adresse a été mise à jour.']
+                : $lines))
+            ->reject(fn ($guests, string $body): bool => $body === '')
+            ->each(fn ($guests, string $body) => self::send($guests->pluck('user_id'), $party->title, $body, ['href' => "/c/{$party->link}"]));
     }
 }

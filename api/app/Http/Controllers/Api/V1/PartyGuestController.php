@@ -7,6 +7,7 @@ use App\Http\Resources\PartyResource;
 use App\Models\Guest;
 use App\Models\Party;
 use App\Support\GuestMail;
+use App\Support\Push;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -23,6 +24,7 @@ class PartyGuestController extends Controller
 
             if ($party->address && $party->addressVisibleTo($guest)) {
                 GuestMail::sendTo($party, $guest, 'Ta réponse est validée', ['Adresse : '.$party->address.'.']);
+                Push::send([$guest->user_id], $party->title, 'Ta réponse est validée : l’adresse t’attend dans l’invitation.', ['href' => "/c/{$party->link}"]);
             }
         }
 

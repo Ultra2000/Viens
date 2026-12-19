@@ -15,6 +15,7 @@ import { colors, posterColors, stroke } from '@/theme';
 import { AppCard } from './AppInvite';
 import { BringPicker, type Proposal } from './BringPicker';
 import { GiftSection } from './GiftSection';
+import { AccountNote, GuestPushPrompt } from './GuestAccount';
 import { HostMessages } from './HostMessages';
 import { PlusOnePicker } from './PlusOnePicker';
 import { FormError } from './StateViews';
@@ -47,7 +48,7 @@ function companionsLabel(count: number, names: string[]) {
   return `Tu viens avec ${list}.`;
 }
 
-/** 3 · Invitation (vue invité, sans compte) */
+/** 3 · Invitation (vue invité) */
 export function InvitationScreen({ code, invitation }: { code: string; invitation: Invitation }) {
   const [name, setName] = useState(invitation.me?.name ?? '');
   const [rsvp, setRsvp] = useState<Rsvp | null>(invitation.me?.rsvp ?? null);
@@ -95,7 +96,7 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
       setBring(myChoices(updated));
       setProposals([]);
       setEditing(false);
-      // Sur l'app (avec un compte) : proposer d'être prévenu des messages de l'organisateur.
+      // Dans l'app (la réponse a créé le compte si besoin) : proposer d'être prévenu de la suite.
       if (rsvp !== 'no' && !invitation.isHost) registerForPush({ ask: true });
     } catch (e) {
       setError(
@@ -134,9 +135,12 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
               {busy ? 'Envoi…' : cta}
             </Button>
           )}
-          <T variant="small" color={colors.inkMuted} style={{ textAlign: 'center' }}>
-            {lite ? 'Pas besoin d’appli ni de compte pour répondre' : 'Pas d’appli ni de compte à créer'}
-          </T>
+          {over ? null : (
+            <AccountNote
+              answered={answered}
+              webText={lite ? 'Pas besoin d’appli ni de compte pour répondre' : 'Pas d’appli ni de compte à créer'}
+            />
+          )}
         </View>
       }
     >
@@ -164,6 +168,8 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
       />
 
       <HostMessages host={invitation.host} messages={invitation.messages} accent={accent} />
+
+      {answered && !over && invitation.me?.rsvp !== 'no' && !invitation.isHost ? <GuestPushPrompt /> : null}
 
       {lite && (over || (answered && invitation.me?.rsvp !== 'no')) ? (
         <AppCard

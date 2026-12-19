@@ -133,18 +133,21 @@ class PartyController extends Controller
             $party->starts_at = Carbon::parse($data['startsAt'])->utc();
         }
 
+        // Fin du sondage : ceux qui ont voté attendent cette date.
+        $dateChosen = $party->starts_at !== null && $party->getOriginal('starts_at') === null;
         [$changes, $addressLines] = $this->practicalChanges($party);
         $party->save();
 
         if ($changes || $addressLines) {
-            GuestMail::send($party, 'all', 'Changement de programme', $changes, $addressLines);
+            GuestMail::send($party, 'all', $dateChosen ? 'La date est choisie' : 'Changement de programme', $changes, $addressLines);
+            Push::partyChanged($party, $changes, $addressLines !== []);
         }
 
         return new PartyResource($party->loadDetails());
     }
 
     /**
-     * Ce qui change pour les invités (heure, lieu), à leur envoyer par e-mail. Avant l'enregistrement.
+     * Ce qui change pour les invités (heure, lieu), à leur envoyer par e-mail et notification. Avant l'enregistrement.
      * L'adresse à part : elle ne part qu'à ceux qui ont le droit de la voir.
      *
      * @return array{list<string>, list<string>}
@@ -154,8 +157,8 @@ class PartyController extends Controller
         $lines = [];
         $addressLines = [];
 
-        if ($party->isDirty('starts_at') && $party->starts_at && $party->getOriginal('starts_at')) {
-            $lines[] = 'Nouvelle date : '.GuestMail::formatDate($party->starts_at).'.';
+        if ($party->isDirty('starts_at') && $party->starts_at) {
+            $lines[] = ($party->getOriginal('starts_at') ? 'Nouvelle date : ' : 'C’est fixé : ').GuestMail::formatDate($party->starts_at).'.';
         }
 
         if ($party->isDirty(['place', 'city']) && ($party->place || $party->city)) {

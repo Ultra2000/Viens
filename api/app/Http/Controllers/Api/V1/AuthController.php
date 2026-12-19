@@ -5,8 +5,11 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Mail\MagicLinkMail;
+use App\Models\GiftParticipant;
 use App\Models\MagicLink;
+use App\Models\PotContribution;
 use App\Models\User;
+use App\Models\WishItem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -113,11 +116,19 @@ class AuthController extends Controller
     }
 
     /**
-     * Rattache les soirées et réponses d'un compte « appareil » au compte e-mail, puis le supprime.
+     * Rattache tout ce qu'a fait un compte « appareil » au compte e-mail, puis le supprime.
+     * Ce qui n'est pas déplacé ici serait effacé avec lui (clés étrangères en cascade).
      */
     private function mergeInto(User $from, User $to): void
     {
         $from->parties()->update(['user_id' => $to->id]);
+        $from->giftExchanges()->update(['user_id' => $to->id]);
+        $from->wishlists()->update(['user_id' => $to->id]);
+        $from->pots()->update(['user_id' => $to->id]);
+        $from->notifications()->update(['notifiable_id' => $to->id]);
+        GiftParticipant::query()->whereBelongsTo($from)->update(['user_id' => $to->id]);
+        PotContribution::query()->where('user_id', $from->id)->update(['user_id' => $to->id]);
+        WishItem::query()->where('reserver_user_id', $from->id)->update(['reserver_user_id' => $to->id]);
 
         $alreadyAnswered = $to->guestEntries()->pluck('party_id');
         $from->guestEntries()->whereIn('party_id', $alreadyAnswered)->update(['user_id' => null]);
