@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Currency;
 use App\Enums\GiftTheme;
 use App\Models\Concerns\HasShareLink;
 use Carbon\CarbonInterface;
@@ -19,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * Personne ne voit qui offre à qui, pas même l'organisateur : il ne partage qu'un lien
  * de groupe, et chacun s'y reconnaît (« C'est moi ») pour découvrir son propre tirage.
  */
-#[Fillable(['title', 'theme', 'budget', 'party_id', 'exchange_at'])]
+#[Fillable(['title', 'theme', 'budget', 'currency', 'party_id', 'exchange_at'])]
 class GiftExchange extends Model
 {
     /** @use HasFactory<GiftExchangeFactory> */
@@ -32,6 +33,13 @@ class GiftExchange extends Model
     public const MAX_PARTICIPANTS = 40;
 
     /**
+     * Valeur par défaut, comme en base.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = ['currency' => 'EUR'];
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
@@ -39,6 +47,7 @@ class GiftExchange extends Model
         return [
             'theme' => GiftTheme::class,
             'budget' => 'integer',
+            'currency' => Currency::class,
             'exchange_at' => 'datetime',
         ];
     }

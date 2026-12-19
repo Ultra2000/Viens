@@ -5,6 +5,7 @@ import { ApiError } from '@/api/client';
 import { AvatarStack, Button, EventPoster, potMotif, Screen, T, TextField } from '@/components';
 import { de } from '@/data/format';
 import { paymentLabel } from '@/data/gifts';
+import { currencyInfo, formatNumber, maxDigits, money, moneyTitle, payIcon, shortMoney } from '@/data/money';
 import { notify } from '@/data/notify';
 import { deadlineLabel, potProgress } from '@/data/pots';
 import { contributePot, usePotView } from '@/data/store';
@@ -14,9 +15,6 @@ import { NotFound } from '@/screens/NotFound';
 import { PublicBack } from '@/screens/PublicBack';
 import { ErrorScreen, FormError, LoadingScreen } from '@/screens/StateViews';
 import { colors, fonts, radius, shadow, stroke } from '@/theme';
-
-const AMOUNTS = ['10', '20', '30', 'autre'] as const;
-type Amount = (typeof AMOUNTS)[number];
 
 function errorText(e: unknown) {
   if (e instanceof ApiError) return Object.values(e.fields)[0]?.[0] ?? e.message;
@@ -39,10 +37,12 @@ export default function LienCagnotte() {
 
 function Cagnotte({ code, pot, loading, reload }: { code: string; pot: PotView; loading: boolean; reload: () => Promise<void> }) {
   const me = pot.me;
-  const initial: Amount = me?.amount ? ((['10', '20', '30'] as const).find((a) => Number(a) === me.amount) ?? 'autre') : '20';
+  const { currency } = pot;
+  const { amounts, name: currencyName } = currencyInfo(currency);
+  const initial = me?.amount ? (amounts.find((a) => a === me.amount) ?? 'autre') : amounts[1];
   const myName = useMyName();
   const { name } = myName;
-  const [amount, setAmount] = useState<Amount>(initial);
+  const [amount, setAmount] = useState<number | 'autre'>(initial);
   const [custom, setCustom] = useState(initial === 'autre' && me?.amount ? String(me.amount) : '');
   // Avant de rejoindre, le vote attend le bouton « Je participe ».
   const [pendingIdea, setPendingIdea] = useState<string | null>(null);
@@ -51,7 +51,7 @@ function Cagnotte({ code, pot, loading, reload }: { code: string; pot: PotView; 
   const [error, setError] = useState<string | null>(null);
 
   const organizer = pot.owner.name;
-  const value = amount === 'autre' ? Number.parseInt(custom, 10) || 0 : Number(amount);
+  const value = amount === 'autre' ? Number.parseInt(custom, 10) || 0 : amount;
   const chosen = pot.ideas.find((i) => i.id === pot.chosenIdeaId);
   const payment = paymentLabel(pot.url);
   const deadline = deadlineLabel(pot.deadlineOn);
@@ -144,9 +144,9 @@ function Cagnotte({ code, pot, loading, reload }: { code: string; pot: PotView; 
 
       <View style={styles.card}>
         <View style={styles.between}>
-          <T style={styles.amount}>{`${pot.raised} €`}</T>
+          <T style={styles.amount}>{money(pot.raised, currency)}</T>
           <T variant="small" color={colors.inkMuted}>
-            {pot.goal ? `sur ${pot.goal} €` : 'réunis'}
+            {pot.goal ? `sur ${money(pot.goal, currency)}` : 'réunis'}
           </T>
         </View>
         {pot.goal ? (
@@ -203,13 +203,13 @@ function Cagnotte({ code, pot, loading, reload }: { code: string; pot: PotView; 
       {showAmountPicker ? (
         <View style={{ gap: 10 }}>
           <T variant="label" accessibilityRole="header">
-            {me?.amount ? 'Change ta participation' : 'Ta participation'}
+            {moneyTitle(me?.amount ? 'Change ta participation' : 'Ta participation', currency)}
           </T>
           {!me ? (
             <MyNameField me={myName} />
           ) : null}
           <View style={styles.amounts} accessibilityRole="radiogroup" accessibilityLabel="Montant">
-            {AMOUNTS.map((a) => {
+            {[...amounts, 'autre' as const].map((a) => {
               const on = amount === a;
               return (
                 <Pressable
@@ -220,7 +220,7 @@ function Cagnotte({ code, pot, loading, reload }: { code: string; pot: PotView; 
                   style={[styles.pill, on && { backgroundColor: colors.ink }]}
                 >
                   <T variant="label" color={on ? colors.surface : colors.ink}>
-                    {a === 'autre' ? 'Autre' : `${a} €`}
+                    {a === 'autre' ? 'Autre' : shortMoney(a, currency)}
                   </T>
                 </Pressable>
               );
@@ -228,16 +228,16 @@ function Cagnotte({ code, pot, loading, reload }: { code: string; pot: PotView; 
           </View>
           {amount === 'autre' ? (
             <TextField
-              label="Montant en euros"
+              label={`Montant en ${currencyName}`}
               value={custom}
               onChangeText={(v) => setCustom(v.replace(/[^0-9]/g, ''))}
-              placeholder="Ex. 25"
+              placeholder={`Ex. ${formatNumber(amounts[0] * 2.5)}`}
               keyboardType="number-pad"
-              maxLength={4}
+              maxLength={maxDigits(currency)}
             />
           ) : null}
-          <Button icon="euro" onPress={participate} disabled={!value || !!busy} shadowColor={colors.partyPink}>
-            {busy === 'amount' ? 'Envoi…' : `Je participe${value ? ` ${value} €` : ''}`}
+          <Button icon={payIcon(currency)} onPress={participate} disabled={!value || !!busy} shadowColor={colors.partyPink}>
+            {busy === 'amount' ? 'Envoi…' : `Je participe${value ? ` ${money(value, currency)}` : ''}`}
           </Button>
           <T variant="small" color={colors.inkMuted} style={{ textAlign: 'center' }}>
             {`Tu paies directement ${organizer}. Kichill ne touche jamais à l’argent.`}
@@ -250,14 +250,14 @@ function Cagnotte({ code, pot, loading, reload }: { code: string; pot: PotView; 
         </View>
       ) : (
         <View style={[styles.card, { backgroundColor: colors.lime }]}>
-          <T variant="label">{`Tu participes : ${me?.amount} €`}</T>
+          <T variant="label">{`Tu participes : ${money(me?.amount ?? 0, currency)}`}</T>
           <T variant="small">
             {pot.url
               ? `Envoie ta part à ${organizer}${payment ? ` sur ${payment}` : ''}.`
               : `Vois avec ${organizer} comment lui envoyer ta part.`}
           </T>
           {pot.url ? (
-            <Button icon="euro" onPress={() => pay(pot.url!)} style={{ marginTop: 4 }}>
+            <Button icon={payIcon(currency)} onPress={() => pay(pot.url!)} style={{ marginTop: 4 }}>
               {payment ? `Payer via ${payment}` : 'Ouvrir le lien de paiement'}
             </Button>
           ) : null}

@@ -5,6 +5,7 @@ import { ApiError } from '@/api/client';
 import { Button, Card, CardRow, DatePicker, Icon, IconButton, Screen, Stepper, Switch, T, TextField } from '@/components';
 import { MAX_PLUS_ONES } from '@/data/parties';
 import { formatPill, formatShort, upcomingWeekendEvenings } from '@/data/format';
+import { currencyInfo, useMyCurrency } from '@/data/money';
 import { confirmAction } from '@/data/notify';
 import { deleteParty, updateParty, useParty, type PartyPatch } from '@/data/store';
 import type { Party } from '@/data/types';
@@ -42,6 +43,7 @@ function Formulaire({ party }: { party: Party }) {
   const [bring, setBring] = useState(party.bringEnabled);
   const [kitty, setKitty] = useState(party.kittyEnabled);
   const [plusOnes, setPlusOnes] = useState(party.maxPlusOnes);
+  const currency = useMyCurrency();
   const [kittyUrl, setKittyUrl] = useState(party.kittyUrl ?? '');
   const [busy, setBusy] = useState<'save' | 'delete' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -259,7 +261,7 @@ function Formulaire({ party }: { party: Party }) {
           <View style={{ flex: 1 }}>
             <T variant="label">Cagnotte</T>
             <T variant="small" color={colors.inkMuted} style={{ fontFamily: fonts.sans }}>
-              Lien Lydia, Wero ou PayPal
+              {`Lien ${currencyInfo(currency).payment}`}
             </T>
           </View>
           <Switch label="Activer la cagnotte" value={kitty} onValueChange={setKitty} knobColor={accent} />

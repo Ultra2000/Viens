@@ -146,6 +146,7 @@ function Gestion({ wishlist, loading, reload }: { wishlist: Wishlist; loading: b
                 <View key={item.id} style={{ padding: 8 }}>
                   <WishItemForm
                     initial={item}
+                    currency={wishlist.currency}
                     submitLabel="Enregistrer"
                     onSubmit={async (patch) => {
                       await updateWishItem(wishlist.id, item.id, patch);
@@ -168,9 +169,9 @@ function Gestion({ wishlist, loading, reload }: { wishlist: Wishlist; loading: b
                   <CardRow last={i === total - 1}>
                     <View style={{ flex: 1 }}>
                       <T variant="bodyStrong">{item.label}</T>
-                      {wishDetails(item) ? (
+                      {wishDetails(item, wishlist.currency) ? (
                         <T variant="small" color={colors.inkMuted}>
-                          {wishDetails(item)}
+                          {wishDetails(item, wishlist.currency)}
                         </T>
                       ) : null}
                     </View>
@@ -191,6 +192,7 @@ function Gestion({ wishlist, loading, reload }: { wishlist: Wishlist; loading: b
 
         {adding ? (
           <WishItemForm
+            currency={wishlist.currency}
             submitLabel="Ajouter"
             onSubmit={async (item) => {
               await addWishItem(wishlist.id, item);

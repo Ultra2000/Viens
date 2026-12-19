@@ -92,7 +92,7 @@ class Activity
             'key' => "gift-amount:{$guest->id}",
             'kind' => 'gift',
             'title' => $guest->gift_amount
-                ? "{$guest->name} participe {$guest->gift_amount} €"
+                ? "{$guest->name} participe {$party->gift_currency->format($guest->gift_amount)}"
                 : "{$guest->name} ne participe plus",
             'detail' => self::giftDetail($party),
             'actor' => self::actor($guest->name, $guest->color),
@@ -122,7 +122,7 @@ class Activity
             'key' => "pot-amount:{$contribution->id}",
             'kind' => 'gift',
             'title' => $contribution->amount
-                ? "{$contribution->name} participe {$contribution->amount} €"
+                ? "{$contribution->name} participe {$pot->currency->format($contribution->amount)}"
                 : "{$contribution->name} ne participe plus",
             'detail' => $pot->title,
             'actor' => self::actor($contribution->name, $contribution->color),

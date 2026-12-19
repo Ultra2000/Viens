@@ -31,6 +31,13 @@ class PartyGiftController extends Controller
             }
         }
 
+        $party->gift_currency = $request->currency();
+
+        // Les montants déjà déclarés l'ont été dans l'ancienne devise.
+        if ($party->isDirty('gift_currency') && $party->guests()->where('gift_amount', '>', 0)->exists()) {
+            throw ValidationException::withMessages(['currency' => 'Quelqu’un participe déjà : la devise ne peut plus changer.']);
+        }
+
         // La clé du lien des complices est créée une fois pour toutes.
         if ($party->gift_enabled && $party->gift_key === null) {
             $party->gift_key = Str::lower(Str::random(16));

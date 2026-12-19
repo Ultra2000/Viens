@@ -3,11 +3,13 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { PRIVACY_URL } from '@/api/client';
 import { Avatar, Button, Card, IconButton, Screen, T, TextField } from '@/components';
+import { useMyCurrency } from '@/data/money';
 import { confirmAction } from '@/data/notify';
 import { unregisterPush } from '@/data/push';
-import { deleteAccount, sendMagicLink, signOut, updateName, useSession } from '@/data/session';
+import { deleteAccount, sendMagicLink, signOut, updateCurrency, updateName, useSession } from '@/data/session';
 import { resetStore } from '@/data/store';
-import type { User } from '@/data/types';
+import type { Currency, User } from '@/data/types';
+import { CurrencyField } from '@/screens/CurrencyField';
 import { FormError, LoadingScreen } from '@/screens/StateViews';
 import { colors } from '@/theme';
 
@@ -33,6 +35,17 @@ function ProfilForm({ user, inTab }: { user: User | null; inTab?: boolean }) {
   const [sending, setSending] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const currency = useMyCurrency();
+
+  async function saveCurrency(next: Currency) {
+    setError(null);
+    try {
+      await updateCurrency(next);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Une erreur est survenue.');
+    }
+  }
 
   const loginOnly = !user || mode === 'email';
   const nameChanged = !!user && name.trim() !== user.name && name.trim().length > 0;
@@ -168,6 +181,14 @@ function ProfilForm({ user, inTab }: { user: User | null; inTab?: boolean }) {
             {savingName ? 'Enregistrement…' : 'Enregistrer'}
           </Button>
         ) : null}
+      </View>
+
+      <View style={{ gap: 4 }}>
+        <T variant="label">Ma devise</T>
+        <CurrencyField value={currency} onChange={saveCurrency} label="Prix et cagnottes" />
+        <T variant="small" color={colors.inkMuted}>
+          Pour tes prochaines listes, cagnottes et tirages. Ceux qui existent gardent la leur.
+        </T>
       </View>
 
       {user.hasEmail ? null : (

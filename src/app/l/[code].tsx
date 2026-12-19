@@ -4,6 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { ApiError } from '@/api/client';
 import { Button, EventPoster, Icon, Screen, T, wishlistMotif } from '@/components';
 import { de } from '@/data/format';
+import { money } from '@/data/money';
 import { confirmAction, notify } from '@/data/notify';
 import { releaseWish, reserveWish, useWishlistView } from '@/data/store';
 import type { WishlistView } from '@/data/types';
@@ -137,6 +138,7 @@ function Liste({ code, wishlist, loading, reload }: { code: string; wishlist: Wi
         </T>
         {wishlist.items.map((item) => (
           <WishCard
+              currency={wishlist.currency}
             key={item.id}
             item={item}
             readOnly={wishlist.isOwner}
@@ -152,12 +154,14 @@ function Liste({ code, wishlist, loading, reload }: { code: string; wishlist: Wi
 
 function WishCard({
   item,
+  currency,
   readOnly,
   busy,
   onReserve,
   onRelease,
 }: {
   item: Item;
+  currency: WishlistView['currency'];
   readOnly: boolean;
   busy: boolean;
   onReserve: () => void;
@@ -176,7 +180,7 @@ function WishCard({
         <View style={styles.meta}>
           {item.price ? (
             <T variant="small" color={colors.inkMuted}>
-              {`~${item.price} €`}
+              {`~${money(item.price, currency)}`}
             </T>
           ) : null}
           {item.url ? (

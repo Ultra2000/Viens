@@ -48,6 +48,7 @@ class GiftExchangeController extends Controller
                 'title' => trim($data['title']),
                 'theme' => $data['theme'],
                 'budget' => $data['budget'] ?? null,
+                'currency' => $request->currency(),
                 'party_id' => $data['partyId'] ?? null,
                 'exchange_at' => isset($data['exchangeAt']) && ! isset($data['partyId'])
                     ? Carbon::parse($data['exchangeAt'])->utc()

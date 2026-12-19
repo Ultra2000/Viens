@@ -5,7 +5,9 @@ import { ApiError } from '@/api/client';
 import { Button, Card, CardRow, Chip, HandNote, IconButton, PosterArt, Screen, T, TextField, wishlistMotif } from '@/components';
 import { createWishlist, type WishItemInput } from '@/data/store';
 import type { WishlistOccasion } from '@/data/types';
+import { useMyCurrency } from '@/data/money';
 import { MAX_WISH_ITEMS, occasionLabel, parseOccasion, WISHLIST_OCCASIONS, wishDetails } from '@/data/wishes';
+import { CurrencyField } from '@/screens/CurrencyField';
 import { AccountGate, FormError } from '@/screens/StateViews';
 import { WishItemForm } from '@/screens/WishItemForm';
 import { colors, fonts, posterColorLabels, posterColors, radius, shadow, space, stroke, type PosterColor } from '@/theme';
@@ -28,6 +30,7 @@ function Formulaire() {
   const [color, setColor] = useState<PosterColor>(WISHLIST_OCCASIONS[0].color);
   const [day, setDay] = useState('');
   const [note, setNote] = useState('');
+  const [currency, setCurrency] = useState(useMyCurrency());
   const [items, setItems] = useState<WishItemInput[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,6 +63,7 @@ function Formulaire() {
         color,
         occasionOn,
         note: note.trim() || null,
+        currency,
         items,
       });
       router.replace(`/liste/${wishlist.id}`);
@@ -164,9 +168,9 @@ function Formulaire() {
               <CardRow key={`${item.label}-${i}`} last={i === items.length - 1}>
                 <View style={{ flex: 1 }}>
                   <T variant="bodyStrong">{item.label}</T>
-                  {wishDetails(item) ? (
+                  {wishDetails(item, currency) ? (
                     <T variant="small" color={colors.inkMuted}>
-                      {wishDetails(item)}
+                      {wishDetails(item, currency)}
                     </T>
                   ) : null}
                 </View>
@@ -176,7 +180,10 @@ function Formulaire() {
           </Card>
         ) : null}
         {items.length < MAX_WISH_ITEMS ? (
-          <WishItemForm submitLabel="Ajouter" onSubmit={(item) => setItems((all) => [...all, item])} />
+          <>
+            <WishItemForm currency={currency} submitLabel="Ajouter" onSubmit={(item) => setItems((all) => [...all, item])} />
+            <CurrencyField value={currency} onChange={setCurrency} label="Prix" />
+          </>
         ) : null}
       </View>
 

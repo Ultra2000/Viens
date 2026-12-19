@@ -18,6 +18,7 @@ import {
 } from '@/components';
 import { missingSummary } from '@/data/bring';
 import { formatRelative, formatShort } from '@/data/format';
+import { money } from '@/data/money';
 import { confirmAction, notify } from '@/data/notify';
 import { fixDate, useParty } from '@/data/store';
 import type { DateOption } from '@/data/types';
@@ -198,7 +199,7 @@ export default function GestionSoiree() {
             <View style={{ flex: 1 }}>
               <T variant="label">Cadeau commun</T>
               <T variant="small" color={colors.inkMuted}>
-                {`${party.gift.raised} €${party.gift.goal ? ` sur ${party.gift.goal} €` : ''} · ${party.gift.ideas.length} idée${party.gift.ideas.length > 1 ? 's' : ''}${party.gift.surprise ? ' · surprise' : ''}`}
+                {`${money(party.gift.raised, party.gift.currency)}${party.gift.goal ? ` sur ${money(party.gift.goal, party.gift.currency)}` : ''} · ${party.gift.ideas.length} idée${party.gift.ideas.length > 1 ? 's' : ''}${party.gift.surprise ? ' · surprise' : ''}`}
               </T>
             </View>
             <Icon name="chevronRight" size={18} strokeWidth={2} />

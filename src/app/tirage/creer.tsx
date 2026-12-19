@@ -5,14 +5,13 @@ import { ApiError } from '@/api/client';
 import { AddField, Avatar, Button, Card, CardRow, Chip, DatePicker, giftMotif, HandNote, Icon, IconButton, PosterArt, Screen, T, TextField } from '@/components';
 import { formatDate, initials, upcomingWeekendEvenings } from '@/data/format';
 import { GIFT_THEMES, themeColor } from '@/data/gifts';
+import { currencyInfo, formatNumber, maxDigits, moneyTitle, shortMoney, useMyCurrency } from '@/data/money';
 import { useSession } from '@/data/session';
 import { createGiftExchange, useParties } from '@/data/store';
 import type { GiftTheme } from '@/data/types';
+import { CurrencyField } from '@/screens/CurrencyField';
 import { AccountGate, FormError } from '@/screens/StateViews';
 import { colors, fonts, posterColors, radius, shadow, space, stroke, type PosterColor } from '@/theme';
-
-const BUDGETS = ['10', '20', '30', 'autre'] as const;
-type Budget = (typeof BUDGETS)[number];
 
 const AVATAR_COLORS: PosterColor[] = ['lime', 'lilac', 'pink', 'tangerine'];
 const MIN_PARTICIPANTS = 3;
@@ -47,7 +46,9 @@ function Formulaire() {
 
   const [theme, setTheme] = useState<GiftTheme>('noel');
   const [title, setTitle] = useState(GIFT_THEMES[0].title);
-  const [budget, setBudget] = useState<Budget>('20');
+  const [currency, setCurrency] = useState(useMyCurrency());
+  const budgets = currencyInfo(currency).budgets;
+  const [budget, setBudget] = useState<number | 'autre'>(budgets[1]);
   const [customBudget, setCustomBudget] = useState('');
   const [hostIn, setHostIn] = useState(true);
   const [names, setNames] = useState<string[]>([]);
@@ -89,7 +90,7 @@ function Formulaire() {
   const everyone = [...(hostIn ? [hostName] : []), ...names];
   const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
   const label = (name: string) => (hostIn && name === hostName ? 'Toi' : name);
-  const budgetValue = budget === 'autre' ? Number.parseInt(customBudget, 10) || null : Number(budget);
+  const budgetValue = budget === 'autre' ? Number.parseInt(customBudget, 10) || null : budget;
   const canLaunch = title.trim().length > 0 && everyone.length + (newName.trim() ? 1 : 0) >= MIN_PARTICIPANTS && !busy;
 
   function pickTheme(id: GiftTheme) {
@@ -144,6 +145,7 @@ function Formulaire() {
         title,
         theme,
         budget: budgetValue,
+        currency,
         partyId: exchange.partyId,
         exchangeAt: exchange.partyId ? null : exchange.at,
         hostTakesPart: hostIn,
@@ -211,9 +213,9 @@ function Formulaire() {
       </ScrollView>
 
       <View style={{ gap: 6 }}>
-        <T variant="label" accessibilityRole="header">Budget par cadeau</T>
+        <T variant="label" accessibilityRole="header">{moneyTitle('Budget par cadeau', currency)}</T>
         <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel="Budget">
-          {BUDGETS.map((b) => {
+          {[...budgets, 'autre' as const].map((b) => {
             const on = budget === b;
             return (
               <Pressable
@@ -224,7 +226,7 @@ function Formulaire() {
                 style={[styles.pill, on && { backgroundColor: colors.ink }]}
               >
                 <T variant="label" color={on ? colors.surface : colors.ink}>
-                  {b === 'autre' ? 'Autre' : `${b} €`}
+                  {b === 'autre' ? 'Autre' : shortMoney(b, currency)}
                 </T>
               </Pressable>
             );
@@ -232,14 +234,22 @@ function Formulaire() {
         </View>
         {budget === 'autre' ? (
           <TextField
-            label="Montant en euros"
+            label={`Montant en ${currencyInfo(currency).name}`}
             value={customBudget}
             onChangeText={(v) => setCustomBudget(v.replace(/[^0-9]/g, ''))}
-            placeholder="Ex. 15 (vide = pas de budget)"
+            placeholder={`Ex. ${formatNumber(budgets[0] * 1.5)} (vide = pas de budget)`}
             keyboardType="number-pad"
-            maxLength={4}
+            maxLength={maxDigits(currency)}
           />
         ) : null}
+        <CurrencyField
+          value={currency}
+          onChange={(c) => {
+            setCurrency(c);
+            setCustomBudget('');
+            if (budget !== 'autre') setBudget(currencyInfo(c).budgets[1]);
+          }}
+        />
       </View>
 
       <Card>

@@ -35,6 +35,7 @@ class PartyGiftResource extends JsonResource
             'enabled' => $this->gift_enabled,
             'for' => $this->gift_for,
             'goal' => $this->gift_goal,
+            'currency' => $this->gift_currency->value,
             'surprise' => $this->gift_surprise,
             // Le lien de paiement : à l'invité seulement une fois qu'il est reconnu.
             'url' => $this->forHost || $guest ? $this->gift_url : null,

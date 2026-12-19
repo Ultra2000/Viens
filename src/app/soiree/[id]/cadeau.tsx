@@ -5,9 +5,11 @@ import { ApiError } from '@/api/client';
 import { AddField, Button, Card, CardRow, IconButton, Screen, Switch, T, TextField } from '@/components';
 import { de, formatDate } from '@/data/format';
 import { leadingIdea, paymentLabel } from '@/data/gifts';
+import { currencyInfo, formatNumber, money, useMyCurrency } from '@/data/money';
 import { confirmAction, shareMessage } from '@/data/notify';
 import { addGiftIdea, deleteGiftIdea, updatePartyGift, useParty, type GiftPatch } from '@/data/store';
-import type { Party, PartyGift } from '@/data/types';
+import type { Currency, Party, PartyGift } from '@/data/types';
+import { CurrencyField } from '@/screens/CurrencyField';
 import { NotFound } from '@/screens/NotFound';
 import { ErrorScreen, FormError, LoadingScreen } from '@/screens/StateViews';
 import { colors, fonts, posterColors, radius, shadow, stroke } from '@/theme';
@@ -58,13 +60,17 @@ function Header({ party }: { party: Party }) {
   );
 }
 
-/** Réglages communs à l'activation et à la modification. */
+type Reglage = { for: string; goal: string; url: string; currency: Currency };
+
+/** Réglages communs à l'activation et à la modification. La devise ne change plus dès que quelqu'un participe. */
 function Reglages({
   value,
   onChange,
+  lockCurrency,
 }: {
-  value: { for: string; goal: string; url: string };
-  onChange: (v: { for: string; goal: string; url: string }) => void;
+  value: Reglage;
+  lockCurrency?: boolean;
+  onChange: (v: Reglage) => void;
 }) {
   return (
     <View style={{ gap: 12 }}>
@@ -77,18 +83,19 @@ function Reglages({
         maxLength={40}
       />
       <TextField
-        label="Objectif de la cagnotte (€)"
+        label={`Objectif de la cagnotte (${currencyInfo(value.currency).symbol})`}
         value={value.goal}
         onChangeText={(v) => onChange({ ...value, goal: v.replace(/[^0-9]/g, '') })}
-        placeholder="Ex. 200"
+        placeholder={`Ex. ${formatNumber(currencyInfo(value.currency).goalExample)}`}
         keyboardType="number-pad"
-        maxLength={6}
+        maxLength={9}
       />
+      {lockCurrency ? null : <CurrencyField value={value.currency} onChange={(currency) => onChange({ ...value, currency })} />}
       <TextField
         label="Ton lien de paiement"
         value={value.url}
         onChangeText={(v) => onChange({ ...value, url: v })}
-        placeholder="Lien Lydia, Wero, PayPal…"
+        placeholder={`Lien ${currencyInfo(value.currency).payment}`}
         autoCapitalize="none"
         autoCorrect={false}
         keyboardType="url"
@@ -98,13 +105,20 @@ function Reglages({
   );
 }
 
-function toPatch(v: { for: string; goal: string; url: string }): GiftPatch {
-  return { for: v.for.trim() || null, goal: Number.parseInt(v.goal, 10) || null, url: normalizeUrl(v.url) };
+function toPatch(v: Reglage): GiftPatch {
+  return { for: v.for.trim() || null, goal: Number.parseInt(v.goal, 10) || null, url: normalizeUrl(v.url), currency: v.currency };
 }
 
 /** Le cadeau n'est pas encore activé : on explique et on règle. */
 function Activer({ party, gift }: { party: Party; gift: PartyGift }) {
-  const [form, setForm] = useState({ for: gift.for ?? '', goal: gift.goal ? String(gift.goal) : '', url: gift.url ?? party.kittyUrl ?? '' });
+  const mine = useMyCurrency();
+  const [form, setForm] = useState<Reglage>({
+    for: gift.for ?? '',
+    goal: gift.goal ? String(gift.goal) : '',
+    url: gift.url ?? party.kittyUrl ?? '',
+    // Réactivé avec des participations : elles gardent leur devise.
+    currency: gift.contributors || gift.accompliceUrl ? gift.currency : mine,
+  });
   const [surprise, setSurprise] = useState(gift.surprise);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -140,7 +154,7 @@ function Activer({ party, gift }: { party: Party; gift: PartyGift }) {
       <T variant="body" color={colors.inkSoft} style={{ lineHeight: 21 }}>
         Tes invités votent pour une idée de cadeau et disent combien ils mettent. Tu suis la cagnotte ici.
       </T>
-      <Reglages value={form} onChange={setForm} />
+      <Reglages value={form} onChange={setForm} lockCurrency={gift.contributors > 0} />
       <SurpriseCard who={form.for.trim()} value={surprise} onChange={setSurprise} />
     </Screen>
   );
@@ -169,7 +183,12 @@ function Gerer({ party, gift, loading, reload }: { party: Party; gift: PartyGift
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState({ for: gift.for ?? '', goal: gift.goal ? String(gift.goal) : '', url: gift.url ?? '' });
+  const [form, setForm] = useState<Reglage>({
+    for: gift.for ?? '',
+    goal: gift.goal ? String(gift.goal) : '',
+    url: gift.url ?? '',
+    currency: gift.currency,
+  });
   const accent = posterColors[party.color];
 
   const totalVotes = gift.ideas.reduce((n, i) => n + i.votes, 0);
@@ -279,10 +298,10 @@ function Gerer({ party, gift, loading, reload }: { party: Party; gift: PartyGift
         <View style={styles.between}>
           <T variant="captionStrong" style={{ fontFamily: fonts.sansBold }}>Cagnotte</T>
           <T variant="small" color={colors.inkMuted}>
-            {gift.goal ? `objectif ${gift.goal} €` : 'pas d’objectif'}
+            {gift.goal ? `objectif ${money(gift.goal, gift.currency)}` : 'pas d’objectif'}
           </T>
         </View>
-        <T style={styles.amount}>{`${gift.raised} €`}</T>
+        <T style={styles.amount}>{money(gift.raised, gift.currency)}</T>
         {gift.goal ? (
           <View
             style={styles.track}
@@ -364,7 +383,7 @@ function Gerer({ party, gift, loading, reload }: { party: Party; gift: PartyGift
 
       {editing ? (
         <Card style={{ padding: 14, gap: 12 }}>
-          <Reglages value={form} onChange={setForm} />
+          <Reglages value={form} onChange={setForm} lockCurrency={gift.contributors > 0} />
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Button variant="secondary" onPress={saveSettings} disabled={!!busy} style={{ flex: 1 }}>
               {busy === 'settings' ? 'Enregistrement…' : 'Enregistrer'}
@@ -398,7 +417,7 @@ function Gerer({ party, gift, loading, reload }: { party: Party; gift: PartyGift
                   <T variant="label" style={{ flex: 1 }}>
                     {g.name}
                   </T>
-                  <T variant="label">{`${g.giftAmount} €`}</T>
+                  <T variant="label">{money(g.giftAmount ?? 0, gift.currency)}</T>
                 </CardRow>
               ))}
           </Card>

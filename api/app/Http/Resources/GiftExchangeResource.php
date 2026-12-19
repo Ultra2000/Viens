@@ -57,6 +57,7 @@ class GiftExchangeResource extends JsonResource
             'title' => $exchange->title,
             'theme' => $exchange->theme->value,
             'budget' => $exchange->budget,
+            'currency' => $exchange->currency->value,
             'exchangeAt' => $exchange->exchangeDate()?->toIso8601String(),
             'party' => $exchange->party ? [
                 'title' => $exchange->party->title,

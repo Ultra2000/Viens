@@ -23,7 +23,7 @@ class ContributeToPotRequest extends FormRequest
         return [
             'name' => ['sometimes', 'string', 'max:40'],
             'ideaId' => ['sometimes', 'nullable', 'integer'],
-            'amount' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:1000'],
+            'amount' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:'.$this->route('pot')->currency->maxAmount()],
         ];
     }
 
@@ -32,10 +32,12 @@ class ContributeToPotRequest extends FormRequest
      */
     public function messages(): array
     {
+        $currency = $this->route('pot')->currency;
+
         return [
             'name.max' => 'Le prénom est trop long (40 caractères maximum).',
-            'amount.integer' => 'Indique un nombre d’euros.',
-            'amount.max' => 'Pas plus de 1 000 € par personne.',
+            'amount.integer' => 'Indique un montant sans virgule.',
+            'amount.max' => 'Pas plus de '.$currency->format($currency->maxAmount()).' par personne.',
         ];
     }
 }

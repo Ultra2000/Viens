@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\Currency;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Models\Party;
@@ -10,6 +11,7 @@ use App\Support\PhotoStorage;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 /**
  * Le profil de l'organisateur connecté.
@@ -24,10 +26,14 @@ class MeController extends Controller
     public function update(Request $request): UserResource
     {
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:40'],
+            'name' => ['required_without:currency', 'string', 'max:40'],
+            'currency' => ['sometimes', Rule::enum(Currency::class)],
         ]);
 
-        $request->user()->update(['name' => trim($validated['name'])]);
+        if (isset($validated['name'])) {
+            $validated['name'] = trim($validated['name']);
+        }
+        $request->user()->update($validated);
 
         return new UserResource($request->user());
     }

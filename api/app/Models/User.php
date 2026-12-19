@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Currency;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -15,7 +16,7 @@ use Laravel\Sanctum\HasApiTokens;
  * Un organisateur. Il commence sans e-mail (compte « appareil »)
  * et peut en ajouter un par lien magique pour retrouver ses soirées.
  */
-#[Fillable(['name', 'email'])]
+#[Fillable(['name', 'email', 'currency'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -30,6 +31,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'currency' => Currency::class,
         ];
     }
 

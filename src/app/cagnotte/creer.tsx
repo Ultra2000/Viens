@@ -3,10 +3,12 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native
 import { useRouter } from 'expo-router';
 import { ApiError } from '@/api/client';
 import { AddField, Button, Card, CardRow, Chip, HandNote, IconButton, PosterArt, potMotif, Screen, T, TextField } from '@/components';
+import { currencyInfo, formatNumber, useMyCurrency } from '@/data/money';
 import { deadlineLabel, MAX_POT_IDEAS, POT_OCCASIONS, potTitle } from '@/data/pots';
 import { createPot } from '@/data/store';
 import type { PotOccasion } from '@/data/types';
 import { normalizeUrl, parseOccasion } from '@/data/wishes';
+import { CurrencyField } from '@/screens/CurrencyField';
 import { AccountGate, FormError } from '@/screens/StateViews';
 import { colors, fonts, posterColorLabels, posterColors, radius, shadow, space, stroke, type PosterColor } from '@/theme';
 
@@ -29,6 +31,7 @@ function Formulaire() {
   const [customTitle, setCustomTitle] = useState<string | null>(null);
   const [color, setColor] = useState<PosterColor>(POT_OCCASIONS[0].color);
   const [goal, setGoal] = useState('');
+  const [currency, setCurrency] = useState(useMyCurrency());
   const [url, setUrl] = useState('');
   const [day, setDay] = useState('');
   const [note, setNote] = useState('');
@@ -77,6 +80,7 @@ function Formulaire() {
         occasion,
         color,
         goal: Number.parseInt(goal, 10) || null,
+        currency,
         url: normalizeUrl(url),
         deadlineOn,
         note: note.trim() || null,
@@ -171,12 +175,12 @@ function Formulaire() {
       <View style={styles.row}>
         <View style={{ flex: 1 }}>
           <TextField
-            label="Objectif (€)"
+            label={`Objectif (${currencyInfo(currency).symbol})`}
             value={goal}
             onChangeText={(v) => setGoal(v.replace(/[^0-9]/g, ''))}
-            placeholder="Ex. 150"
+            placeholder={`Ex. ${formatNumber(currencyInfo(currency).goalExample)}`}
             keyboardType="number-pad"
-            maxLength={6}
+            maxLength={9}
           />
         </View>
         <View style={{ flex: 1 }}>
@@ -196,12 +200,14 @@ function Formulaire() {
         </T>
       ) : null}
 
+      <CurrencyField value={currency} onChange={setCurrency} />
+
       <View style={{ gap: 4 }}>
         <TextField
           label="Ton lien de paiement (facultatif)"
           value={url}
           onChangeText={setUrl}
-          placeholder="Lien Lydia, Wero, PayPal…"
+          placeholder={`Lien ${currencyInfo(currency).payment}`}
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="url"

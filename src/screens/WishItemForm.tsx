@@ -3,6 +3,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ApiError } from '@/api/client';
 import { Button, T, TextField } from '@/components';
 import type { WishItemInput } from '@/data/store';
+import { currencyInfo } from '@/data/money';
+import type { Currency } from '@/data/types';
 import { normalizeUrl, parsePrice } from '@/data/wishes';
 import { colors, radius, stroke } from '@/theme';
 import { FormError } from './StateViews';
@@ -13,12 +15,14 @@ import { FormError } from './StateViews';
  */
 export function WishItemForm({
   initial,
+  currency,
   submitLabel,
   onSubmit,
   onCancel,
   onDelete,
 }: {
   initial?: WishItemInput;
+  currency: Currency;
   submitLabel: string;
   /** Rejette en cas d'erreur : le message s'affiche sous le formulaire. */
   onSubmit: (item: WishItemInput) => Promise<void> | void;
@@ -73,14 +77,14 @@ export function WishItemForm({
             maxLength={500}
           />
         </View>
-        <View style={{ width: 96 }}>
+        <View style={{ width: 112 }}>
           <TextField
-            label="Prix (€)"
+            label={`Prix (${currencyInfo(currency).symbol})`}
             value={price}
             onChangeText={setPrice}
             placeholder="~"
             keyboardType="numeric"
-            maxLength={7}
+            maxLength={11}
           />
         </View>
       </View>

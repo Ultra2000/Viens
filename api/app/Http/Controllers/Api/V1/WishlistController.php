@@ -41,6 +41,7 @@ class WishlistController extends Controller
                 'occasion' => $data['occasion'] ?? 'anniversaire',
                 'occasion_on' => $data['occasionOn'] ?? null,
                 'note' => self::clean($data['note'] ?? null),
+                'currency' => $request->currency(),
             ]);
 
             foreach (array_values($data['items'] ?? []) as $i => $item) {

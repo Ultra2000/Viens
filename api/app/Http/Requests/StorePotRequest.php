@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\Currency;
 use App\Enums\PosterColor;
 use App\Enums\PotOccasion;
 use App\Models\Pot;
@@ -33,7 +34,8 @@ class StorePotRequest extends FormRequest
             'for' => [$required, 'string', 'max:40'],
             'occasion' => ['sometimes', Rule::enum(PotOccasion::class)],
             'color' => [$required, Rule::enum(PosterColor::class)],
-            'goal' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100000'],
+            'currency' => ['sometimes', Rule::enum(Currency::class)],
+            'goal' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:'.$this->currency()->maxTotal()],
             'url' => ['sometimes', 'nullable', 'url:https', 'max:255'],
             'deadlineOn' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'note' => ['sometimes', 'nullable', 'string', 'max:280'],
@@ -51,6 +53,15 @@ class StorePotRequest extends FormRequest
         ];
     }
 
+    /** La devise après l'enregistrement : celle envoyée, sinon celle déjà choisie, sinon celle du compte. */
+    public function currency(): Currency
+    {
+        return Currency::tryFrom((string) $this->input('currency'))
+            ?? $this->route('pot')?->currency
+            ?? $this->user()->currency
+            ?? Currency::Euro;
+    }
+
     /**
      * @return array<string, string>
      */
@@ -61,10 +72,10 @@ class StorePotRequest extends FormRequest
             'title.max' => 'Le nom est trop long (60 caractères maximum).',
             'for.required' => 'Pour qui est le cadeau ?',
             'for.max' => 'Le prénom est trop long (40 caractères maximum).',
-            'goal.integer' => 'L’objectif doit être un nombre d’euros.',
-            'goal.min' => 'L’objectif doit être d’au moins 1 €.',
+            'goal.integer' => 'L’objectif doit être un montant sans virgule.',
+            'goal.min' => 'L’objectif doit être d’au moins 1.',
             'goal.max' => 'L’objectif est trop élevé.',
-            'url.url' => 'Colle un lien qui commence par https:// (Lydia, Wero, PayPal…).',
+            'url.url' => 'Colle un lien qui commence par https://.',
             'note.max' => 'Le petit mot est trop long (280 caractères maximum).',
             'ideas.max' => 'Pas plus de '.Pot::MAX_IDEAS.' idées.',
             'ideas.*.required' => 'Écris ton idée.',

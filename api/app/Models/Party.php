@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Currency;
 use App\Enums\PartyKind;
 use App\Enums\PosterColor;
 use App\Enums\Rsvp;
@@ -22,7 +23,7 @@ use Illuminate\Support\Facades\DB;
 #[Fillable([
     'title', 'color', 'kind', 'starts_at', 'place', 'city', 'address', 'address_approval',
     'description', 'bring_enabled', 'kitty_enabled', 'kitty_url',
-    'gift_enabled', 'gift_for', 'gift_goal', 'gift_surprise', 'gift_url', 'max_plus_ones',
+    'gift_enabled', 'gift_for', 'gift_goal', 'gift_surprise', 'gift_url', 'gift_currency', 'max_plus_ones',
 ])]
 class Party extends Model
 {
@@ -51,6 +52,7 @@ class Party extends Model
     protected $attributes = [
         'gift_enabled' => false,
         'gift_surprise' => true,
+        'gift_currency' => 'EUR',
         'max_plus_ones' => 0,
     ];
 
@@ -70,6 +72,7 @@ class Party extends Model
             'gift_enabled' => 'boolean',
             'gift_goal' => 'integer',
             'gift_surprise' => 'boolean',
+            'gift_currency' => Currency::class,
             'max_plus_ones' => 'integer',
         ];
     }

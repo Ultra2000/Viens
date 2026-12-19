@@ -4,11 +4,13 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ApiError } from '@/api/client';
 import { AddField, Avatar, Button, Card, CardRow, HandNote, IconButton, Screen, T, TextField } from '@/components';
 import { leadingIdea, paymentLabel } from '@/data/gifts';
+import { currencyInfo, formatNumber, money } from '@/data/money';
 import { confirmAction, shareMessage } from '@/data/notify';
 import { deadlineLabel, MAX_POT_IDEAS, potProgress, potShareMessage } from '@/data/pots';
 import { addPotIdea, deletePot, deletePotIdea, updatePot, usePot } from '@/data/store';
 import type { Pot } from '@/data/types';
 import { normalizeUrl } from '@/data/wishes';
+import { CurrencyField } from '@/screens/CurrencyField';
 import { NotFound } from '@/screens/NotFound';
 import { ErrorScreen, FormError, LoadingScreen } from '@/screens/StateViews';
 import { colors, fonts, posterColors, radius, shadow, stroke } from '@/theme';
@@ -35,7 +37,7 @@ function Gerer({ pot, loading, reload }: { pot: Pot; loading: boolean; reload: (
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState({ goal: pot.goal ? String(pot.goal) : '', url: pot.url ?? '' });
+  const [form, setForm] = useState({ goal: pot.goal ? String(pot.goal) : '', url: pot.url ?? '', currency: pot.currency });
   const accent = posterColors[pot.color];
 
   const totalVotes = pot.ideas.reduce((n, i) => n + i.votes, 0);
@@ -74,7 +76,7 @@ function Gerer({ pot, loading, reload }: { pot: Pot; loading: boolean; reload: (
   }
 
   async function saveSettings() {
-    const patch = { goal: Number.parseInt(form.goal, 10) || null, url: normalizeUrl(form.url) };
+    const patch = { goal: Number.parseInt(form.goal, 10) || null, url: normalizeUrl(form.url), currency: form.currency };
     if (await run('settings', () => updatePot(pot.id, patch))) setEditing(false);
   }
 
@@ -156,10 +158,10 @@ function Gerer({ pot, loading, reload }: { pot: Pot; loading: boolean; reload: (
         <View style={styles.between}>
           <T variant="captionStrong" style={{ fontFamily: fonts.sansBold }}>Cagnotte</T>
           <T variant="small" color={colors.inkMuted}>
-            {pot.goal ? `objectif ${pot.goal} €` : 'pas d’objectif'}
+            {pot.goal ? `objectif ${money(pot.goal, pot.currency)}` : 'pas d’objectif'}
           </T>
         </View>
-        <T style={styles.amount}>{`${pot.raised} €`}</T>
+        <T style={styles.amount}>{money(pot.raised, pot.currency)}</T>
         {pot.goal ? (
           <View
             style={styles.track}
@@ -270,7 +272,7 @@ function Gerer({ pot, loading, reload }: { pot: Pot; loading: boolean; reload: (
                     ) : null}
                   </View>
                   <T variant="label" color={p.amount ? colors.ink : colors.inkMuted}>
-                    {p.amount ? `${p.amount} €` : '—'}
+                    {p.amount ? money(p.amount, pot.currency) : '—'}
                   </T>
                 </CardRow>
               ))}
@@ -291,18 +293,21 @@ function Gerer({ pot, loading, reload }: { pot: Pot; loading: boolean; reload: (
       {editing ? (
         <Card style={{ padding: 14, gap: 12 }}>
           <TextField
-            label="Objectif (€)"
+            label={`Objectif (${currencyInfo(form.currency).symbol})`}
             value={form.goal}
             onChangeText={(v) => setForm({ ...form, goal: v.replace(/[^0-9]/g, '') })}
-            placeholder="Ex. 150"
+            placeholder={`Ex. ${formatNumber(currencyInfo(form.currency).goalExample)}`}
             keyboardType="number-pad"
-            maxLength={6}
+            maxLength={9}
           />
+          {pot.contributors ? null : (
+            <CurrencyField value={form.currency} onChange={(currency) => setForm({ ...form, currency })} />
+          )}
           <TextField
             label="Ton lien de paiement"
             value={form.url}
             onChangeText={(v) => setForm({ ...form, url: v })}
-            placeholder="Lien Lydia, Wero, PayPal…"
+            placeholder={`Lien ${currencyInfo(form.currency).payment}`}
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="url"

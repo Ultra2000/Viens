@@ -22,7 +22,7 @@ class ContributeToGiftRequest extends FormRequest
     {
         return [
             'ideaId' => ['sometimes', 'nullable', 'integer'],
-            'amount' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:1000'],
+            'amount' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:'.$this->route('party')->gift_currency->maxAmount()],
         ];
     }
 
@@ -31,9 +31,11 @@ class ContributeToGiftRequest extends FormRequest
      */
     public function messages(): array
     {
+        $currency = $this->route('party')->gift_currency;
+
         return [
-            'amount.integer' => 'Indique un nombre d’euros.',
-            'amount.max' => 'Pas plus de 1 000 € par personne.',
+            'amount.integer' => 'Indique un montant sans virgule.',
+            'amount.max' => 'Pas plus de '.$currency->format($currency->maxAmount()).' par personne.',
         ];
     }
 }

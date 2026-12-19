@@ -42,6 +42,7 @@ class WishlistResource extends JsonResource
             'color' => $wishlist->color->value,
             'occasionOn' => $wishlist->occasion_on?->toDateString(),
             'note' => $wishlist->note,
+            'currency' => $wishlist->currency->value,
             'owner' => [
                 'name' => $wishlist->owner->name,
                 'initials' => $wishlist->owner->initials(),

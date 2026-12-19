@@ -8,7 +8,7 @@ import { Platform } from 'react-native';
 import { ApiError, request } from '@/api/client';
 import { deleteItem, getItem, setItem } from '@/api/storage';
 import { isTestToken } from './testAccounts';
-import type { User } from './types';
+import type { Currency, User } from './types';
 
 const TOKEN_KEY = 'viens.auth_token';
 
@@ -61,7 +61,7 @@ export async function restoreSession() {
       await deleteItem(TOKEN_KEY);
       set({ status: 'signedOut', user: null, token: null });
     } else {
-      set({ status: 'signedIn', user: { id: 0, name: '', initials: '', email: null, hasEmail: false }, token });
+      set({ status: 'signedIn', user: { id: 0, name: '', initials: '', email: null, hasEmail: false, currency: null }, token });
     }
   }
 }
@@ -126,6 +126,12 @@ export async function signInWithTestToken(token: string) {
 
 export async function updateName(name: string) {
   const user = await request<User>('/me', { method: 'PATCH', body: { name }, token: state.token });
+  if (state.status === 'signedIn') set({ ...state, user });
+}
+
+/** La devise proposée pour mes prochaines cagnottes, tirages et listes. */
+export async function updateCurrency(currency: Currency) {
+  const user = await request<User>('/me', { method: 'PATCH', body: { currency }, token: state.token });
   if (state.status === 'signedIn') set({ ...state, user });
 }
 

@@ -2,6 +2,7 @@ import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { Link, type Href } from 'expo-router';
 import { giftMotif, PosterArt, potMotif, Progress, Screen, T, wishlistMotif } from '@/components';
 import { exchangeLabel, leadingIdea, themeColor } from '@/data/gifts';
+import { money } from '@/data/money';
 import { isOver } from '@/data/parties';
 import { deadlineLabel } from '@/data/pots';
 import { useGiftExchanges, useParties, usePots, useWishlists } from '@/data/store';
@@ -147,7 +148,9 @@ function KittyCard({ pot, pop }: { pot: Pot; pop: boolean }) {
   ]
     .filter(Boolean)
     .join(' · ');
-  const amount = pot.goal ? `${pot.raised} € / ${pot.goal} €` : `${pot.raised} € réunis`;
+  const amount = pot.goal
+    ? `${money(pot.raised, pot.currency)} / ${money(pot.goal, pot.currency)}`
+    : `${money(pot.raised, pot.currency)} réunis`;
   return (
     <Link href={`/cagnotte/${pot.id}`} asChild>
       <Pressable
@@ -180,7 +183,7 @@ function KittyCard({ pot, pop }: { pot: Pot; pop: boolean }) {
 function DrawCard({ gift, pop }: { gift: GiftExchange; pop: boolean }) {
   const seen = gift.participants.filter((p) => p.revealed).length;
   const total = gift.participants.length;
-  const details = [gift.budget ? `${gift.budget} €` : null, exchangeLabel(gift)].filter(Boolean).join(' · ');
+  const details = [gift.budget ? money(gift.budget, gift.currency) : null, exchangeLabel(gift)].filter(Boolean).join(' · ');
   return (
     <Link href={`/tirage/${gift.id}`} asChild>
       <Pressable
@@ -221,7 +224,9 @@ function PotCard({ party, pop }: { party: Party & { gift: PartyGift }; pop: bool
       : gift.ideas.length
         ? `${gift.ideas.length} idée${gift.ideas.length > 1 ? 's' : ''} à voter`
         : 'Pas encore d’idée';
-  const amount = gift.goal ? `${gift.raised} € / ${gift.goal} €` : `${gift.raised} € récoltés`;
+  const amount = gift.goal
+    ? `${money(gift.raised, gift.currency)} / ${money(gift.goal, gift.currency)}`
+    : `${money(gift.raised, gift.currency)} récoltés`;
   const href: Href = `/soiree/${party.id}/cadeau`;
   return (
     <Link href={href} asChild>

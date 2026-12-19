@@ -3,14 +3,12 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { ApiError } from '@/api/client';
 import { Button, T, TextField } from '@/components';
 import { paymentLabel } from '@/data/gifts';
+import { currencyInfo, formatNumber, maxDigits, money, moneyTitle, payIcon, shortMoney } from '@/data/money';
 import { notify } from '@/data/notify';
 import { contributeGift } from '@/data/store';
 import type { Invitation, InvitationGift } from '@/data/types';
 import { colors, fonts, radius, shadow, stroke } from '@/theme';
 import { FormError } from './StateViews';
-
-const AMOUNTS = ['10', '15', '20', 'autre'] as const;
-type Amount = (typeof AMOUNTS)[number];
 
 function errorText(e: unknown) {
   if (e instanceof ApiError) return Object.values(e.fields)[0]?.[0] ?? e.message;
@@ -26,14 +24,16 @@ export function GiftSection({ code, invitation, gift }: { code: string; invitati
   // L'organisateur qui regarde son invitation : aperçu, il ne vote pas (il gère depuis « Cadeau commun »).
   const preview = invitation.isHost && !answered;
   const mine = gift.me;
-  const initial: Amount = mine?.amount ? ((['10', '15', '20'] as const).find((a) => Number(a) === mine.amount) ?? 'autre') : '15';
-  const [amount, setAmount] = useState<Amount>(initial);
+  const { currency } = gift;
+  const { amounts, name: currencyName } = currencyInfo(currency);
+  const initial = mine?.amount ? (amounts.find((a) => a === mine.amount) ?? 'autre') : amounts[1];
+  const [amount, setAmount] = useState<number | 'autre'>(initial);
   const [custom, setCustom] = useState(initial === 'autre' && mine?.amount ? String(mine.amount) : '');
   const [changing, setChanging] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const value = amount === 'autre' ? Number.parseInt(custom, 10) || 0 : Number(amount);
+  const value = amount === 'autre' ? Number.parseInt(custom, 10) || 0 : amount;
   const pct = gift.goal ? Math.min(100, Math.round((gift.raised / gift.goal) * 100)) : 0;
   const chosen = gift.ideas.find((i) => i.id === gift.chosenIdeaId);
   const payment = paymentLabel(gift.url);
@@ -102,7 +102,7 @@ export function GiftSection({ code, invitation, gift }: { code: string; invitati
           {gift.for ? 'On se cotise pour son cadeau' : 'On se cotise pour un cadeau commun'}
         </T>
         <View style={styles.between}>
-          <T variant="label">{gift.goal ? `${gift.raised} € sur ${gift.goal} €` : `${gift.raised} € réunis`}</T>
+          <T variant="label">{gift.goal ? `${money(gift.raised, currency)} sur ${money(gift.goal, currency)}` : `${money(gift.raised, currency)} réunis`}</T>
           <T variant="small" color={colors.inkMuted}>
             {`${gift.contributors} participant${gift.contributors > 1 ? 's' : ''}`}
           </T>
@@ -171,9 +171,9 @@ export function GiftSection({ code, invitation, gift }: { code: string; invitati
         )
       ) : showAmountPicker ? (
         <View style={{ gap: 8 }}>
-          <T variant="label" accessibilityRole="header">Ta participation</T>
+          <T variant="label" accessibilityRole="header">{moneyTitle('Ta participation', currency)}</T>
           <View style={styles.amounts} accessibilityRole="radiogroup" accessibilityLabel="Montant">
-            {AMOUNTS.map((a) => {
+            {[...amounts, 'autre' as const].map((a) => {
               const on = amount === a;
               return (
                 <Pressable
@@ -184,7 +184,7 @@ export function GiftSection({ code, invitation, gift }: { code: string; invitati
                   style={[styles.pill, on && { backgroundColor: colors.ink }]}
                 >
                   <T variant="label" color={on ? colors.surface : colors.ink}>
-                    {a === 'autre' ? 'Autre' : `${a} €`}
+                    {a === 'autre' ? 'Autre' : shortMoney(a, currency)}
                   </T>
                 </Pressable>
               );
@@ -192,18 +192,18 @@ export function GiftSection({ code, invitation, gift }: { code: string; invitati
           </View>
           {amount === 'autre' ? (
             <TextField
-              label="Montant en euros"
+              label={`Montant en ${currencyName}`}
               value={custom}
               onChangeText={(v) => setCustom(v.replace(/[^0-9]/g, ''))}
-              placeholder="Ex. 25"
+              placeholder={`Ex. ${formatNumber(amounts[0] * 2.5)}`}
               keyboardType="number-pad"
-              maxLength={4}
+              maxLength={maxDigits(currency)}
             />
           ) : null}
-          <Button icon="euro" onPress={participate} disabled={!value || !!busy} shadowColor={colors.partyPink}>
+          <Button icon={payIcon(currency)} onPress={participate} disabled={!value || !!busy} shadowColor={colors.partyPink}>
             {busy === 'amount'
               ? 'Envoi…'
-              : `Participer${value ? ` ${value} €` : ''}${payment ? ` via ${payment}` : ''}`}
+              : `Participer${value ? ` ${money(value, currency)}` : ''}${payment ? ` via ${payment}` : ''}`}
           </Button>
           <T variant="small" color={colors.inkMuted} style={{ textAlign: 'center' }}>
             {`Tu paies directement ${host}. Kichill ne touche jamais à l’argent.`}
@@ -211,7 +211,7 @@ export function GiftSection({ code, invitation, gift }: { code: string; invitati
         </View>
       ) : (
         <View style={[styles.option, styles.optionOn, { height: undefined, paddingVertical: 12, flexDirection: 'column', alignItems: 'stretch', gap: 6 }]}>
-          <T variant="label">{`Tu participes : ${mine?.amount} €`}</T>
+          <T variant="label">{`Tu participes : ${money(mine?.amount ?? 0, currency)}`}</T>
           <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
             {gift.url ? (
               <Pressable accessibilityRole="link" onPress={() => Linking.openURL(gift.url!)} hitSlop={6}>

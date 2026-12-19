@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Button, Icon, KichillLogo, PastEventCard, Screen, T, type IconName } from '@/components';
+import { deviceCurrency, payIcon } from '@/data/money';
 import { signInWithTestToken } from '@/data/session';
 import { TEST_ACCOUNTS } from '@/data/testAccounts';
 import { notify } from '@/data/notify';
@@ -13,7 +14,7 @@ const FEATURES: { icon: IconName; color: string; title: string; text: string }[]
   { icon: 'calendar', color: colors.lime, title: 'Sondage de dates', text: 'Tes potes cochent leurs dispos, la bonne date ressort.' },
   { icon: 'chat', color: colors.lilac, title: 'Discussion', text: 'Messages, sondages express et infos épinglées.' },
   { icon: 'gift', color: colors.tangerine, title: 'Tirage de cadeaux', text: 'Noël, bureau, coloc : chacun découvre à qui il offre.' },
-  { icon: 'euro', color: colors.lime, title: 'Cagnotte surprise', text: 'On vote, on se cotise, la personne fêtée ne voit rien.' },
+  { icon: payIcon(deviceCurrency()), color: colors.lime, title: 'Cagnotte surprise', text: 'On vote, on se cotise, la personne fêtée ne voit rien.' },
   { icon: 'image', color: colors.partyPink, title: 'Photos et souvenirs', text: 'Après la fête, toutes les photos au même endroit.' },
 ];
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\Currency;
 use App\Enums\GiftTheme;
 use App\Models\GiftExchange;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -28,7 +29,8 @@ class StoreGiftExchangeRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:60'],
             'theme' => ['required', Rule::enum(GiftTheme::class)],
-            'budget' => ['nullable', 'integer', 'min:1', 'max:1000'],
+            'currency' => ['sometimes', Rule::enum(Currency::class)],
+            'budget' => ['nullable', 'integer', 'min:1', 'max:'.$this->currency()->maxAmount()],
             'partyId' => ['nullable', 'string', Rule::exists('parties', 'id')->where('user_id', $this->user()->id)],
             'exchangeAt' => ['nullable', 'date'],
             'hostTakesPart' => ['required', 'boolean'],
@@ -38,6 +40,12 @@ class StoreGiftExchangeRequest extends FormRequest
             'exclusions.*' => ['array', 'size:2'],
             'exclusions.*.*' => ['required', 'string', 'max:40'],
         ];
+    }
+
+    /** La devise envoyée, sinon celle du compte, sinon l'euro. */
+    public function currency(): Currency
+    {
+        return Currency::tryFrom((string) $this->input('currency')) ?? $this->user()->currency ?? Currency::Euro;
     }
 
     /**
@@ -102,9 +110,9 @@ class StoreGiftExchangeRequest extends FormRequest
         return [
             'title.required' => 'Donne un nom à ton échange.',
             'title.max' => 'Le nom est trop long (60 caractères maximum).',
-            'budget.integer' => 'Le budget doit être un nombre d’euros.',
-            'budget.min' => 'Le budget doit être d’au moins 1 €.',
-            'budget.max' => 'Le budget ne peut pas dépasser 1 000 €.',
+            'budget.integer' => 'Le budget doit être un montant sans virgule.',
+            'budget.min' => 'Le budget doit être d’au moins 1.',
+            'budget.max' => 'Le budget ne peut pas dépasser '.$this->currency()->format($this->currency()->maxAmount()).'.',
             'partyId.exists' => 'Cette soirée est introuvable.',
             'participants.required' => 'Ajoute les participants.',
             'participants.max' => 'Pas plus de '.GiftExchange::MAX_PARTICIPANTS.' participants.',

@@ -2,8 +2,9 @@
  * Liste d'envies : petites règles de saisie et d'affichage partagées par les écrans.
  */
 import { formatDate } from './format';
+import { money } from './money';
 import type { PosterColor } from '@/theme';
-import type { WishItem, Wishlist, WishlistOccasion } from './types';
+import type { Currency, WishItem, Wishlist, WishlistOccasion } from './types';
 
 /** Les occasions proposées à la création : nom de liste et couleur suggérés. */
 export const WISHLIST_OCCASIONS: { id: WishlistOccasion; label: string; title: string; color: PosterColor; hint: string }[] = [
@@ -63,8 +64,8 @@ export function siteOf(url: string) {
 }
 
 /** « ~60 € · fnac.com » */
-export function wishDetails(item: Pick<WishItem, 'price' | 'url'>) {
-  return [item.price ? `~${item.price} €` : null, item.url ? siteOf(item.url) : null].filter(Boolean).join(' · ');
+export function wishDetails(item: Pick<WishItem, 'price' | 'url'>, currency: Currency) {
+  return [item.price ? `~${money(item.price, currency)}` : null, item.url ? siteOf(item.url) : null].filter(Boolean).join(' · ');
 }
 
 /** Lien saisi à la main : on ajoute https:// s'il manque. Vide → null. */
@@ -74,9 +75,10 @@ export function normalizeUrl(input: string) {
   return /^https?:\/\//i.test(url) ? url : `https://${url}`;
 }
 
-/** « 60 », « 60 € », « 59,90 » → 60. Vide ou illisible → null. */
+/** « 60 », « 60 € », « 59,90 » → 60 ; « 5 000 », « 5.000 » → 5000. Vide ou illisible → null. */
 export function parsePrice(input: string) {
-  const n = Number.parseFloat(input.replace(',', '.').replace(/[^\d.]/g, ''));
+  const digits = input.replace(/[^\d.,]/g, '');
+  const n = Number.parseFloat(/^\d{1,3}([.,]\d{3})+$/.test(digits) ? digits.replace(/[.,]/g, '') : digits.replace(',', '.'));
   return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
 }
 

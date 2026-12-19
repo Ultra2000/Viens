@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\Currency;
 use App\Enums\PosterColor;
 use App\Enums\WishlistOccasion;
 use App\Models\Wishlist;
@@ -35,9 +36,19 @@ class StoreWishlistRequest extends FormRequest
             'note' => ['sometimes', 'nullable', 'string', 'max:280'],
             ...($creating ? [
                 'items' => ['sometimes', 'array', 'max:'.Wishlist::MAX_ITEMS],
-                ...WishItemRequest::itemRules('required', 'items.*.'),
+                'currency' => ['sometimes', Rule::enum(Currency::class)],
+                ...WishItemRequest::itemRules('required', 'items.*.', $this->currency()),
             ] : []),
         ];
+    }
+
+    /** La devise après l'enregistrement : celle envoyée, sinon celle déjà choisie, sinon celle du compte. */
+    public function currency(): Currency
+    {
+        return Currency::tryFrom((string) $this->input('currency'))
+            ?? $this->route('wishlist')?->currency
+            ?? $this->user()->currency
+            ?? Currency::Euro;
     }
 
     /**

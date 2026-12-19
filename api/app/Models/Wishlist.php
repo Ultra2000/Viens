@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Currency;
 use App\Enums\PosterColor;
 use App\Enums\WishlistOccasion;
 use App\Models\Concerns\HasShareLink;
@@ -19,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * La surprise est gardée : la personne fêtée voit qu'un cadeau est « pris », jamais par qui.
  */
-#[Fillable(['title', 'occasion', 'color', 'occasion_on', 'note'])]
+#[Fillable(['title', 'occasion', 'color', 'occasion_on', 'note', 'currency'])]
 class Wishlist extends Model
 {
     /** @use HasFactory<WishlistFactory> */
@@ -30,6 +31,13 @@ class Wishlist extends Model
     public const MAX_ITEMS = 50;
 
     /**
+     * Valeur par défaut, comme en base.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = ['currency' => 'EUR'];
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
@@ -38,6 +46,7 @@ class Wishlist extends Model
             'color' => PosterColor::class,
             'occasion' => WishlistOccasion::class,
             'occasion_on' => 'date',
+            'currency' => Currency::class,
         ];
     }
 

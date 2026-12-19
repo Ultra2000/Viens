@@ -11,6 +11,7 @@ import { authToken, linkGuestAnswer, refreshProfile, useSession } from './sessio
 import { clearBadge } from './push';
 import type {
   ActivityFeed,
+  Currency,
   GiftDraw,
   GiftExchange,
   GiftTheme,
@@ -314,6 +315,7 @@ export interface GiftPatch {
   enabled?: boolean;
   for?: string | null;
   goal?: number | null;
+  currency?: Currency;
   surprise?: boolean;
   url?: string | null;
   chosenIdeaId?: number | null;
@@ -600,6 +602,7 @@ export interface NewGiftExchange {
   title: string;
   theme: GiftTheme;
   budget: number | null;
+  currency: Currency;
   /** Une de mes soirées, ou une date libre (ISO 8601), ou rien. */
   partyId: string | null;
   exchangeAt: string | null;
@@ -792,6 +795,7 @@ export interface NewWishlist {
   color: PosterColor;
   occasionOn: string | null;
   note: string | null;
+  currency: Currency;
   items: WishItemInput[];
 }
 
@@ -805,7 +809,7 @@ export async function createWishlist(input: NewWishlist): Promise<Wishlist> {
   return wishlist;
 }
 
-export async function updateWishlist(id: string, patch: Partial<Omit<NewWishlist, 'items'>>) {
+export async function updateWishlist(id: string, patch: Partial<Omit<NewWishlist, 'items' | 'currency'>>) {
   putWishlist(await request<Wishlist>(`/wishlists/${id}`, { method: 'PATCH', token: authToken(), body: patch }));
 }
 
@@ -976,6 +980,7 @@ export interface NewPot {
   occasion: PotOccasion;
   color: PosterColor;
   goal: number | null;
+  currency: Currency;
   url: string | null;
   deadlineOn: string | null;
   note: string | null;

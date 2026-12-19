@@ -42,6 +42,7 @@ class PotController extends Controller
                 'occasion' => $data['occasion'] ?? 'anniversaire',
                 'color' => $data['color'],
                 'goal' => $data['goal'] ?? null,
+                'currency' => $request->currency(),
                 'url' => $data['url'] ?? null,
                 'deadline_on' => $data['deadlineOn'] ?? null,
                 'note' => self::clean($data['note'] ?? null),
@@ -80,6 +81,14 @@ class PotController extends Controller
         foreach (['goal' => 'goal', 'url' => 'url', 'deadlineOn' => 'deadline_on'] as $input => $column) {
             if (array_key_exists($input, $data)) {
                 $pot->{$column} = $data[$input];
+            }
+        }
+        if (isset($data['currency'])) {
+            $pot->currency = $request->currency();
+
+            // Les montants déjà déclarés l'ont été dans l'ancienne devise.
+            if ($pot->isDirty('currency') && $pot->contributions()->where('amount', '>', 0)->exists()) {
+                throw ValidationException::withMessages(['currency' => 'Quelqu’un participe déjà : la devise ne peut plus changer.']);
             }
         }
         if (array_key_exists('note', $data)) {

@@ -54,6 +54,7 @@ class PotResource extends JsonResource
             'occasion' => $pot->occasion->value,
             'color' => $pot->color->value,
             'goal' => $pot->goal,
+            'currency' => $pot->currency->value,
             'deadlineOn' => $pot->deadline_on?->toDateString(),
             'note' => $pot->note,
             'raised' => (int) $paying->sum('amount'),

@@ -14,7 +14,7 @@ import { colors, radius, stroke } from '@/theme';
 const KIND_ICON: Record<ActivityItem['kind'], IconName> = {
   rsvp: 'users',
   poll: 'calendar',
-  gift: 'euro',
+  gift: 'gift',
   draw: 'gift',
   photo: 'image',
   wish: 'heart',

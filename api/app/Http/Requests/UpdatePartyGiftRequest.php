@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\Currency;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -24,7 +25,8 @@ class UpdatePartyGiftRequest extends FormRequest
         return [
             'enabled' => ['sometimes', 'boolean'],
             'for' => ['sometimes', 'nullable', 'string', 'max:40'],
-            'goal' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100000'],
+            'currency' => ['sometimes', Rule::enum(Currency::class)],
+            'goal' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:'.$this->currency()->maxTotal()],
             'surprise' => ['sometimes', 'boolean'],
             'url' => ['sometimes', 'nullable', 'url:https', 'max:255'],
             'chosenIdeaId' => [
@@ -36,6 +38,15 @@ class UpdatePartyGiftRequest extends FormRequest
         ];
     }
 
+    /** La devise après l'enregistrement : celle envoyée, sinon celle déjà choisie, sinon celle du compte. */
+    public function currency(): Currency
+    {
+        return Currency::tryFrom((string) $this->input('currency'))
+            ?? ($this->route('party')->gift_key !== null ? $this->route('party')->gift_currency : null)
+            ?? $this->user()->currency
+            ?? Currency::Euro;
+    }
+
     /**
      * @return array<string, string>
      */
@@ -43,10 +54,10 @@ class UpdatePartyGiftRequest extends FormRequest
     {
         return [
             'for.max' => 'Le prénom est trop long (40 caractères maximum).',
-            'goal.integer' => 'L’objectif doit être un nombre d’euros.',
-            'goal.min' => 'L’objectif doit être d’au moins 1 €.',
+            'goal.integer' => 'L’objectif doit être un montant sans virgule.',
+            'goal.min' => 'L’objectif doit être d’au moins 1.',
             'goal.max' => 'L’objectif est trop élevé.',
-            'url.url' => 'Colle un lien qui commence par https:// (Lydia, Wero, PayPal…).',
+            'url.url' => 'Colle un lien qui commence par https://.',
             'chosenIdeaId.exists' => 'Cette idée n’existe plus.',
         ];
     }

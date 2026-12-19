@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Button, Card, CardRow, Chip, DatePicker, HandNote, Icon, IconButton, partyMotif, PosterArt, Screen, Stepper, Switch, T, TextField } from '@/components';
+import { currencyInfo, useMyCurrency } from '@/data/money';
 import { MAX_PLUS_ONES } from '@/data/parties';
 import { formatPill, formatShort, upcomingWeekendEvenings } from '@/data/format';
 import { registerForPush } from '@/data/push';
@@ -77,6 +78,7 @@ function Formulaire() {
   const [address, setAddress] = useState(from.address ?? '');
   const [bring, setBring] = useState(from.bring !== '0');
   const [kitty, setKitty] = useState(false);
+  const currency = useMyCurrency();
   const [kittyUrl, setKittyUrl] = useState('');
   const [approval, setApproval] = useState(from.approval === '1');
   const [plusOnes, setPlusOnes] = useState(0);
@@ -334,7 +336,7 @@ function Formulaire() {
           <View style={{ flex: 1 }}>
             <T variant="label">Cagnotte</T>
             <T variant="small" color={colors.inkMuted} style={{ fontFamily: fonts.sans }}>
-              Lien Lydia, Wero ou PayPal
+              {`Lien ${currencyInfo(currency).payment}`}
             </T>
           </View>
           <Switch label="Activer la cagnotte" value={kitty} onValueChange={setKitty} knobColor={cover} />

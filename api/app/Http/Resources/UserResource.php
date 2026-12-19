@@ -12,7 +12,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class UserResource extends JsonResource
 {
     /**
-     * @return array{id: int, name: string, initials: string, email: string|null, hasEmail: bool}
+     * @return array{id: int, name: string, initials: string, email: string|null, hasEmail: bool, currency: string|null}
      */
     public function toArray(Request $request): array
     {
@@ -22,6 +22,7 @@ class UserResource extends JsonResource
             'initials' => $this->initials(),
             'email' => $this->email,
             'hasEmail' => $this->email !== null,
+            'currency' => $this->currency?->value,
         ];
     }
 }

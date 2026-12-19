@@ -13,12 +13,17 @@ export interface Person {
   color: PosterColor | 'white';
 }
 
+/** Les devises proposées (src/data/money.ts). */
+export type Currency = 'EUR' | 'XOF' | 'XAF' | 'CAD' | 'CHF' | 'GBP' | 'USD';
+
 export interface User {
   id: number;
   name: string;
   initials: string;
   email: string | null;
   hasEmail: boolean;
+  /** Choisie dans « Moi » ; nulle : celle de la zone du téléphone. */
+  currency: Currency | null;
 }
 
 export interface Guest extends Person {
@@ -33,7 +38,7 @@ export interface Guest extends Person {
   /** « Vient avec +1 », « Ramène : chips »… */
   note: string | null;
   bring: string | null;
-  /** Ce qu'il déclare donner au cadeau commun, en euros. */
+  /** Ce qu'il déclare donner au cadeau commun, dans la devise de la cagnotte. */
   giftAmount: number | null;
   /** L'organisateur a validé sa réponse (utile seulement si la soirée demande une validation). */
   approved: boolean;
@@ -162,13 +167,15 @@ interface GiftBase {
   enabled: boolean;
   /** Pour qui est le cadeau (« Inès »). */
   for: string | null;
-  /** Objectif en euros. */
+  /** Objectif, dans la devise de la cagnotte. */
   goal: number | null;
+  /** La devise des montants, fixée par l'organisateur : la même pour tout le monde. */
+  currency: Currency;
   /** La personne fêtée ne voit pas le cadeau. */
   surprise: boolean;
   /** Lien de paiement de l'organisateur (Lydia, Wero, PayPal…). */
   url: string | null;
-  /** Total déclaré par les invités, en euros. */
+  /** Total déclaré par les invités, dans la devise de la cagnotte. */
   raised: number;
   contributors: number;
   /** L'idée validée par l'organisateur : les votes sont alors fermés. */
@@ -204,8 +211,9 @@ interface GiftBase {
   code: string;
   title: string;
   theme: GiftTheme;
-  /** Budget par cadeau en euros, nul si libre. */
+  /** Budget par cadeau, nul si libre. */
   budget: number | null;
+  currency: Currency;
   /** Date de l'échange (ISO 8601) : celle de la soirée choisie, ou une date libre. */
   exchangeAt: string | null;
   /** La soirée où se fait l'échange, s'il y en a une. */
@@ -255,7 +263,7 @@ export interface WishItem {
   label: string;
   /** Lien vers le produit. */
   url: string | null;
-  /** Prix indicatif, en euros. */
+  /** Prix indicatif, dans la devise de la liste. */
   price: number | null;
   taken: boolean;
 }
@@ -272,6 +280,7 @@ interface WishlistBase {
   occasionOn: string | null;
   /** Un petit mot pour les amis. */
   note: string | null;
+  currency: Currency;
   owner: Person;
 }
 
@@ -302,12 +311,14 @@ interface PotBase {
   for: string;
   occasion: PotOccasion;
   color: PosterColor;
-  /** Objectif, en euros. */
+  /** Objectif, dans la devise de la cagnotte. */
   goal: number | null;
+  /** La devise des montants, fixée par l'organisateur : la même pour tout le monde. */
+  currency: Currency;
   /** Avant quand participer (AAAA-MM-JJ). */
   deadlineOn: string | null;
   note: string | null;
-  /** Total déclaré, en euros. */
+  /** Total déclaré, dans la devise de la cagnotte. */
   raised: number;
   /** Combien ont mis un montant. */
   contributors: number;

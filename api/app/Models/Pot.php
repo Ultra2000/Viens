@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Currency;
 use App\Enums\PosterColor;
 use App\Enums\PotOccasion;
 use App\Models\Concerns\HasShareLink;
@@ -19,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * Kichill ne touche jamais à l'argent : les montants sont déclarés, on paie l'organisateur par son lien.
  */
-#[Fillable(['title', 'for_name', 'occasion', 'color', 'goal', 'url', 'deadline_on', 'note'])]
+#[Fillable(['title', 'for_name', 'occasion', 'color', 'goal', 'currency', 'url', 'deadline_on', 'note'])]
 class Pot extends Model
 {
     /** @use HasFactory<PotFactory> */
@@ -30,6 +31,13 @@ class Pot extends Model
     public const MAX_IDEAS = 10;
 
     /**
+     * Valeur par défaut, comme en base.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = ['currency' => 'EUR'];
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
@@ -38,6 +46,7 @@ class Pot extends Model
             'color' => PosterColor::class,
             'occasion' => PotOccasion::class,
             'goal' => 'integer',
+            'currency' => Currency::class,
             'deadline_on' => 'date',
         ];
     }
