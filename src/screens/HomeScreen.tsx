@@ -5,6 +5,7 @@ import { signInWithDemoToken } from '@/data/session';
 import { notify } from '@/data/notify';
 import { colors, fonts, radius, stroke } from '@/theme';
 import { CodeSearch, OrDivider, OrganiseCard } from './CodeSearch';
+import { PartySteps } from './PartySteps';
 
 const FEATURES: { icon: IconName; color: string; title: string; text: string }[] = [
   { icon: 'bag', color: colors.partyPink, title: 'Qui ramène quoi', text: 'Chacun choisit dans ta liste, fini les 15 paquets de chips.' },
@@ -17,7 +18,7 @@ const FEATURES: { icon: IconName; color: string; title: string; text: string }[]
 
 /**
  * 23 · Accueil, avant d'avoir un compte : rejoindre une soirée avec un code,
- * ou en organiser une (on demande alors le prénom).
+ * ou en organiser une (on demande alors le prénom). Puis ce que fait l'app, à essayer sur place.
  */
 export function HomeScreen() {
   const router = useRouter();
@@ -45,6 +46,10 @@ export function HomeScreen() {
         </Pressable>
       </View>
 
+      <T variant="section" color={colors.inkSoft}>
+        Ta soirée, sans le groupe WhatsApp.
+      </T>
+
       <T variant="screenTitle" accessibilityRole="header" style={styles.title}>
         {'Tu as un code\nde soirée ?'}
       </T>
@@ -53,12 +58,16 @@ export function HomeScreen() {
       <OrDivider />
       <OrganiseCard onPress={organise} />
 
-      <View style={{ gap: 6, marginTop: 18 }}>
+      <View style={{ marginTop: 22 }}>
+        <PartySteps />
+      </View>
+
+      <View style={{ gap: 6, marginTop: 22 }}>
         <T variant="cardTitle" accessibilityRole="header" style={{ fontSize: 26, lineHeight: 28 }}>
           Tout ce que tu peux faire
         </T>
         <T variant="body" color={colors.inkMuted}>
-          Et tes invités répondent sans rien installer.
+          Pour la fête, et pour les cadeaux.
         </T>
       </View>
       {/* La liste d'envies, mise en avant : pleine largeur, en tête, et on peut la créer directement. */}
