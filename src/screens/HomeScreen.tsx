@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Button, Icon, KichillLogo, Screen, T, type IconName } from '@/components';
+import { Button, Icon, KichillLogo, PastEventCard, Screen, T, type IconName } from '@/components';
 import { signInWithDemoToken } from '@/data/session';
 import { notify } from '@/data/notify';
 import { colors, fonts, radius, stroke } from '@/theme';
@@ -61,6 +61,17 @@ export function HomeScreen() {
           Et tes invités répondent sans rien installer.
         </T>
       </View>
+      {/* La liste d'envies, mise en avant : pleine largeur, en tête, et on peut la créer directement. */}
+      <PastEventCard
+        title="Liste d’envies"
+        color="pink"
+        motif="gift"
+        details="Chacun choisit quoi t’offrir"
+        tag="Créer ma liste"
+        tagHighlight
+        href={{ pathname: '/bienvenue', params: { suite: 'liste' } }}
+        pop
+      />
       <View style={styles.grid}>
         {FEATURES.map((f) => (
           <View key={f.title} style={styles.feature}>

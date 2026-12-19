@@ -1,12 +1,14 @@
-import { Redirect } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useSession } from '@/data/session';
 import { LoadingScreen } from '@/screens/StateViews';
 import { WelcomeScreen } from '@/screens/WelcomeScreen';
 
-/** « Organise ta soirée » sans compte : le prénom, puis la création. */
+/** Sans compte : le prénom, puis la création d'une soirée, ou d'une liste d'envies (?suite=liste). */
 export default function Bienvenue() {
   const session = useSession();
+  const { suite } = useLocalSearchParams<{ suite?: string }>();
+  const wishlist = suite === 'liste';
   if (session.status === 'loading') return <LoadingScreen />;
-  if (session.status === 'signedIn') return <Redirect href="/creer" />;
-  return <WelcomeScreen />;
+  if (session.status === 'signedIn') return <Redirect href={wishlist ? '/liste/creer' : '/creer'} />;
+  return <WelcomeScreen wishlist={wishlist} />;
 }

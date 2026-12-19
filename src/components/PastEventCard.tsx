@@ -19,7 +19,7 @@ export interface PastEventCardProps {
   pop?: boolean;
 }
 
-/** Une soirée passée, en carte compacte : un bout d'affiche à gauche, l'état des photos à droite. */
+/** Une soirée passée, en carte compacte : un bout d'affiche à gauche, l'état des photos à droite. Sert aussi à la liste d'envies, sur l'accueil. */
 export function PastEventCard({ title, color, motif = 'shapes', details, tag, tagHighlight, href, pop }: PastEventCardProps) {
   const router = useRouter();
   return (

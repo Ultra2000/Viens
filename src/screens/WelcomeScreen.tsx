@@ -9,10 +9,10 @@ import { FormError } from './StateViews';
 
 /**
  * « Organise ta soirée », avant d'avoir un compte : on demande juste un prénom,
- * puis on ouvre la création de la soirée.
+ * puis on ouvre la création de la soirée, ou de la liste d'envies (wishlist).
  * Le compte est rattaché au téléphone ; l'e-mail viendra plus tard (profil).
  */
-export function WelcomeScreen() {
+export function WelcomeScreen({ wishlist }: { wishlist?: boolean }) {
   const router = useRouter();
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -47,13 +47,15 @@ export function WelcomeScreen() {
         </HandNote>
         <KichillLogo size={52} />
         <T variant="body" color={colors.inkSoft} style={{ fontWeight: '500' }}>
-          Ta soirée, sans le groupe WhatsApp.
+          {wishlist ? 'Les bons cadeaux, sans doublon.' : 'Ta soirée, sans le groupe WhatsApp.'}
         </T>
       </View>
       <View style={{ gap: 8 }}>
-        <T variant="screenTitle">Organise une soirée en deux minutes</T>
+        <T variant="screenTitle">{wishlist ? 'Crée ta liste d’envies en deux minutes' : 'Organise une soirée en deux minutes'}</T>
         <T variant="body" color={colors.inkSoft}>
-          Une invitation à partager par lien. Tes potes répondent sans appli ni compte, et disent ce qu’ils ramènent.
+          {wishlist
+            ? 'Une liste à partager par lien. Tes potes choisissent ce qu’ils t’offrent, et c’est barré pour les autres.'
+            : 'Une invitation à partager par lien. Tes potes répondent sans appli ni compte, et disent ce qu’ils ramènent.'}
         </T>
       </View>
       <TextField
