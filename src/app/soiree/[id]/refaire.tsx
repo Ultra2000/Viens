@@ -49,6 +49,7 @@ function Formulaire({ party }: { party: Party }) {
         title: title.trim() || party.title,
         ...(sameTheme ? { color: party.color, kind: party.kind } : {}),
         ...(samePlace ? { where: party.place ?? '', city: party.city, address: party.address ?? '' } : {}),
+        approval: party.addressApproval ? '1' : '0',
         bring: sameItems || party.bringEnabled ? '1' : '0',
         copyItems: sameItems ? '1' : '0',
         reinvite: invited.length ? who : '',

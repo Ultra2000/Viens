@@ -3,6 +3,7 @@ import { Alert, Platform, Pressable, StyleSheet, TextInput, View } from 'react-n
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ApiError } from '@/api/client';
 import { Avatar, Button, Icon, IconButton, Screen, T } from '@/components';
+import { de } from '@/data/format';
 import { useChat } from '@/data/chat';
 import { notify } from '@/data/notify';
 import type { Chat, ChatMessage } from '@/data/types';
@@ -248,7 +249,7 @@ function Message({ message, onLongPress, onVote }: { message: ChatMessage; onLon
       <Pressable onLongPress={onLongPress} style={styles.poll}>
         <View style={styles.pollHead}>
           <T variant="smallBold" color={colors.inkMuted} style={{ fontSize: 11 }}>
-            {message.mine ? 'Ton sondage' : `Sondage de ${message.author.name}`}
+            {message.mine ? 'Ton sondage' : `Sondage ${de(message.author.name)}`}
           </T>
           <T variant="small" color={colors.inkMuted} style={{ fontSize: 11 }}>{`${poll.total} vote${poll.total > 1 ? 's' : ''}`}</T>
         </View>

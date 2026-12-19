@@ -2,13 +2,17 @@ import { View } from 'react-native';
 import { Button, EventPoster, Screen, T } from '@/components';
 import { colors } from '@/theme';
 
-/** Lien inconnu, soirée, tirage ou liste d'envies supprimés. */
-export function NotFound({ guest, draw, wishlist, pot }: { guest?: boolean; draw?: boolean; wishlist?: boolean; pot?: boolean }) {
-  const title = pot
+/** Adresse ou lien inconnu, soirée, tirage ou liste d'envies supprimés. */
+export function NotFound({ guest, draw, wishlist, pot, page }: { guest?: boolean; draw?: boolean; wishlist?: boolean; pot?: boolean; page?: boolean }) {
+  const title = page
+    ? 'Cette page n’existe pas'
+    : pot
     ? 'Ce cadeau commun est introuvable'
     : wishlist ? 'Cette liste est introuvable' : draw ? 'Ce tirage est introuvable' : 'Cette soirée est introuvable';
   const text =
-    guest && pot
+    page
+      ? 'Le lien est peut-être incomplet. Demande-le à la personne qui te l’a envoyé.'
+      : guest && pot
       ? 'Le lien est peut-être incomplet, ou le cadeau commun a été supprimé. Demande le lien à la personne qui l’organise.'
       : pot
         ? 'Il a peut-être été supprimé.'
@@ -32,11 +36,9 @@ export function NotFound({ guest, draw, wishlist, pot }: { guest?: boolean; draw
           {text}
         </T>
       </View>
-      {guest ? null : (
-        <Button variant="secondary" href="/">
-          Retour à l’accueil
-        </Button>
-      )}
+      <Button variant="secondary" href="/">
+        Retour à l’accueil
+      </Button>
     </Screen>
   );
 }

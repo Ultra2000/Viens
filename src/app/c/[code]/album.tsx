@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Image, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Button, EventPoster, HandNote, IconButton, partyMotif, Screen, T } from '@/components';
-import { formatLong } from '@/data/format';
+import { de, formatLong } from '@/data/format';
 import { shareLink } from '@/data/notify';
 import { usePhotoGallery } from '@/data/photos';
 import type { PartyPhoto } from '@/data/types';
@@ -123,7 +123,7 @@ function Tile({ photo, width, height, onPress }: { photo: PartyPhoto; width: num
     <Pressable
       onPress={onPress}
       accessibilityRole="imagebutton"
-      accessibilityLabel={`Photo de ${photo.author.name}`}
+      accessibilityLabel={`Photo ${de(photo.author.name)}`}
       style={[styles.tile, { width, height }]}
     >
       <Image source={{ uri: width > 300 ? photo.url : photo.thumbUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" />

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { Link, useLocalSearchParams } from 'expo-router';
+import { ApiError } from '@/api/client';
 import { Avatar, Button, HandNote, Icon, IconButton, partyMotif, PosterArt, Progress, Screen, T, TextField } from '@/components';
 import { hasStarted } from '@/data/parties';
 import { pickPhotos, refreshPartyCounts, uploadPhoto, type PickedPhoto } from '@/data/photos';
@@ -59,7 +60,7 @@ function Envoi({ code, invitation }: { code: string; invitation: Invitation }) {
         next = next.map((s, j) => (j === i ? { ...s, state: 'done' } : s));
       } catch (e) {
         next = next.map((s, j) => (j === i ? { ...s, state: 'failed' } : s));
-        setError(e instanceof Error ? e.message : 'Une erreur est survenue.');
+        setError(e instanceof ApiError ? e.message : 'Cette photo n’a pas pu être lue. Essaie avec une autre.');
         // Sans prénom, aucune ne passera : on s'arrête là.
         if (!known && !name.trim()) break;
       }

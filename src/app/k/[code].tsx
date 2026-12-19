@@ -3,6 +3,7 @@ import { Linking, Pressable, RefreshControl, StyleSheet, View } from 'react-nati
 import { useLocalSearchParams } from 'expo-router';
 import { ApiError } from '@/api/client';
 import { AvatarStack, Button, EventPoster, potMotif, Screen, T, TextField } from '@/components';
+import { de } from '@/data/format';
 import { paymentLabel } from '@/data/gifts';
 import { notify } from '@/data/notify';
 import { deadlineLabel, potProgress } from '@/data/pots';
@@ -131,7 +132,7 @@ function Cagnotte({ code, pot, loading, reload }: { code: string; pot: PotView; 
       {pot.note ? (
         <View style={styles.note}>
           <T variant="small" color={colors.inkMuted}>
-            {`Le mot de ${organizer}`}
+            {`Le mot ${de(organizer)}`}
           </T>
           <T variant="body">{pot.note}</T>
         </View>

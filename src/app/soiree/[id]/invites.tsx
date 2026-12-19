@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Avatar, Button, Card, CardRow, Chip, HandNote, IconButton, Screen, T } from '@/components';
-import { confirmAction, notify } from '@/data/notify';
+import { de } from '@/data/format';
+import { confirmAction, notify, shareMessage } from '@/data/notify';
 import { approveGuest, useParty } from '@/data/store';
 import type { Guest, Rsvp } from '@/data/types';
 import { colors, posterColors, radius, space, stroke } from '@/theme';
@@ -35,7 +36,9 @@ export default function Invites() {
   if (!party && error === 'Introuvable.') return <NotFound />;
   if (!party) return <ErrorScreen message={error ?? 'Soirée introuvable.'} onRetry={reload} />;
 
-  const counts: Record<Filter, number> = { all: party.guests.length, ...party.counts };
+  // Une réponse par ligne : les accompagnants ne sont pas comptés ici.
+  const answers = (r: Rsvp) => party.guests.filter((g) => g.rsvp === r).length;
+  const counts: Record<Filter, number> = { all: party.guests.length, yes: answers('yes'), maybe: answers('maybe'), no: answers('no') };
   const list = party.guests.filter((g) => filter === 'all' || g.rsvp === filter);
   const partyId = party.id;
   const waiting = party.addressApproval ? party.guests.filter((g) => isComing(g) && !g.approved).length : 0;
@@ -43,7 +46,7 @@ export default function Invites() {
   async function toggleApproval(g: Guest) {
     if (g.approved) {
       const ok = await confirmAction(
-        `Retirer la validation de ${g.name} ?`,
+        `Retirer la validation ${de(g.name)} ?`,
         `${g.name} ne verra plus l’adresse dans l’invitation. Si elle a déjà été notée ou reçue par e-mail, on ne peut pas la reprendre.`,
         'Retirer',
       );
@@ -65,9 +68,9 @@ export default function Invites() {
       footer={
         counts.maybe > 0 ? (
           <Button
-            icon="bell"
+            icon="send"
             shadowColor={posterColors[party.color]}
-            onPress={() => notify('Relance envoyée', 'Les relances arrivent bientôt.')}
+            onPress={() => shareMessage(party.title, `${party.title} : tu viens, finalement ? Dis-moi oui ou non ici : ${party.shareUrl}`, party.shareUrl)}
           >
             {`Relancer ${counts.maybe > 1 ? `les ${counts.maybe}` : 'le'} peut-être`}
           </Button>
@@ -123,7 +126,7 @@ export default function Invites() {
                 {party.addressApproval && isComing(g) ? (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={g.approved ? `Retirer la validation de ${g.name}` : `Valider ${g.name} et lui montrer l’adresse`}
+                    accessibilityLabel={g.approved ? `Retirer la validation ${de(g.name)}` : `Valider ${g.name} et lui montrer l’adresse`}
                     onPress={() => toggleApproval(g)}
                     disabled={approving === g.id}
                     hitSlop={6}

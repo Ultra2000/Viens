@@ -3,6 +3,7 @@ import { Pressable, RefreshControl, StyleSheet, View, type RefreshControlProps }
 import { useLocalSearchParams } from 'expo-router';
 import { ApiError } from '@/api/client';
 import { AddField, Avatar, Card, CardRow, GiftArt, giftMotif, HandNote, Icon, PosterArt, Screen, T } from '@/components';
+import { de } from '@/data/format';
 import { drawSubtitle, themeColor } from '@/data/gifts';
 import { confirmAction } from '@/data/notify';
 import { claimDraw, revealDraw, saveWishes, useDraw } from '@/data/store';
@@ -229,7 +230,7 @@ function MonTirage({ code, draw, refresh }: Props) {
 
       {recipient ? (
         <View style={{ gap: 8 }}>
-          <T variant="label" accessibilityRole="header">{`Les envies de ${recipient.name}`}</T>
+          <T variant="label" accessibilityRole="header">{`Les envies ${de(recipient.name)}`}</T>
           {recipient.wishes.length ? (
             <Card>
               {recipient.wishes.map((w, i) => (

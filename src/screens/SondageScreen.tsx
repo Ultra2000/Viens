@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Avatar, Button, Card, EventPoster, HandNote, Icon, partyMotif, Screen, T, TextField } from '@/components';
-import { formatDay, formatShort } from '@/data/format';
+import { formatDay, formatShort, placeLabel } from '@/data/format';
 import { registerForPush } from '@/data/push';
 import { GUEST_ACCOUNTS } from '@/data/session';
 import { voteDates } from '@/data/store';
@@ -77,6 +77,11 @@ export function SondageScreen({ code, invitation }: { code: string; invitation: 
 
       {invitation.gift ? <GiftSection code={code} invitation={invitation} gift={invitation.gift} /> : null}
 
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Icon name="pin" />
+        <T variant="body" style={{ flex: 1 }}>{placeLabel(invitation.place, invitation.city)}</T>
+      </View>
+
       {invitation.description ? (
         <T variant="body" color={colors.inkSoft} style={{ lineHeight: 21 }}>
           {invitation.description}
@@ -89,7 +94,9 @@ export function SondageScreen({ code, invitation }: { code: string; invitation: 
         <Card style={{ paddingVertical: 14, gap: 4 }}>
           <T variant="section">Merci {name.trim()} !</T>
           <T variant="body" color={colors.inkSoft}>
-            {invitation.host.name} te préviendra dès que la date sera choisie.
+            {GUEST_ACCOUNTS
+              ? `${invitation.host.name} te préviendra dès que la date sera choisie.`
+              : 'Garde ce lien : la date choisie s’affichera ici.'}
           </T>
           <Button variant="ghost" onPress={() => setEditing(true)} style={{ alignSelf: 'flex-start', marginLeft: -8 }}>
             Changer mes dispos

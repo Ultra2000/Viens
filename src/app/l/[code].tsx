@@ -3,6 +3,7 @@ import { Linking, Pressable, RefreshControl, StyleSheet, View } from 'react-nati
 import { useLocalSearchParams } from 'expo-router';
 import { ApiError } from '@/api/client';
 import { Button, EventPoster, Icon, Screen, T, wishlistMotif } from '@/components';
+import { de } from '@/data/format';
 import { confirmAction, notify } from '@/data/notify';
 import { releaseWish, reserveWish, useWishlistView } from '@/data/store';
 import type { WishlistView } from '@/data/types';
@@ -84,7 +85,7 @@ function Liste({ code, wishlist, loading, reload }: { code: string; wishlist: Wi
         titleSize={38}
         isHeading
         pop
-        note={`la liste de ${owner}`}
+        note={`la liste ${de(owner)}`}
       />
 
       {wishlist.isOwner ? (
@@ -109,7 +110,7 @@ function Liste({ code, wishlist, loading, reload }: { code: string; wishlist: Wi
       {wishlist.note ? (
         <View style={styles.note}>
           <T variant="small" color={colors.inkMuted}>
-            {`Le mot de ${owner}`}
+            {`Le mot ${de(owner)}`}
           </T>
           <T variant="body">{wishlist.note}</T>
         </View>

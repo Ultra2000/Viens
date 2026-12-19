@@ -6,7 +6,7 @@ import { Button, Card, CardRow, Chip, HandNote, IconButton, PosterArt, Screen, T
 import { createWishlist, type WishItemInput } from '@/data/store';
 import type { WishlistOccasion } from '@/data/types';
 import { MAX_WISH_ITEMS, occasionLabel, parseOccasion, WISHLIST_OCCASIONS, wishDetails } from '@/data/wishes';
-import { FormError } from '@/screens/StateViews';
+import { AccountGate, FormError } from '@/screens/StateViews';
 import { WishItemForm } from '@/screens/WishItemForm';
 import { colors, fonts, posterColorLabels, posterColors, radius, shadow, space, stroke, type PosterColor } from '@/theme';
 
@@ -14,6 +14,14 @@ const COLORS: PosterColor[] = ['pink', 'lime', 'lilac', 'tangerine'];
 
 /** Créer sa liste d'envies : les cadeaux qui feraient plaisir, puis un lien à partager aux amis. */
 export default function CreerListe() {
+  return (
+    <AccountGate welcome="/bienvenue?suite=liste">
+      <Formulaire />
+    </AccountGate>
+  );
+}
+
+function Formulaire() {
   const router = useRouter();
   const [occasion, setOccasion] = useState<WishlistOccasion>('anniversaire');
   const [title, setTitle] = useState(WISHLIST_OCCASIONS[0].title);
@@ -66,6 +74,7 @@ export default function CreerListe() {
       gap={14}
       footer={
         <View style={{ gap: 10 }}>
+          <FormError message={error} />
           <T variant="small" color={colors.inkMuted} style={{ textAlign: 'center' }}>
             {items.length
               ? 'Tu verras ce qui est pris, jamais par qui.'
@@ -179,8 +188,6 @@ export default function CreerListe() {
         multiline
         maxLength={280}
       />
-
-      <FormError message={error} />
     </Screen>
   );
 }

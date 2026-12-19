@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Avatar, Button, Card, CardRow, HandNote, IconButton, Screen, T } from '@/components';
+import { de } from '@/data/format';
 import { drawShareMessage, exchangeLabel, themeColor } from '@/data/gifts';
 import { confirmAction, notify, shareMessage } from '@/data/notify';
 import { deleteGiftExchange, releaseDrawParticipant, useGiftExchange } from '@/data/store';
@@ -50,7 +51,7 @@ function Suivi({ gift, loading, reload }: { gift: GiftExchange; loading: boolean
 
   async function release(p: GiftExchange['participants'][number]) {
     const ok = await confirmAction(
-      `Libérer le prénom de ${p.name} ?`,
+      `Libérer le prénom ${de(p.name)} ?`,
       `À faire si quelqu’un l’a pris par erreur. ${p.name} pourra le reprendre, le plus sûr avec son lien perso.`,
       'Libérer',
     );
@@ -169,7 +170,7 @@ function Suivi({ gift, loading, reload }: { gift: GiftExchange; loading: boolean
                   {p.claimed ? (
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={`Libérer le prénom de ${p.name}`}
+                      accessibilityLabel={`Libérer le prénom ${de(p.name)}`}
                       onPress={() => release(p)}
                       disabled={releasing === p.id}
                       hitSlop={6}

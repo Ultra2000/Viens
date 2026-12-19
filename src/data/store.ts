@@ -2,11 +2,12 @@
  * Données de l'app, chargées depuis l'API et gardées en cache en mémoire.
  * Les écrans lisent avec les hooks use…, et écrivent avec les fonctions async.
  */
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
-import { ApiError, request } from '@/api/client';
+import { useCallback, useSyncExternalStore } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { ApiError, request, SIGNED_OUT } from '@/api/client';
 import { getItem, setItem } from '@/api/storage';
 import type { PosterColor } from '@/theme';
-import { authToken, linkGuestAnswer, useSession } from './session';
+import { authToken, linkGuestAnswer, refreshProfile, useSession } from './session';
 import { clearBadge } from './push';
 import type {
   ActivityFeed,
@@ -112,11 +113,12 @@ function putParty(party: Party) {
 
 /* ---------------------------------------------------------------- Organisateur */
 
-export async function loadParties() {
-  set((s) => ({ ...s, parties: { ...s.parties, loading: true, error: null } }));
+export async function loadParties(quiet = false) {
+  set((s) => ({ ...s, parties: { ...s.parties, loading: !quiet, error: null } }));
   try {
     const data = await request<Party[]>('/parties', { token: authToken() });
     set((s) => ({ ...s, parties: { data, loading: false, error: null } }));
+    refreshProfile();
   } catch (e) {
     set((s) => ({ ...s, parties: { ...s.parties, loading: false, error: message(e) } }));
   }
@@ -126,17 +128,17 @@ export async function loadParties() {
 export function useParties() {
   const session = useSession();
   const parties = useStore((s) => s.parties);
-  const signedIn = session.status === 'signedIn';
+  const token = session.token;
 
-  useEffect(() => {
-    if (signedIn) loadParties();
-  }, [signedIn, session.token]);
+  useFocusEffect(useCallback(() => {
+    if (token) loadParties(!!state.parties.data);
+  }, [token]));
 
-  return { ...parties, reload: loadParties };
+  return { ...parties, reload: useCallback(() => loadParties(), []) };
 }
 
-export async function loadParty(id: string) {
-  set((s) => ({ ...s, details: { ...s.details, [id]: { ...(s.details[id] ?? empty), loading: true, error: null } } }));
+export async function loadParty(id: string, quiet = false) {
+  set((s) => ({ ...s, details: { ...s.details, [id]: { ...(s.details[id] ?? empty), loading: !quiet, error: null } } }));
   try {
     putParty(await request<Party>(`/parties/${id}`, { token: authToken() }));
   } catch (e) {
@@ -150,15 +152,16 @@ export function useParty(id: string | undefined) {
   const detail = useStore((s) => (id ? s.details[id] : undefined));
   const fromList = useStore((s) => s.parties.data?.find((p) => p.id === id));
   const signedIn = session.status === 'signedIn';
+  const signedOut = session.status === 'signedOut';
 
-  useEffect(() => {
-    if (id && signedIn) loadParty(id);
-  }, [id, signedIn]);
+  useFocusEffect(useCallback(() => {
+    if (id && signedIn) loadParty(id, !!state.details[id]?.data);
+  }, [id, signedIn]));
 
   return {
     data: detail?.data ?? fromList ?? null,
-    loading: detail?.loading ?? true,
-    error: detail?.error ?? null,
+    loading: signedOut ? false : (detail?.loading ?? true),
+    error: signedOut ? SIGNED_OUT : (detail?.error ?? null),
     reload: useCallback(() => (id ? loadParty(id) : Promise.resolve()), [id]),
   };
 }
@@ -374,7 +377,7 @@ export async function guestHeaders(code: string) {
   return { token: authToken(), guestToken, giftKey };
 }
 
-async function loadInvitation(code: string, giftKey?: string, guestToken?: string) {
+async function loadInvitation(code: string, giftKey?: string, guestToken?: string, quiet = false) {
   // Réponse donnée sur le web, reprise dans l'app. Celle déjà connue de cet appareil passe avant.
   const imported = !!guestToken && !(await getItem(guestTokenKey(code)).catch(() => null));
   if (imported) {
@@ -383,7 +386,7 @@ async function loadInvitation(code: string, giftKey?: string, guestToken?: strin
   if (giftKey) await setItem(giftKeyKey(code), giftKey).catch(() => undefined);
   set((s) => ({
     ...s,
-    invitations: { ...s.invitations, [code]: { ...(s.invitations[code] ?? empty), loading: true, error: null } },
+    invitations: { ...s.invitations, [code]: { ...(s.invitations[code] ?? empty), loading: !quiet, error: null } },
   }));
   try {
     const data = await request<Invitation>(`/invitations/${code}`, await guestHeaders(code));
@@ -427,9 +430,9 @@ export function useInvitation(code: string | undefined, giftKey?: string, guestT
   const session = useSession();
   const ready = session.status !== 'loading';
 
-  useEffect(() => {
-    if (code && ready) loadInvitation(code, giftKey, guestToken);
-  }, [code, ready, giftKey, guestToken]);
+  useFocusEffect(useCallback(() => {
+    if (code && ready) loadInvitation(code, giftKey, guestToken, !!state.invitations[code]?.data);
+  }, [code, ready, giftKey, guestToken]));
 
   return {
     data: resource?.data ?? null,
@@ -515,8 +518,8 @@ function putGift(gift: GiftExchange) {
   }));
 }
 
-export async function loadGiftExchanges() {
-  set((s) => ({ ...s, gifts: { ...s.gifts, loading: true, error: null } }));
+export async function loadGiftExchanges(quiet = false) {
+  set((s) => ({ ...s, gifts: { ...s.gifts, loading: !quiet, error: null } }));
   try {
     const data = await request<GiftExchange[]>('/gift-exchanges', { token: authToken() });
     set((s) => ({ ...s, gifts: { data, loading: false, error: null } }));
@@ -529,19 +532,19 @@ export async function loadGiftExchanges() {
 export function useGiftExchanges() {
   const session = useSession();
   const gifts = useStore((s) => s.gifts);
-  const signedIn = session.status === 'signedIn';
+  const token = session.token;
 
-  useEffect(() => {
-    if (signedIn) loadGiftExchanges();
-  }, [signedIn, session.token]);
+  useFocusEffect(useCallback(() => {
+    if (token) loadGiftExchanges(!!state.gifts.data);
+  }, [token]));
 
-  return { ...gifts, reload: loadGiftExchanges };
+  return { ...gifts, reload: useCallback(() => loadGiftExchanges(), []) };
 }
 
-async function loadGiftExchange(id: string) {
+async function loadGiftExchange(id: string, quiet = false) {
   set((s) => ({
     ...s,
-    giftDetails: { ...s.giftDetails, [id]: { ...(s.giftDetails[id] ?? empty), loading: true, error: null } },
+    giftDetails: { ...s.giftDetails, [id]: { ...(s.giftDetails[id] ?? empty), loading: !quiet, error: null } },
   }));
   try {
     putGift(await request<GiftExchange>(`/gift-exchanges/${id}`, { token: authToken() }));
@@ -559,15 +562,16 @@ export function useGiftExchange(id: string | undefined) {
   const detail = useStore((s) => (id ? s.giftDetails[id] : undefined));
   const fromList = useStore((s) => s.gifts.data?.find((g) => g.id === id));
   const signedIn = session.status === 'signedIn';
+  const signedOut = session.status === 'signedOut';
 
-  useEffect(() => {
-    if (id && signedIn) loadGiftExchange(id);
-  }, [id, signedIn]);
+  useFocusEffect(useCallback(() => {
+    if (id && signedIn) loadGiftExchange(id, !!state.giftDetails[id]?.data);
+  }, [id, signedIn]));
 
   return {
     data: detail?.data ?? fromList ?? null,
-    loading: detail?.loading ?? true,
-    error: detail?.error ?? null,
+    loading: signedOut ? false : (detail?.loading ?? true),
+    error: signedOut ? SIGNED_OUT : (detail?.error ?? null),
     reload: useCallback(() => (id ? loadGiftExchange(id) : Promise.resolve()), [id]),
   };
 }
@@ -631,8 +635,8 @@ async function drawRequest(code: string, path: '' | '/claim' | '/reveal' | '/wis
   });
 }
 
-async function loadDraw(code: string) {
-  set((s) => ({ ...s, draws: { ...s.draws, [code]: { ...(s.draws[code] ?? empty), loading: true, error: null } } }));
+async function loadDraw(code: string, quiet = false) {
+  set((s) => ({ ...s, draws: { ...s.draws, [code]: { ...(s.draws[code] ?? empty), loading: !quiet, error: null } } }));
   try {
     putDraw(code, await drawRequest(code, ''));
   } catch (e) {
@@ -647,9 +651,9 @@ export function useDraw(code: string | undefined) {
   const session = useSession();
   const ready = session.status !== 'loading';
 
-  useEffect(() => {
-    if (code && ready) loadDraw(code);
-  }, [code, ready]);
+  useFocusEffect(useCallback(() => {
+    if (code && ready) loadDraw(code, !!state.draws[code]?.data);
+  }, [code, ready]));
 
   return {
     data: resource?.data ?? null,
@@ -702,8 +706,8 @@ function putWishlist(wishlist: Wishlist) {
   }));
 }
 
-export async function loadWishlists() {
-  set((s) => ({ ...s, wishlists: { ...s.wishlists, loading: true, error: null } }));
+export async function loadWishlists(quiet = false) {
+  set((s) => ({ ...s, wishlists: { ...s.wishlists, loading: !quiet, error: null } }));
   try {
     const data = await request<Wishlist[]>('/wishlists', { token: authToken() });
     set((s) => ({ ...s, wishlists: { data, loading: false, error: null } }));
@@ -716,19 +720,19 @@ export async function loadWishlists() {
 export function useWishlists() {
   const session = useSession();
   const wishlists = useStore((s) => s.wishlists);
-  const signedIn = session.status === 'signedIn';
+  const token = session.token;
 
-  useEffect(() => {
-    if (signedIn) loadWishlists();
-  }, [signedIn, session.token]);
+  useFocusEffect(useCallback(() => {
+    if (token) loadWishlists(!!state.wishlists.data);
+  }, [token]));
 
-  return { ...wishlists, reload: loadWishlists };
+  return { ...wishlists, reload: useCallback(() => loadWishlists(), []) };
 }
 
-async function loadWishlist(id: string) {
+async function loadWishlist(id: string, quiet = false) {
   set((s) => ({
     ...s,
-    wishlistDetails: { ...s.wishlistDetails, [id]: { ...(s.wishlistDetails[id] ?? empty), loading: true, error: null } },
+    wishlistDetails: { ...s.wishlistDetails, [id]: { ...(s.wishlistDetails[id] ?? empty), loading: !quiet, error: null } },
   }));
   try {
     putWishlist(await request<Wishlist>(`/wishlists/${id}`, { token: authToken() }));
@@ -746,15 +750,16 @@ export function useWishlist(id: string | undefined) {
   const detail = useStore((s) => (id ? s.wishlistDetails[id] : undefined));
   const fromList = useStore((s) => s.wishlists.data?.find((w) => w.id === id));
   const signedIn = session.status === 'signedIn';
+  const signedOut = session.status === 'signedOut';
 
-  useEffect(() => {
-    if (id && signedIn) loadWishlist(id);
-  }, [id, signedIn]);
+  useFocusEffect(useCallback(() => {
+    if (id && signedIn) loadWishlist(id, !!state.wishlistDetails[id]?.data);
+  }, [id, signedIn]));
 
   return {
     data: detail?.data ?? fromList ?? null,
-    loading: detail?.loading ?? true,
-    error: detail?.error ?? null,
+    loading: signedOut ? false : (detail?.loading ?? true),
+    error: signedOut ? SIGNED_OUT : (detail?.error ?? null),
     reload: useCallback(() => (id ? loadWishlist(id) : Promise.resolve()), [id]),
   };
 }
@@ -818,10 +823,10 @@ function putWishlistView(code: string, data: WishlistView) {
   set((s) => ({ ...s, wishlistViews: { ...s.wishlistViews, [code]: { data, loading: false, error: null } } }));
 }
 
-async function loadWishlistView(code: string) {
+async function loadWishlistView(code: string, quiet = false) {
   set((s) => ({
     ...s,
-    wishlistViews: { ...s.wishlistViews, [code]: { ...(s.wishlistViews[code] ?? empty), loading: true, error: null } },
+    wishlistViews: { ...s.wishlistViews, [code]: { ...(s.wishlistViews[code] ?? empty), loading: !quiet, error: null } },
   }));
   try {
     const wishToken = await getItem(wishTokenKey(code)).catch(() => null);
@@ -841,9 +846,9 @@ export function useWishlistView(code: string | undefined) {
   const session = useSession();
   const ready = session.status !== 'loading';
 
-  useEffect(() => {
-    if (code && ready) loadWishlistView(code);
-  }, [code, ready]);
+  useFocusEffect(useCallback(() => {
+    if (code && ready) loadWishlistView(code, !!state.wishlistViews[code]?.data);
+  }, [code, ready]));
 
   return {
     data: resource?.data ?? null,
@@ -889,8 +894,8 @@ function putPot(pot: Pot) {
   }));
 }
 
-export async function loadPots() {
-  set((s) => ({ ...s, pots: { ...s.pots, loading: true, error: null } }));
+export async function loadPots(quiet = false) {
+  set((s) => ({ ...s, pots: { ...s.pots, loading: !quiet, error: null } }));
   try {
     const data = await request<Pot[]>('/pots', { token: authToken() });
     set((s) => ({ ...s, pots: { data, loading: false, error: null } }));
@@ -904,17 +909,17 @@ export function usePots() {
   const signedIn = useSession().status === 'signedIn';
   const pots = useStore((s) => s.pots);
 
-  useEffect(() => {
-    if (signedIn) loadPots();
-  }, [signedIn]);
+  useFocusEffect(useCallback(() => {
+    if (signedIn) loadPots(!!state.pots.data);
+  }, [signedIn]));
 
-  return { ...pots, reload: loadPots };
+  return { ...pots, reload: useCallback(() => loadPots(), []) };
 }
 
-async function loadPot(id: string) {
+async function loadPot(id: string, quiet = false) {
   set((s) => ({
     ...s,
-    potDetails: { ...s.potDetails, [id]: { ...(s.potDetails[id] ?? empty), loading: true, error: null } },
+    potDetails: { ...s.potDetails, [id]: { ...(s.potDetails[id] ?? empty), loading: !quiet, error: null } },
   }));
   try {
     putPot(await request<Pot>(`/pots/${id}`, { token: authToken() }));
@@ -927,18 +932,20 @@ async function loadPot(id: string) {
 }
 
 export function usePot(id: string | undefined) {
-  const signedIn = useSession().status === 'signedIn';
+  const session = useSession();
+  const signedIn = session.status === 'signedIn';
+  const signedOut = session.status === 'signedOut';
   const detail = useStore((s) => (id ? s.potDetails[id] : undefined));
   const fromList = useStore((s) => s.pots.data?.find((p) => p.id === id));
 
-  useEffect(() => {
-    if (id && signedIn) loadPot(id);
-  }, [id, signedIn]);
+  useFocusEffect(useCallback(() => {
+    if (id && signedIn) loadPot(id, !!state.potDetails[id]?.data);
+  }, [id, signedIn]));
 
   return {
     data: detail?.data ?? fromList ?? null,
-    loading: detail?.loading ?? true,
-    error: detail?.error ?? null,
+    loading: signedOut ? false : (detail?.loading ?? true),
+    error: signedOut ? SIGNED_OUT : (detail?.error ?? null),
     reload: useCallback(() => (id ? loadPot(id) : Promise.resolve()), [id]),
   };
 }
@@ -995,10 +1002,10 @@ function putPotView(code: string, data: PotView) {
   set((s) => ({ ...s, potViews: { ...s.potViews, [code]: { data, loading: false, error: null } } }));
 }
 
-async function loadPotView(code: string) {
+async function loadPotView(code: string, quiet = false) {
   set((s) => ({
     ...s,
-    potViews: { ...s.potViews, [code]: { ...(s.potViews[code] ?? empty), loading: true, error: null } },
+    potViews: { ...s.potViews, [code]: { ...(s.potViews[code] ?? empty), loading: !quiet, error: null } },
   }));
   try {
     const potToken = await getItem(potTokenKey(code)).catch(() => null);
@@ -1017,9 +1024,9 @@ export function usePotView(code: string | undefined) {
   const resource = useStore((s) => (code ? s.potViews[code] : undefined));
   const ready = useSession().status !== 'loading';
 
-  useEffect(() => {
-    if (code && ready) loadPotView(code);
-  }, [code, ready]);
+  useFocusEffect(useCallback(() => {
+    if (code && ready) loadPotView(code, !!state.potViews[code]?.data);
+  }, [code, ready]));
 
   return {
     data: resource?.data ?? null,

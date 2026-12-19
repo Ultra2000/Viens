@@ -3,6 +3,8 @@ import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { Avatar, Icon, IconButton, Screen, T, type IconName } from '@/components';
 import { formatAgo } from '@/data/format';
+import { SIGNED_OUT } from '@/api/client';
+import { useSession } from '@/data/session';
 import { loadActivity, markActivityRead, useActivity } from '@/data/store';
 import type { ActivityItem } from '@/data/types';
 import { PushPrompt } from '@/screens/GuestAccount';
@@ -21,12 +23,14 @@ const KIND_ICON: Record<ActivityItem['kind'], IconName> = {
 /** Fil d'activité de l'organisateur : réponses, votes, participations, tirages, listes d'envies. */
 export default function Activite() {
   const router = useRouter();
+  const session = useSession();
   const { data, loading, error, reload } = useActivity();
   // Les lignes non lues à l'ouverture restent en évidence tant que l'écran est affiché.
   const [freshIds, setFreshIds] = useState<Set<string> | null>(null);
 
   // À l'ouverture : on recharge, on retient ce qui était nouveau, puis on marque tout comme lu.
   useEffect(() => {
+    if (session.status !== 'signedIn') return;
     let active = true;
     loadActivity().then((feed) => {
       if (!active || !feed) return;
@@ -36,9 +40,10 @@ export default function Activite() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [session.status]);
 
-  if (!data && loading) return <LoadingScreen />;
+  if (session.status === 'signedOut') return <ErrorScreen message={SIGNED_OUT} onRetry={reload} />;
+  if (!data && (loading || session.status === 'loading')) return <LoadingScreen />;
   if (!data) return <ErrorScreen message={error ?? 'Impossible de charger l’activité.'} onRetry={reload} />;
 
   const fresh = data.items.filter((i) => freshIds?.has(i.id));

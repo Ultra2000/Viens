@@ -113,7 +113,14 @@ async function shrink(photo: PickedPhoto): Promise<PickedPhoto> {
   const context = ImageManipulator.manipulate(photo.uri);
   const longest = Math.max(photo.width, photo.height);
   if (longest > MAX_SIDE) {
-    context.resize(photo.width >= photo.height ? { width: MAX_SIDE, height: null } : { width: null, height: MAX_SIDE });
+    if (Platform.OS === 'web') {
+      // Sur le web, un côté à null fait échouer la réduction : on calcule les deux.
+      const scale = MAX_SIDE / longest;
+      context.resize({ width: Math.round(photo.width * scale), height: Math.round(photo.height * scale) });
+    } else {
+      // Sur téléphone, un seul côté : les proportions restent justes même si la photo est tournée.
+      context.resize(photo.width >= photo.height ? { width: MAX_SIDE, height: null } : { width: null, height: MAX_SIDE });
+    }
   }
   const image = await context.renderAsync();
   const saved = await image.saveAsync({ compress: 0.8, format: SaveFormat.JPEG });

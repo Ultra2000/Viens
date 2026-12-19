@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { Link } from 'expo-router';
 import { ApiError } from '@/api/client';
 import { Avatar, Button, Card, EventPoster, Icon, partyMotif, RsvpPicker, Screen, T, TextField } from '@/components';
@@ -223,7 +223,10 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
           <Icon name="pin" />
           <T variant="body" style={{ flex: 1 }}>
             {invitation.address ? (
-              <T variant="bodyStrong">{invitation.address}</T>
+              <>
+                <T variant="bodyStrong">{invitation.address}</T>
+                <T variant="body" color={colors.inkMuted}>{` · ${placeLabel(invitation.place, invitation.city)}`}</T>
+              </>
             ) : (
               <>
                 {placeLabel(invitation.place, invitation.city)}
@@ -275,9 +278,11 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
             </T>
           ) : null}
           {invitation.kittyUrl ? (
-            <T variant="body" color={colors.inkSoft}>
-              Cagnotte : {invitation.kittyUrl}
-            </T>
+            <Pressable accessibilityRole="link" onPress={() => Linking.openURL(invitation.kittyUrl!)} hitSlop={6}>
+              <T variant="body" color={colors.inkSoft}>
+                Cagnotte : <T variant="bodyStrong" color={colors.violet}>{invitation.kittyUrl}</T>
+              </T>
+            </Pressable>
           ) : null}
           {invitation.me.email && invitation.me.rsvp !== 'no' ? (
             <T variant="small" color={colors.inkMuted}>

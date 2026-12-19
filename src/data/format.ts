@@ -81,6 +81,12 @@ export function upcomingWeekendEvenings(count: number, from = new Date()) {
   return out;
 }
 
+/** « de Léa », « d’Inès » : pour écrire un prénom après « de ». */
+export function de(name: string) {
+  const first = name.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return /^([aeiouœæ]|y(?![aeiou]))/.test(first) ? `d’${name}` : `de ${name}`;
+}
+
 export function initials(name: string) {
   const parts = name.trim().split(/\s+/);
   const s = parts.length > 1 ? parts[0][0] + parts[1][0] : name.trim().slice(0, 2);

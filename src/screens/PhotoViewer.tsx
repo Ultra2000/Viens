@@ -1,6 +1,6 @@
 import { Image, Modal, StyleSheet, View } from 'react-native';
 import { Avatar, Button, IconButton, T } from '@/components';
-import { formatAgo } from '@/data/format';
+import { de, formatAgo } from '@/data/format';
 import type { PartyPhoto } from '@/data/types';
 import { colors } from '@/theme';
 
@@ -18,7 +18,7 @@ export function PhotoViewer({
     <Modal visible={!!photo} animationType="fade" transparent onRequestClose={onClose}>
       {photo ? (
         <View style={styles.viewer}>
-          <Image source={{ uri: photo.url }} style={styles.full} resizeMode="contain" accessibilityLabel={`Photo de ${photo.author.name}`} />
+          <Image source={{ uri: photo.url }} style={styles.full} resizeMode="contain" accessibilityLabel={`Photo ${de(photo.author.name)}`} />
           <View style={styles.bar}>
             <Avatar person={photo.author} size={32} />
             <View style={{ flex: 1 }}>

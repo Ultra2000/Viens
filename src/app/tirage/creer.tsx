@@ -8,7 +8,7 @@ import { GIFT_THEMES, themeColor } from '@/data/gifts';
 import { useSession } from '@/data/session';
 import { createGiftExchange, useParties } from '@/data/store';
 import type { GiftTheme } from '@/data/types';
-import { FormError } from '@/screens/StateViews';
+import { AccountGate, FormError } from '@/screens/StateViews';
 import { colors, fonts, posterColors, radius, shadow, space, stroke, type PosterColor } from '@/theme';
 
 const BUDGETS = ['10', '20', '30', 'autre'] as const;
@@ -32,6 +32,14 @@ function christmasEve(now = new Date()) {
 
 /** 7 · Tirage de cadeaux — préparer (hôte) */
 export default function PreparerTirage() {
+  return (
+    <AccountGate>
+      <Formulaire />
+    </AccountGate>
+  );
+}
+
+function Formulaire() {
   const router = useRouter();
   const session = useSession();
   const hostName = session.status === 'signedIn' ? session.user.name : 'Toi';
@@ -79,7 +87,7 @@ export default function PreparerTirage() {
   const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
   const label = (name: string) => (hostIn && name === hostName ? 'Toi' : name);
   const budgetValue = budget === 'autre' ? Number.parseInt(customBudget, 10) || null : Number(budget);
-  const canLaunch = title.trim().length > 0 && everyone.length >= MIN_PARTICIPANTS && !busy;
+  const canLaunch = title.trim().length > 0 && everyone.length + (newName.trim() ? 1 : 0) >= MIN_PARTICIPANTS && !busy;
 
   function pickTheme(id: GiftTheme) {
     // Le nom suit le thème tant que l'utilisateur ne l'a pas personnalisé.
@@ -120,6 +128,12 @@ export default function PreparerTirage() {
     : 'Un couple, des colocs ? Évite qu’ils se tirent entre eux.';
 
   async function launch() {
+    // Un prénom tapé sans appuyer sur « + » compte aussi.
+    const pending = newName.trim().replace(/\s+/g, ' ');
+    if (pending && everyone.some((n) => same(n, pending))) {
+      setError(`${pending} est déjà dans la liste. Ajoute une initiale pour les distinguer.`);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -130,7 +144,7 @@ export default function PreparerTirage() {
         partyId: exchange.partyId,
         exchangeAt: exchange.partyId ? null : exchange.at,
         hostTakesPart: hostIn,
-        participants: names,
+        participants: pending ? [...names, pending] : names,
         exclusions,
       });
       router.replace(`/tirage/${gift.id}`);
@@ -145,6 +159,7 @@ export default function PreparerTirage() {
       gap={14}
       footer={
         <View style={{ gap: 10 }}>
+          <FormError message={error} />
           <T variant="small" color={colors.inkMuted} style={{ textAlign: 'center' }}>
             Personne, même pas toi, ne saura qui offre à qui.
           </T>
@@ -349,8 +364,6 @@ export default function PreparerTirage() {
           </CardRow>
         ) : null}
       </Card>
-
-      <FormError message={error} />
     </Screen>
   );
 }

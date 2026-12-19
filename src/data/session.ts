@@ -65,6 +65,14 @@ export async function restoreSession() {
   }
 }
 
+/** Démarrage hors ligne : le profil est vide. On le relit dès que le serveur répond. */
+export async function refreshProfile() {
+  if (state.status !== 'signedIn' || state.user.id !== 0) return;
+  const token = state.token;
+  const user = await request<User>('/me', { token }).catch(() => null);
+  if (user && state.token === token) set({ status: 'signedIn', user, token });
+}
+
 async function signIn(token: string, user: User) {
   await setItem(TOKEN_KEY, token);
   set({ status: 'signedIn', user, token });

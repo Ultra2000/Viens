@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Icon, T } from '@/components';
-import { formatAgo } from '@/data/format';
+import { de, formatAgo } from '@/data/format';
 import type { PartyMessage, Person } from '@/data/types';
 import { colors, fonts, radius, stroke } from '@/theme';
 
@@ -19,7 +19,7 @@ export function HostMessages({ host, messages, accent }: { host: Person; message
       <View style={styles.head}>
         <Icon name="bell" size={18} />
         <T variant="smallBold" style={{ flex: 1 }}>
-          {`Le mot de ${host.name}`}
+          {`Le mot ${de(host.name)}`}
         </T>
         <T variant="small" color={colors.inkMuted}>
           {formatAgo(latest.at)}

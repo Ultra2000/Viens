@@ -18,7 +18,7 @@ import {
 } from '@/components';
 import { missingSummary } from '@/data/bring';
 import { formatRelative, formatShort } from '@/data/format';
-import { notify } from '@/data/notify';
+import { confirmAction, notify } from '@/data/notify';
 import { fixDate, useParty } from '@/data/store';
 import type { DateOption } from '@/data/types';
 import { isOver } from '@/data/parties';
@@ -51,6 +51,12 @@ export default function GestionSoiree() {
     : `Sondage de dates · ${party.pollRespondents ?? 0} réponse${(party.pollRespondents ?? 0) > 1 ? 's' : ''}`;
 
   async function choose(option: DateOption) {
+    const ok = await confirmAction(
+      `Choisir ${formatShort(option.at)} ?`,
+      'Le sondage se termine, et tes invités sont prévenus de la date.',
+      'Choisir cette date',
+    );
+    if (!ok) return;
     setFixing(option.id);
     try {
       await fixDate(party!.id, option.at);

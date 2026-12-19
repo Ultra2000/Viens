@@ -3,7 +3,7 @@ import { Image, Pressable, RefreshControl, StyleSheet, View } from 'react-native
 import { useRouter } from 'expo-router';
 import { Button, HandNote, IconButton, Screen, T } from '@/components';
 import { confirmAction, notify } from '@/data/notify';
-import { formatFullDate } from '@/data/format';
+import { de, formatFullDate } from '@/data/format';
 import { deletePhoto, refreshPartyCounts, saveAlbum, usePhotoGallery } from '@/data/photos';
 import type { PartyPhoto } from '@/data/types';
 import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
@@ -149,7 +149,7 @@ export function PhotoGalleryScreen({ code, partyId }: { code: string; partyId?: 
                   onLongPress={() => setOpen(photo)}
                   accessibilityRole={isHost ? 'checkbox' : 'imagebutton'}
                   accessibilityState={isHost ? { checked: on } : undefined}
-                  accessibilityLabel={`Photo ${i + 1}, de ${photo.author.name}${on ? ', choisie pour l’album' : ''}`}
+                  accessibilityLabel={`Photo ${i + 1}, ${de(photo.author.name)}${on ? ', choisie pour l’album' : ''}`}
                   style={[styles.tile, { width: size, height: size, borderWidth: on ? 3 : stroke }]}
                 >
                   <Image source={{ uri: photo.thumbUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" />

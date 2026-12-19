@@ -41,7 +41,7 @@ export function PartyOverScreen({ party }: { party: Party }) {
       <EventPoster title="Merci d’être venus" color={party.color} motif={partyMotif(party.kind)} height={100} titleSize={28} badge="Terminée" pop />
 
       <View accessibilityLabel="Bilan" style={styles.stats}>
-        <StatCard value={came.length} label={came.length > 1 ? 'sont venus' : 'est venu'} highlight />
+        <StatCard value={party.counts.yes} label={party.counts.yes > 1 ? 'sont venus' : 'est venu'} highlight />
         <StatCard value={photos} label={photos > 1 ? 'photos' : 'photo'} />
         <StatCard value={authors} label={authors > 1 ? 'ont partagé' : 'a partagé'} />
       </View>

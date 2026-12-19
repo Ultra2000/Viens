@@ -2,16 +2,17 @@
  * Cadeau commun sans soirée : occasions et petits textes partagés par les écrans.
  */
 import type { PosterColor } from '@/theme';
+import { de } from './format';
 import { occasionLabel } from './wishes';
 import type { Pot, PotOccasion } from './types';
 
 /** Les occasions proposées à la création : nom suggéré (selon le prénom) et couleur. */
 export const POT_OCCASIONS: { id: PotOccasion; label: string; title: (name: string) => string; color: PosterColor }[] = [
-  { id: 'anniversaire', label: 'Anniversaire', title: (n) => `L’anniv de ${n}`, color: 'pink' },
-  { id: 'depart', label: 'Départ', title: (n) => `Le pot de départ de ${n}`, color: 'lime' },
-  { id: 'naissance', label: 'Naissance', title: (n) => `La naissance de ${n}`, color: 'lilac' },
-  { id: 'mariage', label: 'Mariage', title: (n) => `Le mariage de ${n}`, color: 'tangerine' },
-  { id: 'autre', label: 'Autre', title: (n) => `Le cadeau de ${n}`, color: 'lilac' },
+  { id: 'anniversaire', label: 'Anniversaire', title: (n) => `L’anniv ${de(n)}`, color: 'pink' },
+  { id: 'depart', label: 'Départ', title: (n) => `Le pot de départ ${de(n)}`, color: 'lime' },
+  { id: 'naissance', label: 'Naissance', title: (n) => `La naissance ${de(n)}`, color: 'lilac' },
+  { id: 'mariage', label: 'Mariage', title: (n) => `Le mariage ${de(n)}`, color: 'tangerine' },
+  { id: 'autre', label: 'Autre', title: (n) => `Le cadeau ${de(n)}`, color: 'lilac' },
 ];
 
 /** Le nom suggéré : « Le pot de départ de Léa », ou « Cadeau commun » tant qu'on n'a pas le prénom. */

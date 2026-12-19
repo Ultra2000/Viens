@@ -7,7 +7,7 @@ import { formatDay, formatShort, upcomingWeekendEvenings } from '@/data/format';
 import { registerForPush } from '@/data/push';
 import { createParty } from '@/data/store';
 import type { PartyKind } from '@/data/types';
-import { FormError } from '@/screens/StateViews';
+import { AccountGate, FormError } from '@/screens/StateViews';
 import {
   colors,
   fonts,
@@ -40,6 +40,7 @@ type FromParams = {
   where?: string;
   city?: string;
   address?: string;
+  approval?: '0' | '1';
   bring?: '0' | '1';
   copyItems?: '0' | '1';
   reinvite?: 'came' | 'all' | '';
@@ -48,6 +49,14 @@ type FromParams = {
 
 /** 2 · Créer une soirée */
 export default function Creer() {
+  return (
+    <AccountGate>
+      <Formulaire />
+    </AccountGate>
+  );
+}
+
+function Formulaire() {
   const router = useRouter();
   const from = useLocalSearchParams<FromParams>();
   const suggestions = useMemo(() => upcomingWeekendEvenings(8), []);
@@ -59,9 +68,10 @@ export default function Creer() {
   const [dateCount, setDateCount] = useState(3);
   const [dates, setDates] = useState<string[]>(suggestions.slice(0, 2));
   const [where, setWhere] = useState(from.where || from.city || '');
+  const [address, setAddress] = useState(from.address ?? '');
   const [bring, setBring] = useState(from.bring !== '0');
   const [kitty, setKitty] = useState(false);
-  const [approval, setApproval] = useState(false);
+  const [approval, setApproval] = useState(from.approval === '1');
   const [plusOnes, setPlusOnes] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -90,7 +100,7 @@ export default function Creer() {
     setBusy(true);
     setError(null);
     try {
-      // L'adresse privée de l'ancienne soirée ne suit que si le lieu n'a pas changé.
+      // La ville de l'ancienne soirée ne suit que si le lieu n'a pas changé.
       const samePlace = !!from.from && where.trim() === (from.where || from.city || '');
       const party = await createParty({
         title,
@@ -99,11 +109,12 @@ export default function Creer() {
         dates,
         poll,
         where,
+        address: address.trim(),
         bringEnabled: bring,
         kittyEnabled: kitty,
         addressApproval: approval,
         maxPlusOnes: plusOnes,
-        ...(samePlace ? { city: from.city, address: from.address } : {}),
+        ...(samePlace ? { city: from.city } : {}),
         ...(from.from
           ? {
               fromPartyId: from.from,
@@ -125,9 +136,12 @@ export default function Creer() {
     <Screen
       gap={14}
       footer={
-        <Button onPress={submit} disabled={!canCreate || busy} shadowColor={cover}>
-          {busy ? 'Création…' : 'Créer et partager le lien'}
-        </Button>
+        <View style={{ gap: 8 }}>
+          <FormError message={error} />
+          <Button onPress={submit} disabled={!canCreate || busy} shadowColor={cover}>
+            {busy ? 'Création…' : 'Créer et partager le lien'}
+          </Button>
+        </View>
       }
     >
       <View style={styles.header}>
@@ -250,7 +264,22 @@ export default function Creer() {
         </T>
       </View>
 
-      <TextField label="Où ?" value={where} onChangeText={setWhere} placeholder="Adresse ou « chez moi »" />
+      <View style={{ gap: 6 }}>
+        <TextField label="Où ?" value={where} onChangeText={setWhere} placeholder="Ex. Chez moi, Lyon" maxLength={120} />
+        <T variant="small" color={colors.inkMuted}>Visible par tous ceux qui ont le lien.</T>
+      </View>
+      <View style={{ gap: 6 }}>
+        <TextField
+          label="Adresse exacte (facultatif)"
+          value={address}
+          onChangeText={setAddress}
+          placeholder="Ex. 12 rue des Lilas, code 4821"
+          maxLength={255}
+        />
+        <T variant="small" color={colors.inkMuted}>
+          {approval ? 'Visible seulement par les invités que tu valides.' : 'Visible seulement par ceux qui viennent ou hésitent.'}
+        </T>
+      </View>
 
       <Card>
         <CardRow>
@@ -295,7 +324,6 @@ export default function Creer() {
           {`${from.invited} ancien${Number(from.invited) > 1 ? 's' : ''} invité${Number(from.invited) > 1 ? 's' : ''} prévenu${Number(from.invited) > 1 ? 's' : ''} à la création, s’ils ont l’app. Aux autres, partage le lien.`}
         </T>
       ) : null}
-      <FormError message={error} />
     </Screen>
   );
 }

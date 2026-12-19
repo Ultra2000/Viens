@@ -11,6 +11,9 @@ export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:800
 /** La politique de confidentialité : une page publique servie par l'API (le même lien est donné aux stores). */
 export const PRIVACY_URL = `${API_URL.replace(/\/api\/v1$/, '')}/confidentialite`;
 
+/** Écran de l'organisateur ouvert sans compte : ErrorScreen propose alors de se connecter. */
+export const SIGNED_OUT = 'Connecte-toi pour ouvrir cette page.';
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -69,7 +72,9 @@ export async function request<T>(path: string, { method = 'GET', body, token, gu
 
   if (!response.ok) {
     const message =
-      response.status === 404
+      response.status === 401
+        ? SIGNED_OUT
+        : response.status === 404
         ? 'Introuvable.'
         : response.status === 429
           ? 'Doucement ! Réessaie dans une minute.'

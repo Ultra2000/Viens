@@ -125,7 +125,13 @@ function MesSoirees({ user }: { user: User }) {
               where={placeLabel(p.place, p.city)}
               people={yes.slice(0, 2)}
               more={yes.length > 2 ? yes.length - 2 : undefined}
-              countLabel={answered ? countLabel(p.counts.yes, p.counts.maybe) : 'Personne n’a encore répondu'}
+              countLabel={
+                answered
+                  ? countLabel(p.counts.yes, p.counts.maybe)
+                  : p.pollRespondents
+                    ? `${p.pollRespondents} ${p.pollRespondents > 1 ? 'ont' : 'a'} voté`
+                    : 'Personne n’a encore répondu'
+              }
               note={p.counts.yes >= 10 && i === 0 ? 'ça va être plein !' : undefined}
               pop={i === 0}
             />

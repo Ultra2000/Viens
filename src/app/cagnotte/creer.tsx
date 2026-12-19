@@ -3,17 +3,25 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native
 import { useRouter } from 'expo-router';
 import { ApiError } from '@/api/client';
 import { AddField, Button, Card, CardRow, Chip, HandNote, IconButton, PosterArt, potMotif, Screen, T, TextField } from '@/components';
-import { MAX_POT_IDEAS, POT_OCCASIONS, potTitle } from '@/data/pots';
+import { deadlineLabel, MAX_POT_IDEAS, POT_OCCASIONS, potTitle } from '@/data/pots';
 import { createPot } from '@/data/store';
 import type { PotOccasion } from '@/data/types';
-import { normalizeUrl, occasionLabel, parseOccasion } from '@/data/wishes';
-import { FormError } from '@/screens/StateViews';
+import { normalizeUrl, parseOccasion } from '@/data/wishes';
+import { AccountGate, FormError } from '@/screens/StateViews';
 import { colors, fonts, posterColorLabels, posterColors, radius, shadow, space, stroke, type PosterColor } from '@/theme';
 
 const COLORS: PosterColor[] = ['pink', 'lime', 'lilac', 'tangerine'];
 
 /** Lancer un cadeau commun sans soirée : pour qui, l'objectif, des idées, puis un lien à partager. */
 export default function CreerCagnotte() {
+  return (
+    <AccountGate>
+      <Formulaire />
+    </AccountGate>
+  );
+}
+
+function Formulaire() {
   const router = useRouter();
   const [name, setName] = useState('');
   const [occasion, setOccasion] = useState<PotOccasion>('anniversaire');
@@ -86,6 +94,7 @@ export default function CreerCagnotte() {
       gap={14}
       footer={
         <View style={{ gap: 10 }}>
+          <FormError message={error} />
           <T variant="small" color={colors.inkMuted} style={{ textAlign: 'center' }}>
             Chacun te paie par ton lien. Kichill ne touche jamais à l’argent.
           </T>
@@ -183,7 +192,7 @@ export default function CreerCagnotte() {
       </View>
       {day.trim() ? (
         <T variant="small" color={deadlineInvalid ? colors.danger : colors.inkMuted} style={{ marginTop: -8 }}>
-          {deadlineInvalid ? 'Écris la date comme 15/01.' : deadlineOn ? `On participe avant le ${occasionLabel(deadlineOn)}` : ''}
+          {deadlineInvalid ? 'Écris la date comme 15/01.' : deadlineOn ? `On participe ${deadlineLabel(deadlineOn)}` : ''}
         </T>
       ) : null}
 
@@ -243,8 +252,6 @@ export default function CreerCagnotte() {
         multiline
         maxLength={280}
       />
-
-      <FormError message={error} />
     </Screen>
   );
 }

@@ -117,9 +117,12 @@ function Formulaire({ party }: { party: Party }) {
     <Screen
       gap={16}
       footer={
-        <Button onPress={save} disabled={!canSave} shadowColor={accent}>
-          {busy === 'save' ? 'Enregistrement…' : 'Enregistrer'}
-        </Button>
+        <View style={{ gap: 8 }}>
+          <FormError message={error} />
+          <Button onPress={save} disabled={!canSave} shadowColor={accent}>
+            {busy === 'save' ? 'Enregistrement…' : 'Enregistrer'}
+          </Button>
+        </View>
       }
     >
       <View style={styles.header}>
@@ -264,7 +267,6 @@ function Formulaire({ party }: { party: Party }) {
         </View>
       ) : null}
 
-      <FormError message={error} />
 
       <Button
         variant="ghost"

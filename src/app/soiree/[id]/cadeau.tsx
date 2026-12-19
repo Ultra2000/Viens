@@ -3,7 +3,7 @@ import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ApiError } from '@/api/client';
 import { AddField, Button, Card, CardRow, IconButton, Screen, Switch, T, TextField } from '@/components';
-import { formatDate } from '@/data/format';
+import { de, formatDate } from '@/data/format';
 import { leadingIdea, paymentLabel } from '@/data/gifts';
 import { confirmAction, shareMessage } from '@/data/notify';
 import { addGiftIdea, deleteGiftIdea, updatePartyGift, useParty, type GiftPatch } from '@/data/store';
@@ -126,6 +126,7 @@ function Activer({ party, gift }: { party: Party; gift: PartyGift }) {
       gap={16}
       footer={
         <View style={{ gap: 8 }}>
+          <FormError message={error} />
           <Button icon="gift" onPress={activate} disabled={busy} shadowColor={accent}>
             {busy ? 'Activation…' : 'Activer le cadeau commun'}
           </Button>
@@ -141,7 +142,6 @@ function Activer({ party, gift }: { party: Party; gift: PartyGift }) {
       </T>
       <Reglages value={form} onChange={setForm} />
       <SurpriseCard who={form.for.trim()} value={surprise} onChange={setSurprise} />
-      <FormError message={error} />
     </Screen>
   );
 }
@@ -219,7 +219,7 @@ function Gerer({ party, gift, loading, reload }: { party: Party; gift: PartyGift
 
   function shareAccomplices() {
     if (!gift.accompliceUrl) return;
-    const message = `${party.title} : on se cotise pour le cadeau de ${who} ! Chut, c’est une surprise. Vote et participe ici : ${gift.accompliceUrl}`;
+    const message = `${party.title} : on se cotise pour le cadeau ${de(who)} ! Chut, c’est une surprise. Vote et participe ici : ${gift.accompliceUrl}`;
     return shareMessage(party.title, message, gift.accompliceUrl);
   }
 
@@ -295,7 +295,7 @@ function Gerer({ party, gift, loading, reload }: { party: Party; gift: PartyGift
         ) : null}
         <View style={[styles.between, { marginTop: 10 }]}>
           <T variant="captionStrong">
-            {`${gift.contributors} participant${gift.contributors > 1 ? 's' : ''} sur ${party.counts.yes}`}
+            {`${gift.contributors} participant${gift.contributors > 1 ? 's' : ''}`}
           </T>
           <T variant="small" color={colors.inkMuted}>
             {gift.url ? (payment ? `Ton lien ${payment}` : 'Ton lien de paiement') : 'Pas de lien de paiement'}
