@@ -5,10 +5,11 @@ import { Button, Card, CardRow, Chip, DatePicker, HandNote, Icon, IconButton, pa
 import { currencyInfo, useMyCurrency } from '@/data/money';
 import { MAX_PLUS_ONES } from '@/data/parties';
 import { formatPill, formatShort, upcomingWeekendEvenings } from '@/data/format';
+import { NO_PAYMENT, paymentBody, phoneIsValid } from '@/data/payment';
 import { registerForPush } from '@/data/push';
 import { createParty } from '@/data/store';
-import { normalizeUrl } from '@/data/wishes';
 import type { PartyKind } from '@/data/types';
+import { PaymentFields } from '@/screens/PaymentFields';
 import { AccountGate, FormError } from '@/screens/StateViews';
 import {
   colors,
@@ -79,7 +80,7 @@ function Formulaire() {
   const [bring, setBring] = useState(from.bring !== '0');
   const [kitty, setKitty] = useState(false);
   const currency = useMyCurrency();
-  const [kittyUrl, setKittyUrl] = useState('');
+  const [pay, setPay] = useState(NO_PAYMENT);
   const [approval, setApproval] = useState(from.approval === '1');
   const [plusOnes, setPlusOnes] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -109,9 +110,10 @@ function Formulaire() {
   }
 
   const full = poll && dates.length >= MAX_DATES;
-  const kittyLink = kitty ? normalizeUrl(kittyUrl) : null;
+  const kittyPay = paymentBody(kitty ? pay : NO_PAYMENT);
+  const kittyLink = kittyPay.url;
   const kittyValid = !kittyLink || /^https:\/\/\S+\.\S+$/.test(kittyLink);
-  const canCreate = kittyValid && title.trim().length > 0 && dates.length > 0 && (!poll || dates.length >= 2);
+  const canCreate = kittyValid && phoneIsValid(kittyPay.payPhone ?? '') && title.trim().length > 0 && dates.length > 0 && (!poll || dates.length >= 2);
 
   async function submit() {
     setBusy(true);
@@ -130,6 +132,8 @@ function Formulaire() {
         bringEnabled: bring,
         kittyEnabled: kitty,
         kittyUrl: kittyLink,
+        kittyPhone: kittyPay.payPhone,
+        kittyNetwork: kittyPay.payNetwork,
         addressApproval: approval,
         maxPlusOnes: plusOnes,
         ...(samePlace ? { city: from.city } : {}),
@@ -336,7 +340,7 @@ function Formulaire() {
           <View style={{ flex: 1 }}>
             <T variant="label">Cagnotte</T>
             <T variant="small" color={colors.inkMuted} style={{ fontFamily: fonts.sans }}>
-              {`Lien ${currencyInfo(currency).payment}`}
+              {currencyInfo(currency).networks.length ? 'Numéro Mobile Money ou lien' : `Lien ${currencyInfo(currency).payment}`}
             </T>
           </View>
           <Switch label="Activer la cagnotte" value={kitty} onValueChange={setKitty} knobColor={cover} />
@@ -344,16 +348,7 @@ function Formulaire() {
       </Card>
       {kitty ? (
         <View style={{ gap: 6 }}>
-          <TextField
-            label="Lien de la cagnotte (facultatif)"
-            value={kittyUrl}
-            onChangeText={setKittyUrl}
-            placeholder="Ex. lydia-app.com/pots/…"
-            keyboardType="url"
-            autoCapitalize="none"
-            autoCorrect={false}
-            maxLength={240}
-          />
+          <PaymentFields value={pay} onChange={setPay} currency={currency} linkLabel="Lien de la cagnotte (facultatif)" />
           <T variant="small" color={kittyValid ? colors.inkMuted : colors.danger}>
             {kittyValid
               ? 'Tu peux aussi l’ajouter plus tard, dans « Modifier la soirée ».'

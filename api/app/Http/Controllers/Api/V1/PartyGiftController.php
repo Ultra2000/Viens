@@ -25,7 +25,7 @@ class PartyGiftController extends Controller
     {
         $data = $request->validated();
 
-        foreach (['enabled' => 'gift_enabled', 'for' => 'gift_for', 'goal' => 'gift_goal', 'surprise' => 'gift_surprise', 'url' => 'gift_url'] as $input => $column) {
+        foreach (['enabled' => 'gift_enabled', 'for' => 'gift_for', 'goal' => 'gift_goal', 'surprise' => 'gift_surprise', 'url' => 'gift_url', 'payPhone' => 'gift_phone', 'payNetwork' => 'gift_network'] as $input => $column) {
             if (array_key_exists($input, $data)) {
                 $party->{$column} = is_string($data[$input]) ? (trim($data[$input]) ?: null) : $data[$input];
             }

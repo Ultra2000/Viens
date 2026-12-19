@@ -66,6 +66,8 @@ class PartyResource extends JsonResource
             'items' => $this->items->map(fn (BringItem $item): BringItemResource => new BringItemResource($item, $myEntry))->values(),
             'kittyEnabled' => $this->kitty_enabled,
             'kittyUrl' => $isHost || $this->addressVisibleTo($myEntry) ? $this->kitty_url : null,
+            'kittyPhone' => $isHost || $this->addressVisibleTo($myEntry) ? $this->kitty_phone : null,
+            'kittyNetwork' => $isHost || $this->addressVisibleTo($myEntry) ? $this->kitty_network : null,
             'maxPlusOnes' => $this->max_plus_ones,
             'counts' => $this->rsvpCounts(),
             'photos' => $this->photoStats(),

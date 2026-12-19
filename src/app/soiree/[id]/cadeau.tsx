@@ -4,26 +4,21 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ApiError } from '@/api/client';
 import { AddField, Button, Card, CardRow, IconButton, Screen, Switch, T, TextField } from '@/components';
 import { de, formatDate } from '@/data/format';
-import { leadingIdea, paymentLabel } from '@/data/gifts';
+import { leadingIdea } from '@/data/gifts';
 import { currencyInfo, formatNumber, money, useMyCurrency } from '@/data/money';
 import { confirmAction, shareMessage } from '@/data/notify';
+import { myPaymentLabel, paymentBody, paymentForm, phoneIsValid, type PaymentForm } from '@/data/payment';
 import { addGiftIdea, deleteGiftIdea, updatePartyGift, useParty, type GiftPatch } from '@/data/store';
 import type { Currency, Party, PartyGift } from '@/data/types';
 import { CurrencyField } from '@/screens/CurrencyField';
 import { NotFound } from '@/screens/NotFound';
+import { PaymentFields } from '@/screens/PaymentFields';
 import { ErrorScreen, FormError, LoadingScreen } from '@/screens/StateViews';
 import { colors, fonts, posterColors, radius, shadow, stroke } from '@/theme';
 
 function errorText(e: unknown) {
   if (e instanceof ApiError) return Object.values(e.fields)[0]?.[0] ?? e.message;
   return 'Une erreur est survenue.';
-}
-
-/** Lien https:// accepté tel quel ; on ajoute le préfixe s'il manque. */
-function normalizeUrl(v: string) {
-  const t = v.trim();
-  if (!t) return null;
-  return /^https?:\/\//i.test(t) ? t : `https://${t}`;
 }
 
 /** 10 · Cadeau commun — gérer (hôte) */
@@ -60,7 +55,7 @@ function Header({ party }: { party: Party }) {
   );
 }
 
-type Reglage = { for: string; goal: string; url: string; currency: Currency };
+type Reglage = { for: string; goal: string; pay: PaymentForm; currency: Currency };
 
 /** Réglages communs à l'activation et à la modification. La devise ne change plus dès que quelqu'un participe. */
 function Reglages({
@@ -91,22 +86,13 @@ function Reglages({
         maxLength={9}
       />
       {lockCurrency ? null : <CurrencyField value={value.currency} onChange={(currency) => onChange({ ...value, currency })} />}
-      <TextField
-        label="Ton lien de paiement"
-        value={value.url}
-        onChangeText={(v) => onChange({ ...value, url: v })}
-        placeholder={`Lien ${currencyInfo(value.currency).payment}`}
-        autoCapitalize="none"
-        autoCorrect={false}
-        keyboardType="url"
-        maxLength={255}
-      />
+      <PaymentFields value={value.pay} onChange={(pay) => onChange({ ...value, pay })} currency={value.currency} />
     </View>
   );
 }
 
 function toPatch(v: Reglage): GiftPatch {
-  return { for: v.for.trim() || null, goal: Number.parseInt(v.goal, 10) || null, url: normalizeUrl(v.url), currency: v.currency };
+  return { for: v.for.trim() || null, goal: Number.parseInt(v.goal, 10) || null, ...paymentBody(v.pay), currency: v.currency };
 }
 
 /** Le cadeau n'est pas encore activé : on explique et on règle. */
@@ -115,7 +101,10 @@ function Activer({ party, gift }: { party: Party; gift: PartyGift }) {
   const [form, setForm] = useState<Reglage>({
     for: gift.for ?? '',
     goal: gift.goal ? String(gift.goal) : '',
-    url: gift.url ?? party.kittyUrl ?? '',
+    // Rien encore pour le cadeau : on reprend ce qui sert à la cagnotte de la soirée.
+    pay: paymentForm(
+      gift.url || gift.payPhone ? gift : { url: party.kittyUrl, payPhone: party.kittyPhone, payNetwork: party.kittyNetwork },
+    ),
     // Réactivé avec des participations : elles gardent leur devise.
     currency: gift.contributors || gift.accompliceUrl ? gift.currency : mine,
   });
@@ -141,7 +130,7 @@ function Activer({ party, gift }: { party: Party; gift: PartyGift }) {
       footer={
         <View style={{ gap: 8 }}>
           <FormError message={error} />
-          <Button icon="gift" onPress={activate} disabled={busy} shadowColor={accent}>
+          <Button icon="gift" onPress={activate} disabled={busy || !phoneIsValid(form.pay.payPhone)} shadowColor={accent}>
             {busy ? 'Activation…' : 'Activer le cadeau commun'}
           </Button>
           <T variant="small" color={colors.inkMuted} style={{ textAlign: 'center' }}>
@@ -186,7 +175,7 @@ function Gerer({ party, gift, loading, reload }: { party: Party; gift: PartyGift
   const [form, setForm] = useState<Reglage>({
     for: gift.for ?? '',
     goal: gift.goal ? String(gift.goal) : '',
-    url: gift.url ?? '',
+    pay: paymentForm(gift),
     currency: gift.currency,
   });
   const accent = posterColors[party.color];
@@ -196,7 +185,6 @@ function Gerer({ party, gift, loading, reload }: { party: Party; gift: PartyGift
   const leader = leadingIdea(gift.ideas);
   const chosen = gift.ideas.find((i) => i.id === gift.chosenIdeaId) ?? null;
   const pct = gift.goal ? Math.min(100, Math.round((gift.raised / gift.goal) * 100)) : 0;
-  const payment = paymentLabel(gift.url);
   const who = gift.for ?? 'la personne fêtée';
 
   async function run(key: string, fn: () => Promise<void>) {
@@ -313,11 +301,11 @@ function Gerer({ party, gift, loading, reload }: { party: Party; gift: PartyGift
           </View>
         ) : null}
         <View style={[styles.between, { marginTop: 10 }]}>
-          <T variant="captionStrong">
+          <T variant="captionStrong" style={{ flexShrink: 0 }}>
             {`${gift.contributors} participant${gift.contributors > 1 ? 's' : ''}`}
           </T>
-          <T variant="small" color={colors.inkMuted}>
-            {gift.url ? (payment ? `Ton lien ${payment}` : 'Ton lien de paiement') : 'Pas de lien de paiement'}
+          <T variant="small" color={colors.inkMuted} style={styles.ways}>
+            {myPaymentLabel(gift)}
           </T>
         </View>
       </Card>
@@ -385,7 +373,7 @@ function Gerer({ party, gift, loading, reload }: { party: Party; gift: PartyGift
         <Card style={{ padding: 14, gap: 12 }}>
           <Reglages value={form} onChange={setForm} lockCurrency={gift.contributors > 0} />
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button variant="secondary" onPress={saveSettings} disabled={!!busy} style={{ flex: 1 }}>
+            <Button variant="secondary" onPress={saveSettings} disabled={!!busy || !phoneIsValid(form.pay.payPhone)} style={{ flex: 1 }}>
               {busy === 'settings' ? 'Enregistrement…' : 'Enregistrer'}
             </Button>
             <Button variant="ghost" onPress={() => setEditing(false)}>
@@ -456,6 +444,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 12,
   },
+  ways: { flexShrink: 1, textAlign: 'right' },
   kitty: { paddingHorizontal: 16, paddingVertical: 14, borderRadius: 20 },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   amount: { fontFamily: fonts.display, fontSize: 32, lineHeight: 36, letterSpacing: -1, color: colors.ink, marginTop: 2 },

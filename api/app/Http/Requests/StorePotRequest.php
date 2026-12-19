@@ -6,6 +6,7 @@ use App\Enums\Currency;
 use App\Enums\PosterColor;
 use App\Enums\PotOccasion;
 use App\Models\Pot;
+use App\Support\PayNumber;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -37,6 +38,7 @@ class StorePotRequest extends FormRequest
             'currency' => ['sometimes', Rule::enum(Currency::class)],
             'goal' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:'.$this->currency()->maxTotal()],
             'url' => ['sometimes', 'nullable', 'url:https', 'max:255'],
+            ...PayNumber::rules('payPhone', 'payNetwork'),
             'deadlineOn' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'note' => ['sometimes', 'nullable', 'string', 'max:280'],
             ...($creating ? [
@@ -76,6 +78,7 @@ class StorePotRequest extends FormRequest
             'goal.min' => 'L’objectif doit être d’au moins 1.',
             'goal.max' => 'L’objectif est trop élevé.',
             'url.url' => 'Colle un lien qui commence par https://.',
+            ...PayNumber::messages('payPhone'),
             'note.max' => 'Le petit mot est trop long (280 caractères maximum).',
             'ideas.max' => 'Pas plus de '.Pot::MAX_IDEAS.' idées.',
             'ideas.*.required' => 'Écris ton idée.',

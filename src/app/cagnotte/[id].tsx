@@ -3,15 +3,16 @@ import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ApiError } from '@/api/client';
 import { AddField, Avatar, Button, Card, CardRow, HandNote, IconButton, Screen, T, TextField } from '@/components';
-import { leadingIdea, paymentLabel } from '@/data/gifts';
+import { leadingIdea } from '@/data/gifts';
 import { currencyInfo, formatNumber, money } from '@/data/money';
 import { confirmAction, shareMessage } from '@/data/notify';
+import { myPaymentLabel, paymentBody, paymentForm, phoneIsValid } from '@/data/payment';
 import { deadlineLabel, MAX_POT_IDEAS, potProgress, potShareMessage } from '@/data/pots';
 import { addPotIdea, deletePot, deletePotIdea, updatePot, usePot } from '@/data/store';
 import type { Pot } from '@/data/types';
-import { normalizeUrl } from '@/data/wishes';
 import { CurrencyField } from '@/screens/CurrencyField';
 import { NotFound } from '@/screens/NotFound';
+import { PaymentFields } from '@/screens/PaymentFields';
 import { ErrorScreen, FormError, LoadingScreen } from '@/screens/StateViews';
 import { colors, fonts, posterColors, radius, shadow, stroke } from '@/theme';
 
@@ -37,14 +38,13 @@ function Gerer({ pot, loading, reload }: { pot: Pot; loading: boolean; reload: (
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState({ goal: pot.goal ? String(pot.goal) : '', url: pot.url ?? '', currency: pot.currency });
+  const [form, setForm] = useState({ goal: pot.goal ? String(pot.goal) : '', pay: paymentForm(pot), currency: pot.currency });
   const accent = posterColors[pot.color];
 
   const totalVotes = pot.ideas.reduce((n, i) => n + i.votes, 0);
   const maxVotes = Math.max(1, ...pot.ideas.map((i) => i.votes));
   const leader = leadingIdea(pot.ideas);
   const chosen = pot.ideas.find((i) => i.id === pot.chosenIdeaId) ?? null;
-  const payment = paymentLabel(pot.url);
   const deadline = deadlineLabel(pot.deadlineOn);
 
   async function run(key: string, fn: () => Promise<void>) {
@@ -76,7 +76,7 @@ function Gerer({ pot, loading, reload }: { pot: Pot; loading: boolean; reload: (
   }
 
   async function saveSettings() {
-    const patch = { goal: Number.parseInt(form.goal, 10) || null, url: normalizeUrl(form.url), currency: form.currency };
+    const patch = { goal: Number.parseInt(form.goal, 10) || null, ...paymentBody(form.pay), currency: form.currency };
     if (await run('settings', () => updatePot(pot.id, patch))) setEditing(false);
   }
 
@@ -173,11 +173,11 @@ function Gerer({ pot, loading, reload }: { pot: Pot; loading: boolean; reload: (
           </View>
         ) : null}
         <View style={[styles.between, { marginTop: 10 }]}>
-          <T variant="captionStrong">
+          <T variant="captionStrong" style={{ flexShrink: 0 }}>
             {pot.contributors ? `${pot.contributors} participant${pot.contributors > 1 ? 's' : ''}` : 'Personne pour l’instant'}
           </T>
-          <T variant="small" color={colors.inkMuted}>
-            {pot.url ? (payment ? `Ton lien ${payment}` : 'Ton lien de paiement') : 'Pas de lien de paiement'}
+          <T variant="small" color={colors.inkMuted} style={styles.ways}>
+            {myPaymentLabel(pot)}
           </T>
         </View>
       </Card>
@@ -303,18 +303,9 @@ function Gerer({ pot, loading, reload }: { pot: Pot; loading: boolean; reload: (
           {pot.contributors ? null : (
             <CurrencyField value={form.currency} onChange={(currency) => setForm({ ...form, currency })} />
           )}
-          <TextField
-            label="Ton lien de paiement"
-            value={form.url}
-            onChangeText={(v) => setForm({ ...form, url: v })}
-            placeholder={`Lien ${currencyInfo(form.currency).payment}`}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-            maxLength={255}
-          />
+          <PaymentFields value={form.pay} onChange={(pay) => setForm({ ...form, pay })} currency={form.currency} />
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button variant="secondary" onPress={saveSettings} disabled={!!busy} style={{ flex: 1 }}>
+            <Button variant="secondary" onPress={saveSettings} disabled={!!busy || !phoneIsValid(form.pay.payPhone)} style={{ flex: 1 }}>
               {busy === 'settings' ? 'Enregistrement…' : 'Enregistrer'}
             </Button>
             <Button variant="ghost" onPress={() => setEditing(false)}>
@@ -325,7 +316,7 @@ function Gerer({ pot, loading, reload }: { pot: Pot; loading: boolean; reload: (
       ) : (
         <View style={styles.links}>
           <Pressable accessibilityRole="button" onPress={() => setEditing(true)} hitSlop={6}>
-            <T variant="captionStrong" color={colors.violet}>Objectif et lien de paiement</T>
+            <T variant="captionStrong" color={colors.violet}>Objectif et paiement</T>
           </Pressable>
           <Pressable accessibilityRole="link" onPress={() => router.push(`/k/${pot.code}`)} hitSlop={6}>
             <T variant="captionStrong" color={colors.violet}>Voir comme les autres</T>
@@ -356,6 +347,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 12,
   },
+  ways: { flexShrink: 1, textAlign: 'right' },
   kitty: { paddingHorizontal: 16, paddingVertical: 14, borderRadius: 20 },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   amount: { fontFamily: fonts.display, fontSize: 32, lineHeight: 36, letterSpacing: -1, color: colors.ink, marginTop: 2 },

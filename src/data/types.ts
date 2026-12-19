@@ -109,6 +109,9 @@ interface PartyBase {
   bringEnabled: boolean;
   kittyEnabled: boolean;
   kittyUrl: string | null;
+  /** Numéro Mobile Money pour la cagnotte. */
+  kittyPhone: string | null;
+  kittyNetwork: string | null;
   /** L'organisateur accepte jusqu'à N personnes en plus par invité (0 : pas d'accompagnant). */
   maxPlusOnes: number;
   /** yes compte des personnes, accompagnants compris. */
@@ -163,7 +166,15 @@ export interface GiftIdea {
   mine: boolean;
 }
 
-interface GiftBase {
+/** Comment payer l'organisateur : son lien (Lydia, Wero, PayPal…), son numéro Mobile Money, ou les deux. */
+export interface PayInfo {
+  url: string | null;
+  payPhone: string | null;
+  /** « MTN MoMo », « Orange Money »… */
+  payNetwork: string | null;
+}
+
+interface GiftBase extends PayInfo {
   enabled: boolean;
   /** Pour qui est le cadeau (« Inès »). */
   for: string | null;
@@ -173,8 +184,6 @@ interface GiftBase {
   currency: Currency;
   /** La personne fêtée ne voit pas le cadeau. */
   surprise: boolean;
-  /** Lien de paiement de l'organisateur (Lydia, Wero, PayPal…). */
-  url: string | null;
   /** Total déclaré par les invités, dans la devise de la cagnotte. */
   raised: number;
   contributors: number;
@@ -207,7 +216,7 @@ export interface PartyMessage {
 export type GiftTheme = 'noel' | 'bureau' | 'coloc' | 'libre';
 
 /** Ce que l'organisateur et les participants voient tous d'un tirage. */
-interface GiftBase {
+interface DrawBase {
   code: string;
   title: string;
   theme: GiftTheme;
@@ -222,7 +231,7 @@ interface GiftBase {
 }
 
 /** Un tirage vu par son organisateur (GET /gift-exchanges/<id>). Jamais qui offre à qui. */
-export interface GiftExchange extends GiftBase {
+export interface GiftExchange extends DrawBase {
   id: string;
   shareUrl: string;
   participants: (Person & {
@@ -241,7 +250,7 @@ export interface GiftExchange extends GiftBase {
 }
 
 /** Un tirage vu depuis le lien de groupe, sans compte (GET /tirages/<code>). */
-export interface GiftDraw extends GiftBase {
+export interface GiftDraw extends DrawBase {
   participants: (Person & { id: string; claimed: boolean })[];
   /** La personne qui regarde, une fois qu'elle s'est reconnue. */
   me:
@@ -342,20 +351,16 @@ export interface PotParticipant extends Person {
 }
 
 /** Un cadeau commun vu par son organisateur (GET /pots/<id>). */
-export interface Pot extends PotBase {
+export interface Pot extends PotBase, PayInfo {
   id: string;
-  /** Le lien de paiement de l'organisateur (Lydia, Wero, PayPal…). */
-  url: string | null;
   shareUrl: string;
   ideas: PotIdea[];
   participants: PotParticipant[];
 }
 
-/** Un cadeau commun vu depuis son lien, sans compte (GET /cagnottes/<code>). */
-export interface PotView extends PotBase {
+/** Un cadeau commun vu depuis son lien, sans compte (GET /cagnottes/<code>). On ne sait comment payer qu'une fois qu'on a rejoint. */
+export interface PotView extends PotBase, PayInfo {
   isOwner: boolean;
-  /** Le lien de paiement, une fois qu'on a rejoint. */
-  url: string | null;
   ideas: (PotIdea & { mine: boolean })[];
   /** Ceux qui participent (sans leurs montants). */
   names: Person[];

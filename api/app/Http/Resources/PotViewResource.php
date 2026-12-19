@@ -11,7 +11,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * Un cadeau commun vu depuis son lien (viens.fr/k/<code>), sans compte.
  * On voit la cagnotte, les idées et les votes, les prénoms de ceux qui participent, pas leurs montants.
- * Le lien de paiement n'apparaît qu'une fois qu'on a rejoint.
+ * Le lien de paiement et le numéro n'apparaissent qu'une fois qu'on a rejoint.
  *
  * @mixin Pot
  */
@@ -28,11 +28,14 @@ class PotViewResource extends JsonResource
     public function toArray(Request $request): array
     {
         $me = $this->me;
+        $canPay = $me || $this->resource->isOwnedBy($this->viewer);
 
         return [
             ...PotResource::summary($this->resource),
             'isOwner' => $this->resource->isOwnedBy($this->viewer),
-            'url' => $me || $this->resource->isOwnedBy($this->viewer) ? $this->url : null,
+            'url' => $canPay ? $this->url : null,
+            'payPhone' => $canPay ? $this->pay_phone : null,
+            'payNetwork' => $canPay ? $this->pay_network : null,
             'ideas' => array_map(fn (array $idea): array => [
                 ...$idea,
                 'mine' => $me !== null && (string) $me->pot_idea_id === $idea['id'],

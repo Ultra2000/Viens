@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\PartyKind;
 use App\Enums\PosterColor;
 use App\Models\Party;
+use App\Support\PayNumber;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -43,6 +44,7 @@ class StorePartyRequest extends FormRequest
             'items.*' => ['required', 'string', 'max:60', 'distinct'],
             'kittyEnabled' => ['required', 'boolean'],
             'kittyUrl' => ['nullable', 'url:https', 'max:255'],
+            ...PayNumber::rules('kittyPhone', 'kittyNetwork'),
             'maxPlusOnes' => ['sometimes', 'integer', 'min:0', 'max:'.Party::MAX_PLUS_ONES],
             // « Organiser une nouvelle soirée » à partir d'une des miennes.
             'fromPartyId' => ['nullable', 'string', Rule::exists('parties', 'id')->where('user_id', $this->user()->id)],
@@ -58,6 +60,7 @@ class StorePartyRequest extends FormRequest
     {
         return [
             'fromPartyId.exists' => 'La soirée d’origine est introuvable.',
+            ...PayNumber::messages('kittyPhone'),
         ];
     }
 }

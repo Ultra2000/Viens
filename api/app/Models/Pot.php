@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * Kichill ne touche jamais à l'argent : les montants sont déclarés, on paie l'organisateur par son lien.
  */
-#[Fillable(['title', 'for_name', 'occasion', 'color', 'goal', 'currency', 'url', 'deadline_on', 'note'])]
+#[Fillable(['title', 'for_name', 'occasion', 'color', 'goal', 'currency', 'url', 'pay_phone', 'pay_network', 'deadline_on', 'note'])]
 class Pot extends Model
 {
     /** @use HasFactory<PotFactory> */

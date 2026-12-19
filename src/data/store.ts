@@ -18,6 +18,7 @@ import type {
   Invitation,
   Party,
   PartyKind,
+  PayInfo,
   Pot,
   PotOccasion,
   PotView,
@@ -183,6 +184,8 @@ export interface NewParty {
   bringEnabled: boolean;
   kittyEnabled: boolean;
   kittyUrl?: string | null;
+  kittyPhone?: string | null;
+  kittyNetwork?: string | null;
   /** Personnes en plus acceptées par invité. */
   maxPlusOnes?: number;
   /** Nouvelle soirée à partir d'une ancienne. */
@@ -210,6 +213,8 @@ export async function createParty(input: NewParty): Promise<Party> {
       bringEnabled: input.bringEnabled,
       kittyEnabled: input.kittyEnabled,
       kittyUrl: input.kittyUrl ?? null,
+      kittyPhone: input.kittyPhone ?? null,
+      kittyNetwork: input.kittyNetwork ?? null,
       maxPlusOnes: input.maxPlusOnes ?? 0,
       fromPartyId: input.fromPartyId ?? null,
       copyItems: input.copyItems ?? false,
@@ -238,6 +243,8 @@ export interface PartyPatch {
   bringEnabled?: boolean;
   kittyEnabled?: boolean;
   kittyUrl?: string | null;
+  kittyPhone?: string | null;
+  kittyNetwork?: string | null;
   maxPlusOnes?: number;
 }
 
@@ -311,13 +318,12 @@ export async function deleteBringItem(partyId: string, itemId: string) {
 }
 
 /** Réglages du cadeau commun ; seuls les champs fournis sont envoyés. */
-export interface GiftPatch {
+export interface GiftPatch extends Partial<PayInfo> {
   enabled?: boolean;
   for?: string | null;
   goal?: number | null;
   currency?: Currency;
   surprise?: boolean;
-  url?: string | null;
   chosenIdeaId?: number | null;
 }
 
@@ -974,14 +980,13 @@ export function usePot(id: string | undefined) {
   };
 }
 
-export interface NewPot {
+export interface NewPot extends PayInfo {
   title: string;
   for: string;
   occasion: PotOccasion;
   color: PosterColor;
   goal: number | null;
   currency: Currency;
-  url: string | null;
   deadlineOn: string | null;
   note: string | null;
   ideas: string[];

@@ -28,6 +28,7 @@ class PartyGiftResource extends JsonResource
     public function toArray(Request $request): array
     {
         $guest = $this->guest;
+        $canPay = $this->forHost || $guest;
         $contributions = $this->guests->filter(fn (Guest $g): bool => $g->gift_amount > 0);
         $chosen = $this->giftIdeas->first(fn (GiftIdea $idea): bool => $idea->chosen_at !== null);
 
@@ -37,8 +38,10 @@ class PartyGiftResource extends JsonResource
             'goal' => $this->gift_goal,
             'currency' => $this->gift_currency->value,
             'surprise' => $this->gift_surprise,
-            // Le lien de paiement : à l'invité seulement une fois qu'il est reconnu.
-            'url' => $this->forHost || $guest ? $this->gift_url : null,
+            // Le lien de paiement et le numéro : à l'invité seulement une fois qu'il est reconnu.
+            'url' => $canPay ? $this->gift_url : null,
+            'payPhone' => $canPay ? $this->gift_phone : null,
+            'payNetwork' => $canPay ? $this->gift_network : null,
             'raised' => (int) $contributions->sum('gift_amount'),
             'contributors' => $contributions->count(),
             'chosenIdeaId' => $chosen ? (string) $chosen->id : null,

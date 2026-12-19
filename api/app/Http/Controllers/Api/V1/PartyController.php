@@ -78,6 +78,8 @@ class PartyController extends Controller
                 'bring_enabled' => $data['bringEnabled'],
                 'kitty_enabled' => $data['kittyEnabled'],
                 'kitty_url' => $data['kittyUrl'] ?? null,
+                'kitty_phone' => $data['kittyPhone'] ?? null,
+                'kitty_network' => $data['kittyNetwork'] ?? null,
                 'max_plus_ones' => $data['maxPlusOnes'] ?? 0,
             ]);
 
@@ -123,7 +125,7 @@ class PartyController extends Controller
             'title', 'color', 'kind', 'place', 'city', 'address', 'description',
         ])->all());
 
-        foreach (['addressApproval' => 'address_approval', 'bringEnabled' => 'bring_enabled', 'kittyEnabled' => 'kitty_enabled', 'kittyUrl' => 'kitty_url', 'startsAt' => 'starts_at', 'maxPlusOnes' => 'max_plus_ones'] as $input => $column) {
+        foreach (['addressApproval' => 'address_approval', 'bringEnabled' => 'bring_enabled', 'kittyEnabled' => 'kitty_enabled', 'kittyUrl' => 'kitty_url', 'kittyPhone' => 'kitty_phone', 'kittyNetwork' => 'kitty_network', 'startsAt' => 'starts_at', 'maxPlusOnes' => 'max_plus_ones'] as $input => $column) {
             if (array_key_exists($input, $data)) {
                 $party->{$column} = $data[$input];
             }

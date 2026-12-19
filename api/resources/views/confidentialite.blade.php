@@ -58,7 +58,7 @@
         <li>ton e-mail seulement si tu le laisses, pour recevoir les infos de la soirée ;</li>
         <li>tes messages dans la discussion, tes photos, tes envies et réservations de cadeaux, la somme que tu promets pour un cadeau commun.</li>
     </ul>
-    <p><strong>{{ $app }} ne touche jamais à l'argent</strong> : pour un cadeau commun, on note seulement qui met combien. Aucun moyen de paiement n'est demandé ni gardé.</p>
+    <p><strong>{{ $app }} ne touche jamais à l'argent</strong> : pour un cadeau commun, on note seulement qui met combien. L'organisateur peut donner un lien de paiement ou un numéro Mobile Money pour recevoir les parts : il n'est montré qu'à ceux qui participent ou qui viennent. Aucune carte ni aucun compte bancaire n'est demandé.</p>
     <p><strong>Pour protéger le service</strong>, l'adresse IP sert à limiter les essais (codes de soirée tentés au hasard, envois trop nombreux). Elle est oubliée au plus tard après 24 heures, et jamais reliée à ton prénom.</p>
 
     <h2>Qui voit quoi</h2>

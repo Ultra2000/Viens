@@ -4,11 +4,13 @@ import { useRouter } from 'expo-router';
 import { ApiError } from '@/api/client';
 import { AddField, Button, Card, CardRow, Chip, HandNote, IconButton, PosterArt, potMotif, Screen, T, TextField } from '@/components';
 import { currencyInfo, formatNumber, useMyCurrency } from '@/data/money';
+import { NO_PAYMENT, paymentBody, phoneIsValid } from '@/data/payment';
 import { deadlineLabel, MAX_POT_IDEAS, POT_OCCASIONS, potTitle } from '@/data/pots';
 import { createPot } from '@/data/store';
 import type { PotOccasion } from '@/data/types';
-import { normalizeUrl, parseOccasion } from '@/data/wishes';
+import { parseOccasion } from '@/data/wishes';
 import { CurrencyField } from '@/screens/CurrencyField';
+import { PaymentFields } from '@/screens/PaymentFields';
 import { AccountGate, FormError } from '@/screens/StateViews';
 import { colors, fonts, posterColorLabels, posterColors, radius, shadow, space, stroke, type PosterColor } from '@/theme';
 
@@ -32,7 +34,7 @@ function Formulaire() {
   const [color, setColor] = useState<PosterColor>(POT_OCCASIONS[0].color);
   const [goal, setGoal] = useState('');
   const [currency, setCurrency] = useState(useMyCurrency());
-  const [url, setUrl] = useState('');
+  const [pay, setPay] = useState(NO_PAYMENT);
   const [day, setDay] = useState('');
   const [note, setNote] = useState('');
   const [idea, setIdea] = useState('');
@@ -43,7 +45,7 @@ function Formulaire() {
   const title = customTitle ?? potTitle(occasion, name);
   const deadlineOn = parseOccasion(day);
   const deadlineInvalid = day.trim() !== '' && !deadlineOn;
-  const canCreate = name.trim().length > 0 && title.trim().length > 0 && !deadlineInvalid && !busy;
+  const canCreate = name.trim().length > 0 && title.trim().length > 0 && !deadlineInvalid && phoneIsValid(pay.payPhone) && !busy;
 
   function pickOccasion(id: PotOccasion) {
     // La couleur suit l'occasion tant qu'on ne l'a pas changée.
@@ -81,7 +83,7 @@ function Formulaire() {
         color,
         goal: Number.parseInt(goal, 10) || null,
         currency,
-        url: normalizeUrl(url),
+        ...paymentBody(pay),
         deadlineOn,
         note: note.trim() || null,
         ideas,
@@ -100,7 +102,7 @@ function Formulaire() {
         <View style={{ gap: 10 }}>
           <FormError message={error} />
           <T variant="small" color={colors.inkMuted} style={{ textAlign: 'center' }}>
-            Chacun te paie par ton lien. Kichill ne touche jamais à l’argent.
+            Chacun te paie directement. Kichill ne touche jamais à l’argent.
           </T>
           <Button icon="gift" onPress={create} disabled={!canCreate} shadowColor={posterColors[color]}>
             {busy ? 'Un instant…' : 'Lancer le cadeau commun'}
@@ -203,18 +205,9 @@ function Formulaire() {
       <CurrencyField value={currency} onChange={setCurrency} />
 
       <View style={{ gap: 4 }}>
-        <TextField
-          label="Ton lien de paiement (facultatif)"
-          value={url}
-          onChangeText={setUrl}
-          placeholder={`Lien ${currencyInfo(currency).payment}`}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          maxLength={255}
-        />
+        <PaymentFields value={pay} onChange={setPay} currency={currency} linkLabel="Ton lien de paiement (facultatif)" />
         <T variant="small" color={colors.inkMuted}>
-          Il s’affiche à ceux qui participent, pour qu’ils t’envoient leur part.
+          Facultatif. Affiché à ceux qui participent, pour qu’ils t’envoient leur part.
         </T>
       </View>
 

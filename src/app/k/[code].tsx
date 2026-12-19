@@ -12,6 +12,7 @@ import { contributePot, usePotView } from '@/data/store';
 import type { PotView } from '@/data/types';
 import { MyNameField, useMyName } from '@/screens/MyName';
 import { NotFound } from '@/screens/NotFound';
+import { PayNumber } from '@/screens/PayNumber';
 import { PublicBack } from '@/screens/PublicBack';
 import { ErrorScreen, FormError, LoadingScreen } from '@/screens/StateViews';
 import { colors, fonts, radius, shadow, stroke } from '@/theme';
@@ -252,10 +253,13 @@ function Cagnotte({ code, pot, loading, reload }: { code: string; pot: PotView; 
         <View style={[styles.card, { backgroundColor: colors.lime }]}>
           <T variant="label">{`Tu participes : ${money(me?.amount ?? 0, currency)}`}</T>
           <T variant="small">
-            {pot.url
+            {pot.payPhone
+              ? `Envoie ta part à ${organizer} sur ce numéro${pot.url ? ', ou par son lien' : ''}.`
+              : pot.url
               ? `Envoie ta part à ${organizer}${payment ? ` sur ${payment}` : ''}.`
               : `Vois avec ${organizer} comment lui envoyer ta part.`}
           </T>
+          {pot.payPhone ? <PayNumber phone={pot.payPhone} network={pot.payNetwork} /> : null}
           {pot.url ? (
             <Button icon={payIcon(currency)} onPress={() => pay(pot.url!)} style={{ marginTop: 4 }}>
               {payment ? `Payer via ${payment}` : 'Ouvrir le lien de paiement'}

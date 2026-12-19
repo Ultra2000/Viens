@@ -25,6 +25,8 @@ class PotResource extends JsonResource
             ...self::summary($this->resource),
             'id' => $this->id,
             'url' => $this->url,
+            'payPhone' => $this->pay_phone,
+            'payNetwork' => $this->pay_network,
             'shareUrl' => $this->shareUrl(),
             'ideas' => self::ideas($this->resource),
             'participants' => $this->contributions->map(fn (PotContribution $c): array => [

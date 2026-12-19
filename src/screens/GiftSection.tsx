@@ -8,6 +8,7 @@ import { notify } from '@/data/notify';
 import { contributeGift } from '@/data/store';
 import type { Invitation, InvitationGift } from '@/data/types';
 import { colors, fonts, radius, shadow, stroke } from '@/theme';
+import { PayNumber } from './PayNumber';
 import { FormError } from './StateViews';
 
 function errorText(e: unknown) {
@@ -70,6 +71,8 @@ export function GiftSection({ code, invitation, gift }: { code: string; invitati
     if (!value) return;
     if (!(await run('amount', { amount: value }))) return;
     setChanging(false);
+    // Le numéro s'affiche aussitôt, avec le lien s'il y en a un : à l'invité de choisir.
+    if (gift.payPhone) return;
     if (gift.url) {
       try {
         await Linking.openURL(gift.url);
@@ -203,7 +206,7 @@ export function GiftSection({ code, invitation, gift }: { code: string; invitati
           <Button icon={payIcon(currency)} onPress={participate} disabled={!value || !!busy} shadowColor={colors.partyPink}>
             {busy === 'amount'
               ? 'Envoi…'
-              : `Participer${value ? ` ${money(value, currency)}` : ''}${payment ? ` via ${payment}` : ''}`}
+              : `Participer${value ? ` ${money(value, currency)}` : ''}${payment && !gift.payPhone ? ` via ${payment}` : ''}`}
           </Button>
           <T variant="small" color={colors.inkMuted} style={{ textAlign: 'center' }}>
             {`Tu paies directement ${host}. Kichill ne touche jamais à l’argent.`}
@@ -212,6 +215,12 @@ export function GiftSection({ code, invitation, gift }: { code: string; invitati
       ) : (
         <View style={[styles.option, styles.optionOn, { height: undefined, paddingVertical: 12, flexDirection: 'column', alignItems: 'stretch', gap: 6 }]}>
           <T variant="label">{`Tu participes : ${money(mine?.amount ?? 0, currency)}`}</T>
+          {gift.payPhone ? (
+            <>
+              <T variant="small">{`Envoie ta part à ${host} sur ce numéro${gift.url ? ', ou par son lien' : ''}.`}</T>
+              <PayNumber phone={gift.payPhone} network={gift.payNetwork} />
+            </>
+          ) : null}
           <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
             {gift.url ? (
               <Pressable accessibilityRole="link" onPress={() => Linking.openURL(gift.url!)} hitSlop={6}>

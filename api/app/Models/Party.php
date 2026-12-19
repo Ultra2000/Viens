@@ -22,8 +22,8 @@ use Illuminate\Support\Facades\DB;
  */
 #[Fillable([
     'title', 'color', 'kind', 'starts_at', 'place', 'city', 'address', 'address_approval',
-    'description', 'bring_enabled', 'kitty_enabled', 'kitty_url',
-    'gift_enabled', 'gift_for', 'gift_goal', 'gift_surprise', 'gift_url', 'gift_currency', 'max_plus_ones',
+    'description', 'bring_enabled', 'kitty_enabled', 'kitty_url', 'kitty_phone', 'kitty_network',
+    'gift_enabled', 'gift_for', 'gift_goal', 'gift_surprise', 'gift_url', 'gift_phone', 'gift_network', 'gift_currency', 'max_plus_ones',
 ])]
 class Party extends Model
 {

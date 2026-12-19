@@ -44,6 +44,8 @@ class PotController extends Controller
                 'goal' => $data['goal'] ?? null,
                 'currency' => $request->currency(),
                 'url' => $data['url'] ?? null,
+                'pay_phone' => $data['payPhone'] ?? null,
+                'pay_network' => $data['payNetwork'] ?? null,
                 'deadline_on' => $data['deadlineOn'] ?? null,
                 'note' => self::clean($data['note'] ?? null),
             ]);
@@ -78,7 +80,7 @@ class PotController extends Controller
                 $pot->{$column} = is_string($data[$input]) ? trim($data[$input]) : $data[$input];
             }
         }
-        foreach (['goal' => 'goal', 'url' => 'url', 'deadlineOn' => 'deadline_on'] as $input => $column) {
+        foreach (['goal' => 'goal', 'url' => 'url', 'payPhone' => 'pay_phone', 'payNetwork' => 'pay_network', 'deadlineOn' => 'deadline_on'] as $input => $column) {
             if (array_key_exists($input, $data)) {
                 $pot->{$column} = $data[$input];
             }

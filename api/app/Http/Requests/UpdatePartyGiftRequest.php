@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\Currency;
+use App\Support\PayNumber;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -29,6 +30,7 @@ class UpdatePartyGiftRequest extends FormRequest
             'goal' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:'.$this->currency()->maxTotal()],
             'surprise' => ['sometimes', 'boolean'],
             'url' => ['sometimes', 'nullable', 'url:https', 'max:255'],
+            ...PayNumber::rules('payPhone', 'payNetwork'),
             'chosenIdeaId' => [
                 'sometimes',
                 'nullable',
@@ -58,6 +60,7 @@ class UpdatePartyGiftRequest extends FormRequest
             'goal.min' => 'L’objectif doit être d’au moins 1.',
             'goal.max' => 'L’objectif est trop élevé.',
             'url.url' => 'Colle un lien qui commence par https://.',
+            ...PayNumber::messages('payPhone'),
             'chosenIdeaId.exists' => 'Cette idée n’existe plus.',
         ];
     }

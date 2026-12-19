@@ -7,9 +7,11 @@ import { MAX_PLUS_ONES } from '@/data/parties';
 import { formatPill, formatShort, upcomingWeekendEvenings } from '@/data/format';
 import { currencyInfo, useMyCurrency } from '@/data/money';
 import { confirmAction } from '@/data/notify';
+import { paymentBody, paymentForm, phoneIsValid } from '@/data/payment';
 import { deleteParty, updateParty, useParty, type PartyPatch } from '@/data/store';
 import type { Party } from '@/data/types';
 import { NotFound } from '@/screens/NotFound';
+import { PaymentFields } from '@/screens/PaymentFields';
 import { ErrorScreen, FormError, LoadingScreen } from '@/screens/StateViews';
 import { colors, fonts, posterColorLabels, posterColors, radius, stroke, type PosterColor } from '@/theme';
 
@@ -44,7 +46,9 @@ function Formulaire({ party }: { party: Party }) {
   const [kitty, setKitty] = useState(party.kittyEnabled);
   const [plusOnes, setPlusOnes] = useState(party.maxPlusOnes);
   const currency = useMyCurrency();
-  const [kittyUrl, setKittyUrl] = useState(party.kittyUrl ?? '');
+  const [pay, setPay] = useState(() =>
+    paymentForm({ url: party.kittyUrl, payPhone: party.kittyPhone, payNetwork: party.kittyNetwork }),
+  );
   const [busy, setBusy] = useState<'save' | 'delete' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -57,8 +61,9 @@ function Formulaire({ party }: { party: Party }) {
   dateChoices.sort((a, b) => new Date(a).getTime() - new Date(b).getTime());
 
   const accent = posterColors[color];
-  const kittyValid = !kitty || !kittyUrl.trim() || /^https:\/\/\S+\.\S+/.test(kittyUrl.trim());
-  const canSave = title.trim().length > 0 && city.trim().length > 0 && kittyValid && !busy;
+  const kittyPay = paymentBody(pay);
+  const kittyValid = !kitty || !kittyPay.url || /^https:\/\/\S+\.\S+$/.test(kittyPay.url);
+  const canSave = title.trim().length > 0 && city.trim().length > 0 && kittyValid && (!kitty || phoneIsValid(pay.payPhone)) && !busy;
 
   function close() {
     if (router.canGoBack()) router.back();
@@ -80,7 +85,12 @@ function Formulaire({ party }: { party: Party }) {
     if (bring !== party.bringEnabled) patch.bringEnabled = bring;
     if (kitty !== party.kittyEnabled) patch.kittyEnabled = kitty;
     if (plusOnes !== party.maxPlusOnes) patch.maxPlusOnes = plusOnes;
-    if (text(kittyUrl) !== party.kittyUrl) patch.kittyUrl = text(kittyUrl);
+    // Cagnotte coupée : on garde ce qui était enregistré, sans le montrer.
+    if (kitty) {
+      if (kittyPay.url !== party.kittyUrl) patch.kittyUrl = kittyPay.url;
+      if (kittyPay.payPhone !== party.kittyPhone) patch.kittyPhone = kittyPay.payPhone;
+      if (kittyPay.payNetwork !== party.kittyNetwork) patch.kittyNetwork = kittyPay.payNetwork;
+    }
     return patch;
   }
 
@@ -95,7 +105,7 @@ function Formulaire({ party }: { party: Party }) {
     } catch (e) {
       setError(
         e instanceof ApiError
-          ? (e.field('kittyUrl') ?? e.field('title') ?? e.field('city') ?? e.field('startsAt') ?? e.message)
+          ? (e.field('kittyPhone') ?? e.field('kittyUrl') ?? e.field('title') ?? e.field('city') ?? e.field('startsAt') ?? e.message)
           : 'Une erreur est survenue.',
       );
       setBusy(null);
@@ -261,7 +271,7 @@ function Formulaire({ party }: { party: Party }) {
           <View style={{ flex: 1 }}>
             <T variant="label">Cagnotte</T>
             <T variant="small" color={colors.inkMuted} style={{ fontFamily: fonts.sans }}>
-              {`Lien ${currencyInfo(currency).payment}`}
+              {currencyInfo(currency).networks.length ? 'Numéro Mobile Money ou lien' : `Lien ${currencyInfo(currency).payment}`}
             </T>
           </View>
           <Switch label="Activer la cagnotte" value={kitty} onValueChange={setKitty} knobColor={accent} />
@@ -270,16 +280,7 @@ function Formulaire({ party }: { party: Party }) {
 
       {kitty ? (
         <View style={{ gap: 4 }}>
-          <TextField
-            label="Lien de la cagnotte"
-            value={kittyUrl}
-            onChangeText={setKittyUrl}
-            placeholder="https://…"
-            keyboardType="url"
-            autoCapitalize="none"
-            autoCorrect={false}
-            maxLength={255}
-          />
+          <PaymentFields value={pay} onChange={setPay} currency={currency} linkLabel="Lien de la cagnotte" />
           {!kittyValid ? (
             <T variant="small" color={colors.danger}>
               Le lien doit commencer par https://

@@ -17,6 +17,7 @@ import { BringPicker, type Proposal } from './BringPicker';
 import { GiftSection } from './GiftSection';
 import { AccountNote, GuestPushPrompt } from './GuestAccount';
 import { HostMessages } from './HostMessages';
+import { PayNumber } from './PayNumber';
 import { PlusOnePicker } from './PlusOnePicker';
 import { MyNameField, useMyName } from './MyName';
 import { PublicBack } from './PublicBack';
@@ -280,6 +281,12 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
             <T variant="body" color={colors.inkSoft}>
               Il manque encore : {missing}
             </T>
+          ) : null}
+          {invitation.kittyPhone ? (
+            <View style={{ gap: 6 }}>
+              <T variant="body" color={colors.inkSoft}>{`Pour la cagnotte, envoie ta part à ${invitation.host.name} :`}</T>
+              <PayNumber phone={invitation.kittyPhone} network={invitation.kittyNetwork} />
+            </View>
           ) : null}
           {invitation.kittyUrl ? (
             <Pressable accessibilityRole="link" onPress={() => Linking.openURL(invitation.kittyUrl!)} hitSlop={6}>

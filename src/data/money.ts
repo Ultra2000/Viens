@@ -21,6 +21,9 @@ interface CurrencyInfo {
   max: number;
   /** Des services de paiement par lien courants dans la zone. */
   payment: string;
+  /** Les services Mobile Money de la zone ; vide où l'on paie plutôt par lien. */
+  networks: string[];
+  phoneExample: string;
 }
 
 const CFA = {
@@ -31,12 +34,12 @@ const CFA = {
   goalExample: 100000,
   max: 1000000,
 };
-const OTHER = { amounts: [10, 20, 30], budgets: [10, 20, 30], goalExample: 150, max: 1000 };
+const OTHER = { amounts: [10, 20, 30], budgets: [10, 20, 30], goalExample: 150, max: 1000, networks: [], phoneExample: '+33 6 00 00 00 00' };
 
 const CURRENCIES: Record<Currency, CurrencyInfo> = {
   EUR: { ...OTHER, symbol: '€', name: 'euros', label: 'Euro', payment: 'Lydia, Wero, PayPal…' },
-  XOF: { ...CFA, label: 'Franc CFA (Ouest)', payment: 'Wave, PayPal…' },
-  XAF: { ...CFA, label: 'Franc CFA (Centre)', payment: 'PayPal…' },
+  XOF: { ...CFA, label: 'Franc CFA (Ouest)', payment: 'Wave, PayPal…', networks: ['MTN MoMo', 'Moov Money', 'Orange Money', 'Wave'], phoneExample: '+229 01 97 00 00 00' },
+  XAF: { ...CFA, label: 'Franc CFA (Centre)', payment: 'PayPal…', networks: ['MTN MoMo', 'Orange Money', 'Airtel Money', 'Moov Money'], phoneExample: '+237 6 70 00 00 00' },
   CAD: { ...OTHER, symbol: '$ CA', name: 'dollars canadiens', label: 'Dollar canadien', payment: 'PayPal…' },
   CHF: { ...OTHER, symbol: 'CHF', name: 'francs suisses', label: 'Franc suisse', payment: 'Twint, PayPal…' },
   GBP: { ...OTHER, symbol: '£', name: 'livres sterling', label: 'Livre sterling', payment: 'Monzo, PayPal…' },
