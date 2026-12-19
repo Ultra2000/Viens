@@ -18,9 +18,10 @@ const KIND_ICON: Record<ActivityItem['kind'], IconName> = {
   draw: 'gift',
   photo: 'image',
   wish: 'heart',
+  message: 'send',
 };
 
-/** Fil d'activité de l'organisateur : réponses, votes, participations, tirages, listes d'envies. */
+/** Fil d'activité du compte : ce qui se passe sur mes soirées, et les relances et messages des hôtes. */
 export default function Activite() {
   const router = useRouter();
   const session = useSession();
@@ -57,15 +58,15 @@ export default function Activite() {
       </View>
 
       <PushPrompt
-        why="Une notification quand un invité répond, vote ou participe au cadeau."
-        whyDenied="Réactive-les dans les réglages du téléphone pour savoir qui répond."
+        why="Une notification quand un invité répond ou qu’un hôte te relance."
+        whyDenied="Réactive-les dans les réglages du téléphone pour savoir qui répond et ne rater aucune relance."
       />
 
       {data.items.length === 0 ? (
         <View style={{ gap: 6, paddingVertical: 24 }}>
           <T variant="section">Rien de neuf pour l’instant</T>
           <T variant="body" color={colors.inkMuted}>
-            Ici, tu verras qui répond à tes invitations, qui vote, qui participe au cadeau et qui découvre son tirage.
+            Ici, tu verras qui répond à tes invitations, qui vote, qui participe au cadeau, et les relances de tes hôtes.
           </T>
         </View>
       ) : null}

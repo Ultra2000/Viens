@@ -57,6 +57,11 @@ class GiftParticipant extends Model
         $this->token_hash = null;
         $this->claimed_at = null;
         $this->revealed_at = null;
+
+        // Le compte qui avait pris ce prénom ne doit plus y accéder ; l'organisateur, lui, reste reconnu par le sien.
+        if ($this->user_id !== $this->exchange->user_id) {
+            $this->user_id = null;
+        }
     }
 
     /**

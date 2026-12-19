@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Models\Party;
+use App\Support\Activity;
 use App\Support\PhotoStorage;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -40,7 +41,8 @@ class MeController extends Controller
     public function destroy(Request $request): Response
     {
         $user = $request->user();
-        $parties = $user->parties()->get(['id']);
+        $parties = $user->parties()->get(['id', 'link']);
+        $draws = $user->giftExchanges()->pluck('code');
 
         DB::transaction(function () use ($user): void {
             $user->guestEntries()->update(['email' => null]);
@@ -51,7 +53,11 @@ class MeController extends Controller
             $user->delete();
         });
 
-        $parties->each(fn (Party $party) => PhotoStorage::forget($party));
+        $parties->each(function (Party $party): void {
+            PhotoStorage::forget($party);
+            Activity::forgetLink("/c/{$party->link}");
+        });
+        $draws->each(fn (string $code) => Activity::forgetLink("/t/{$code}"));
 
         return response()->noContent();
     }

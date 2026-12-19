@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\V1\PartyPhotoController;
 use App\Http\Controllers\Api\V1\PotController;
 use App\Http\Controllers\Api\V1\PotLinkController;
 use App\Http\Controllers\Api\V1\PushTokenController;
+use App\Http\Controllers\Api\V1\ReminderController;
 use App\Http\Controllers\Api\V1\SouvenirController;
 use App\Http\Controllers\Api\V1\WishItemController;
 use App\Http\Controllers\Api\V1\WishlistController;
@@ -138,6 +139,8 @@ Route::prefix('v1')->name('v1.')->group(function () {
             ->name('pots.ideas.destroy');
         Route::put('parties/{party}/photos/album', [PartyPhotoController::class, 'album'])->name('parties.photos.album');
         Route::post('parties/{party}/messages', [PartyMessageController::class, 'store'])->name('parties.messages.store');
+        Route::post('parties/{party}/reminders', [ReminderController::class, 'party'])->name('parties.reminders.store');
+        Route::post('gift-exchanges/{giftExchange}/reminders', [ReminderController::class, 'draw'])->name('gift-exchanges.reminders.store');
         Route::delete('parties/{party}/messages/{message}', [PartyMessageController::class, 'destroy'])
             ->scopeBindings()
             ->name('parties.messages.destroy');

@@ -14,7 +14,7 @@ export function notify(title: string, message?: string) {
  * Demande une confirmation. Résout à true si l'utilisateur confirme.
  * Le bouton est rouge sur iOS quand l'action est destructive (par défaut).
  */
-export function confirmAction(title: string, message: string, actionLabel: string, destructive = true): Promise<boolean> {
+export function confirmAction(title: string, message: string, actionLabel: string, destructive = true, cancelLabel = 'Annuler'): Promise<boolean> {
   if (Platform.OS === 'web') {
     return Promise.resolve(globalThis.confirm?.(`${title}
 
@@ -25,7 +25,7 @@ ${message}`) ?? false);
       title,
       message,
       [
-        { text: 'Annuler', style: 'cancel', onPress: () => resolve(false) },
+        { text: cancelLabel, style: 'cancel', onPress: () => resolve(false) },
         { text: actionLabel, style: destructive ? 'destructive' : 'default', onPress: () => resolve(true) },
       ],
       { cancelable: true, onDismiss: () => resolve(false) },

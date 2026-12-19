@@ -5,7 +5,8 @@ import { Avatar, Button, Card, CardRow, HandNote, IconButton, Screen, T } from '
 import { de } from '@/data/format';
 import { drawShareMessage, exchangeLabel, themeColor } from '@/data/gifts';
 import { confirmAction, notify, shareMessage } from '@/data/notify';
-import { deleteGiftExchange, releaseDrawParticipant, useGiftExchange } from '@/data/store';
+import { useRemind } from '@/data/remind';
+import { deleteGiftExchange, releaseDrawParticipant, remindDraw, useGiftExchange } from '@/data/store';
 import type { GiftExchange } from '@/data/types';
 import { NotFound } from '@/screens/NotFound';
 import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
@@ -30,6 +31,7 @@ function wishLabel(p: GiftExchange['participants'][number]) {
 
 function Suivi({ gift, loading, reload }: { gift: GiftExchange; loading: boolean; reload: () => Promise<void> }) {
   const router = useRouter();
+  const { remind, reminding } = useRemind();
   const [deleting, setDeleting] = useState(false);
   const [releasing, setReleasing] = useState<string | null>(null);
   const accent = posterColors[themeColor(gift.theme)];
@@ -95,7 +97,7 @@ function Suivi({ gift, loading, reload }: { gift: GiftExchange; loading: boolean
             </Button>
           ) : null}
           {late.length > 0 && revealed > 0 ? (
-            <Button icon="send" onPress={() => share(late)} shadowColor={accent}>
+            <Button icon="send" onPress={() => remind(() => remindDraw(gift.id), () => share(late))} disabled={reminding} shadowColor={accent}>
               {late.length <= 2 ? `Relancer ${late.join(' et ')}` : `Relancer les ${late.length} retardataires`}
             </Button>
           ) : (

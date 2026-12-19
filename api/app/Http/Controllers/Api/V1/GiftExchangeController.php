@@ -128,6 +128,7 @@ class GiftExchangeController extends Controller
 
         $giftExchange->delete();
         Activity::forget($giftExchange->host, "/tirage/{$giftExchange->id}");
+        Activity::forgetLink("/t/{$giftExchange->code}");
 
         return response()->noContent();
     }

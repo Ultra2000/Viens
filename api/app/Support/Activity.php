@@ -8,6 +8,7 @@ use App\Models\GiftIdea;
 use App\Models\GiftParticipant;
 use App\Models\Guest;
 use App\Models\Party;
+use App\Models\PartyMessage;
 use App\Models\PartyPhoto;
 use App\Models\Pot;
 use App\Models\PotContribution;
@@ -16,9 +17,14 @@ use App\Models\User;
 use App\Models\WishItem;
 use App\Models\Wishlist;
 use App\Notifications\ActivityNotification;
+use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 
 /**
- * Prévient l'organisateur de ce qui se passe sur ses soirées, ses tirages et ses listes d'envies.
+ * Prévient l'organisateur de ce qui se passe sur ses soirées, ses tirages et ses listes d'envies,
+ * et les invités qui ont un compte quand l'organisateur les relance ou leur écrit.
  *
  * Règles : on ne prévient jamais quelqu'un de ses propres actions, et quand la même personne
  * refait la même chose peu après (elle change d'avis), la ligne non lue est remplacée
@@ -28,6 +34,9 @@ class Activity
 {
     /** Fenêtre pendant laquelle une ligne non lue est remplacée plutôt que doublée. */
     private const MERGE_MINUTES = 30;
+
+    /** Une même relance n'arrive pas deux fois à la même personne dans ce délai. */
+    private const REMIND_MINUTES = 60;
 
     public static function responded(Party $party, Guest $guest, ?string $bringSummary): void
     {
@@ -204,6 +213,66 @@ class Activity
     }
 
     /**
+     * L'organisateur relance des personnes qui ont un compte.
+     *
+     * @param  list<int>  $userIds
+     * @param  array{key: string, title: string, detail: string, href: string}  $reminder
+     * @return list<int> ceux qui viennent d'être prévenus (les autres l'ont été il y a peu)
+     */
+    public static function remind(User $from, array $userIds, array $reminder): array
+    {
+        $recent = DatabaseNotification::query()
+            ->where('type', ActivityNotification::class)
+            ->where('notifiable_type', $from->getMorphClass())
+            ->whereIn('notifiable_id', $userIds)
+            ->where('data->key', $reminder['key'])
+            ->where('created_at', '>=', now()->subMinutes(self::REMIND_MINUTES))
+            ->pluck('notifiable_id')
+            ->map(fn ($id): int => (int) $id);
+
+        $users = User::whereIn('id', $userIds)->whereNotIn('id', $recent)->whereKeyNot($from->id)->get();
+
+        self::deliver($users, [...$reminder, 'kind' => 'message', 'actor' => self::actor($from->name, 'lime')]);
+
+        return $users->pluck('id')->all();
+    }
+
+    /**
+     * Un mot de l'organisateur à ses invités qui ont un compte.
+     *
+     * @param  iterable<int>  $userIds
+     */
+    public static function hostMessage(Party $party, PartyMessage $message, iterable $userIds): void
+    {
+        self::deliver(User::whereIn('id', collect($userIds)->unique())->get(), [
+            'key' => "message:{$message->id}",
+            'kind' => 'message',
+            'title' => "{$party->host->name} · {$party->title}",
+            'detail' => Str::limit($message->body, 140),
+            'actor' => self::actor($party->host->name, 'lime'),
+            'href' => "/c/{$party->link}",
+        ]);
+    }
+
+    /** Le message est supprimé : il disparaît aussi des comptes. */
+    public static function forgetMessage(PartyMessage $message): void
+    {
+        DatabaseNotification::query()
+            ->where('type', ActivityNotification::class)
+            ->where('data->key', "message:{$message->id}")
+            ->delete();
+    }
+
+    /** La soirée ou le tirage n'existe plus : les relances et messages reçus par les invités mèneraient à une page vide. */
+    public static function forgetLink(string $href): void
+    {
+        DatabaseNotification::query()
+            ->where('type', ActivityNotification::class)
+            ->where('data->href', $href)
+            ->delete();
+    }
+
+    /**
      * Efface les lignes qui mènent à une soirée, un tirage ou une liste supprimés (« /soiree/<id> », « /tirage/<id> », « /liste/<id> »).
      */
     public static function forget(User $host, string $href): void
@@ -232,12 +301,25 @@ class Activity
             ->where('created_at', '>=', now()->subMinutes(self::MERGE_MINUTES))
             ->delete();
 
-        $host->notify(new ActivityNotification($activity));
-
         // Une personne qui change d'avis dans la demi-heure ne fait pas vibrer le téléphone une 2e fois.
-        if ($replaced === 0) {
-            $unread = $host->unreadNotifications()->where('type', ActivityNotification::class)->count();
-            Push::send([$host->id], $activity['title'], $activity['detail'], ['href' => $activity['href']], [$host->id => $unread]);
+        self::deliver(collect([$host]), $activity, push: $replaced === 0);
+    }
+
+    /**
+     * Ajoute la ligne dans l'activité de chaque compte, et prévient leurs téléphones en un seul envoi.
+     *
+     * @param  Collection<int, User>  $users
+     * @param  array{key: string, kind: string, title: string, detail: string, actor: array{name: string, initials: string, color: string}|null, href: string}  $activity
+     */
+    private static function deliver(Collection $users, array $activity, bool $push = true): void
+    {
+        Notification::send($users, new ActivityNotification($activity));
+
+        if ($push) {
+            $unread = $users->mapWithKeys(fn (User $user): array => [
+                $user->id => $user->unreadNotifications()->where('type', ActivityNotification::class)->count(),
+            ]);
+            Push::send($users->pluck('id')->all(), $activity['title'], $activity['detail'], ['href' => $activity['href']], $unread->all());
         }
     }
 

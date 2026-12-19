@@ -207,6 +207,7 @@ class PartyController extends Controller
         $party->delete();
         PhotoStorage::forget($party);
         Activity::forget($party->host, "/soiree/{$party->id}");
+        Activity::forgetLink("/c/{$party->link}");
 
         return response()->noContent();
     }

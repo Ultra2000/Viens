@@ -4,8 +4,9 @@ import { useLocalSearchParams } from 'expo-router';
 import { Avatar, Button, Card, CardRow, Chip, HandNote, IconButton, Screen, T } from '@/components';
 import { de } from '@/data/format';
 import { confirmAction, notify, shareMessage } from '@/data/notify';
-import { noDateSuits } from '@/data/parties';
-import { approveGuest, useParty } from '@/data/store';
+import { isOver, noDateSuits } from '@/data/parties';
+import { useRemind } from '@/data/remind';
+import { approveGuest, remindGuests, useParty } from '@/data/store';
 import type { Guest, Rsvp } from '@/data/types';
 import { colors, posterColors, radius, space, stroke } from '@/theme';
 import { NotFound } from '@/screens/NotFound';
@@ -33,6 +34,7 @@ export default function Invites() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: party, loading, error, reload } = useParty(id);
   const [filter, setFilter] = useState<Filter>('all');
+  const { remind, reminding } = useRemind();
   const [approving, setApproving] = useState<string | null>(null);
   if (!party && loading) return <LoadingScreen />;
   if (!party && error === 'Introuvable.') return <NotFound />;
@@ -68,11 +70,12 @@ export default function Invites() {
     <Screen
       gap={14}
       footer={
-        counts.maybe > 0 ? (
+        counts.maybe > 0 && !isOver(party) ? (
           <Button
             icon="send"
             shadowColor={posterColors[party.color]}
-            onPress={() => shareMessage(party.title, `${party.title} : tu viens, finalement ? Dis-moi oui ou non ici : ${party.shareUrl}`, party.shareUrl)}
+            disabled={reminding}
+            onPress={() => remind(() => remindGuests(partyId, 'answer'), () => shareMessage(party.title, `${party.title} : tu viens, finalement ? Dis-moi oui ou non ici : ${party.shareUrl}`, party.shareUrl))}
           >
             {`Relancer ${counts.maybe > 1 ? `les ${counts.maybe}` : 'le'} peut-être`}
           </Button>

@@ -412,7 +412,7 @@ export interface Souvenir {
 /** Une ligne du fil d'activité de l'organisateur (GET /me/activity). */
 export interface ActivityItem {
   id: string;
-  kind: 'rsvp' | 'poll' | 'gift' | 'draw' | 'photo' | 'wish';
+  kind: 'rsvp' | 'poll' | 'gift' | 'draw' | 'photo' | 'wish' | 'message';
   /** « Sarah vient », « Yanis participe 15 € »… */
   title: string;
   /** « Mon anniv · ramène : chips » */

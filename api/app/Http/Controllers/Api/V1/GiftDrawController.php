@@ -42,6 +42,7 @@ class GiftDrawController extends Controller
             'key' => ['sometimes', 'string', 'max:32'],
         ]);
         $key = $data['key'] ?? null;
+        $user = $request->user('sanctum');
         $current = $this->currentParticipant($request, $giftExchange);
 
         if ($current && ! ($key && hash_equals((string) $current->personal_key, $key))) {
@@ -50,7 +51,7 @@ class GiftDrawController extends Controller
             ]);
         }
 
-        [$participant, $token] = DB::transaction(function () use ($giftExchange, $data, $key): array {
+        [$participant, $token] = DB::transaction(function () use ($giftExchange, $data, $key, $user): array {
             $participant = $key
                 ? $giftExchange->participants()->where('personal_key', $key)->lockForUpdate()->first()
                 : $giftExchange->participants()->whereKey($data['participantId'])->lockForUpdate()->first();
@@ -70,6 +71,8 @@ class GiftDrawController extends Controller
             }
 
             $token = $participant->claim();
+            // Connecté : le tirage rejoint son compte, pour recevoir les relances et le retrouver ailleurs.
+            $participant->user()->associate($user);
             $participant->save();
 
             return [$participant, $token];

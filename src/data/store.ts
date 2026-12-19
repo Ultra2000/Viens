@@ -256,6 +256,24 @@ export async function approveGuest(partyId: string, guestId: string, approved: b
   );
 }
 
+export interface ReminderResult {
+  /** Prévenus à l'instant sur leur compte. */
+  sent: string[];
+  /** Déjà relancés il y a moins d'une heure. */
+  recent: string[];
+  withoutAccount: string[];
+}
+
+/** Relancer les invités qui ont un compte : les « peut-être » (answer), ou ceux qui ne ramènent encore rien (bring). */
+export function remindGuests(partyId: string, about: 'answer' | 'bring') {
+  return request<ReminderResult>(`/parties/${partyId}/reminders`, { method: 'POST', token: authToken(), body: { about } });
+}
+
+/** Relancer ceux qui n'ont pas encore découvert leur tirage. */
+export function remindDraw(exchangeId: string) {
+  return request<ReminderResult>(`/gift-exchanges/${exchangeId}/reminders`, { method: 'POST', token: authToken() });
+}
+
 /** « Envoyer un message à tous » : affiché sur la page d'invitation. */
 /** audience « came » : un remerciement, notifié seulement à ceux qui sont venus. */
 export async function sendPartyMessage(partyId: string, body: string, audience: 'all' | 'came' = 'all') {

@@ -5,7 +5,9 @@ import { ApiError } from '@/api/client';
 import { Button, Card, CardRow, Chip, Icon, IconButton, Progress, Screen, Stepper, T, TextField } from '@/components';
 import { BRING_SUGGESTIONS, bringReminder, missingSummary, takersLabel } from '@/data/bring';
 import { confirmAction, shareMessage } from '@/data/notify';
-import { addBringItem, deleteBringItem, updateBringItem, updateParty, useParty } from '@/data/store';
+import { isOver } from '@/data/parties';
+import { useRemind } from '@/data/remind';
+import { addBringItem, deleteBringItem, remindGuests, updateBringItem, updateParty, useParty } from '@/data/store';
 import type { BringItem, Party } from '@/data/types';
 import { NotFound } from '@/screens/NotFound';
 import { ErrorScreen, FormError, LoadingScreen } from '@/screens/StateViews';
@@ -30,6 +32,7 @@ export default function QuiRameneQuoi() {
 function Gerer({ party, loading, reload }: { party: Party; loading: boolean; reload: () => Promise<void> }) {
   const router = useRouter();
   const accent = posterColors[party.color];
+  const { remind, reminding } = useRemind();
   const [label, setLabel] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [busy, setBusy] = useState<string | null>(null);
@@ -53,6 +56,10 @@ function Gerer({ party, loading, reload }: { party: Party; loading: boolean; rel
     } finally {
       setBusy(null);
     }
+  }
+
+  function share() {
+    return shareMessage(party.title, bringReminder(party.title, items, party.shareUrl), party.shareUrl);
   }
 
   async function add() {
@@ -84,7 +91,8 @@ function Gerer({ party, loading, reload }: { party: Party; loading: boolean; rel
           <Button
             icon={missing ? 'send' : 'share'}
             shadowColor={accent}
-            onPress={() => shareMessage(party.title, bringReminder(party.title, items, party.shareUrl), party.shareUrl)}
+            disabled={reminding}
+            onPress={() => (missing && !isOver(party) ? remind(() => remindGuests(party.id, 'bring'), share) : share())}
           >
             {missing ? 'Relancer pour ce qui manque' : 'Partager la liste'}
           </Button>
