@@ -46,8 +46,8 @@ export function WelcomeScreen({ wishlist }: { wishlist?: boolean }) {
           qui chill ce soir ?
         </HandNote>
         <KichillLogo size={52} />
-        <T variant="body" color={colors.inkSoft} style={{ fontWeight: '500' }}>
-          {wishlist ? 'Les bons cadeaux, sans doublon.' : 'Ta soirée, sans le groupe WhatsApp.'}
+        <T variant="body" color={colors.inkSoft} style={{ fontWeight: '500', textAlign: 'center' }}>
+          {wishlist ? 'Les bons cadeaux, sans doublon.' : 'Organise tes soirées. Retrouve tes amis.\nGarde les souvenirs.'}
         </T>
       </View>
       <View style={{ gap: 8 }}>

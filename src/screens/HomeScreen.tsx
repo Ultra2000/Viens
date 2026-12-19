@@ -47,7 +47,7 @@ export function HomeScreen() {
       </View>
 
       <T variant="section" color={colors.inkSoft}>
-        Ta soirée, sans le groupe WhatsApp.
+        Organise tes soirées. Retrouve tes amis. Garde les souvenirs.
       </T>
 
       <T variant="screenTitle" accessibilityRole="header" style={styles.title}>
