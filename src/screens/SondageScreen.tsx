@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Avatar, Button, Card, EventPoster, HandNote, Icon, partyMotif, Screen, T, TextField } from '@/components';
+import { Avatar, Button, Card, EventPoster, HandNote, Icon, partyMotif, Screen, T } from '@/components';
 import { formatDay, formatShort, placeLabel } from '@/data/format';
 import { registerForPush } from '@/data/push';
 import { GUEST_ACCOUNTS } from '@/data/session';
@@ -10,6 +10,7 @@ import { colors, fonts, posterColors, shadow, stroke } from '@/theme';
 import { GiftSection } from './GiftSection';
 import { AccountNote, GuestPushPrompt } from './GuestAccount';
 import { HostMessages } from './HostMessages';
+import { MyNameField, useMyName } from './MyName';
 import { PublicBack } from './PublicBack';
 import { FormError } from './StateViews';
 
@@ -17,7 +18,8 @@ import { FormError } from './StateViews';
 export function SondageScreen({ code, invitation }: { code: string; invitation: Invitation }) {
   const options = invitation.dateOptions ?? [];
   const voted = !!invitation.me;
-  const [name, setName] = useState(invitation.me?.name ?? '');
+  const me = useMyName(invitation.me?.name);
+  const { name } = me;
   const [mine, setMine] = useState<string[]>(options.filter((o) => o.mine).map((o) => o.id));
   /** « Aucune date ne me va » : exclut les autres choix. */
   const [none, setNone] = useState(voted && mine.length === 0);
@@ -115,15 +117,7 @@ export function SondageScreen({ code, invitation }: { code: string; invitation: 
           </Button>
         </Card>
       ) : (
-        <TextField
-          label="Ton prénom"
-          value={name}
-          onChangeText={setName}
-          placeholder="Ex. Sarah"
-          autoComplete="given-name"
-          textContentType="givenName"
-          maxLength={40}
-        />
+        <MyNameField me={me} />
       )}
 
       <View accessibilityLabel="Dates proposées" style={{ gap: 8 }}>

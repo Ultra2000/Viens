@@ -18,6 +18,7 @@ import { GiftSection } from './GiftSection';
 import { AccountNote, GuestPushPrompt } from './GuestAccount';
 import { HostMessages } from './HostMessages';
 import { PlusOnePicker } from './PlusOnePicker';
+import { MyNameField, useMyName } from './MyName';
 import { PublicBack } from './PublicBack';
 import { FormError } from './StateViews';
 
@@ -51,7 +52,8 @@ function companionsLabel(count: number, names: string[]) {
 
 /** 3 · Invitation (vue invité) */
 export function InvitationScreen({ code, invitation }: { code: string; invitation: Invitation }) {
-  const [name, setName] = useState(invitation.me?.name ?? '');
+  const me = useMyName(invitation.me?.name);
+  const { name } = me;
   const [rsvp, setRsvp] = useState<Rsvp | null>(invitation.me?.rsvp ?? null);
   const [bring, setBring] = useState(() => myChoices(invitation));
   const [proposals, setProposals] = useState<Proposal[]>([]);
@@ -298,16 +300,7 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
       ) : (
         <>
           <View style={{ gap: 10 }}>
-            <TextField
-              label="Ton prénom"
-              value={name}
-              onChangeText={setName}
-              placeholder="Ex. Yanis"
-              autoComplete="given-name"
-              textContentType="givenName"
-              returnKeyType="done"
-              maxLength={40}
-            />
+            <MyNameField me={me} />
             <RsvpPicker value={rsvp} onChange={setRsvp} />
           </View>
 

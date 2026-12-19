@@ -9,6 +9,7 @@ import { notify } from '@/data/notify';
 import { deadlineLabel, potProgress } from '@/data/pots';
 import { contributePot, usePotView } from '@/data/store';
 import type { PotView } from '@/data/types';
+import { MyNameField, useMyName } from '@/screens/MyName';
 import { NotFound } from '@/screens/NotFound';
 import { PublicBack } from '@/screens/PublicBack';
 import { ErrorScreen, FormError, LoadingScreen } from '@/screens/StateViews';
@@ -39,7 +40,8 @@ export default function LienCagnotte() {
 function Cagnotte({ code, pot, loading, reload }: { code: string; pot: PotView; loading: boolean; reload: () => Promise<void> }) {
   const me = pot.me;
   const initial: Amount = me?.amount ? ((['10', '20', '30'] as const).find((a) => Number(a) === me.amount) ?? 'autre') : '20';
-  const [name, setName] = useState('');
+  const myName = useMyName();
+  const { name } = myName;
   const [amount, setAmount] = useState<Amount>(initial);
   const [custom, setCustom] = useState(initial === 'autre' && me?.amount ? String(me.amount) : '');
   // Avant de rejoindre, le vote attend le bouton « Je participe ».
@@ -204,7 +206,7 @@ function Cagnotte({ code, pot, loading, reload }: { code: string; pot: PotView; 
             {me?.amount ? 'Change ta participation' : 'Ta participation'}
           </T>
           {!me ? (
-            <TextField label="Ton prénom" value={name} onChangeText={setName} placeholder="Ex. Sarah" autoCapitalize="words" maxLength={40} />
+            <MyNameField me={myName} />
           ) : null}
           <View style={styles.amounts} accessibilityRole="radiogroup" accessibilityLabel="Montant">
             {AMOUNTS.map((a) => {

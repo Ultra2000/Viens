@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { Link, useLocalSearchParams } from 'expo-router';
 import { ApiError } from '@/api/client';
-import { Avatar, Button, HandNote, Icon, IconButton, partyMotif, PosterArt, Progress, Screen, T, TextField } from '@/components';
+import { Avatar, Button, HandNote, Icon, IconButton, partyMotif, PosterArt, Progress, Screen, T } from '@/components';
 import { hasStarted } from '@/data/parties';
 import { pickPhotos, refreshPartyCounts, uploadPhoto, type PickedPhoto } from '@/data/photos';
 import { useInvitation } from '@/data/store';
 import type { Invitation } from '@/data/types';
 import { AppOnly } from '@/screens/AppInvite';
+import { MyNameField, useMyName } from '@/screens/MyName';
 import { NotFound } from '@/screens/NotFound';
 import { ErrorScreen, FormError, LoadingScreen } from '@/screens/StateViews';
 import { colors, posterColors, shadow, stroke } from '@/theme';
@@ -37,7 +38,8 @@ type Sending = { photo: PickedPhoto; state: 'waiting' | 'sending' | 'done' | 'fa
 function Envoi({ code, invitation }: { code: string; invitation: Invitation }) {
   // Un invité qui a déjà répondu (ou l'organisateur) est reconnu : pas besoin de son prénom.
   const known = invitation.isHost || !!invitation.me;
-  const [name, setName] = useState('');
+  const me = useMyName();
+  const { name } = me;
   const [queue, setQueue] = useState<Sending[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -123,7 +125,7 @@ function Envoi({ code, invitation }: { code: string; invitation: Invitation }) {
       {started ? (
         <>
           {known ? null : (
-            <TextField label="Ton prénom" value={name} onChangeText={setName} placeholder="Sarah" maxLength={40} autoComplete="given-name" />
+            <MyNameField me={me} />
           )}
 
           <Pressable
