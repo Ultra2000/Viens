@@ -114,7 +114,7 @@ function Sheet({ party, onClose }: { party: Party; onClose: () => void }) {
         <View style={{ gap: 6 }}>
           <T variant="small" color={colors.inkMuted}>Aperçu dans une conversation</T>
           <View style={styles.preview}>
-            <EventPoster title={party.title} color={party.color} motif={partyMotif(party.kind)} height={96} titleSize={24} bare />
+            <EventPoster title={party.title} color={party.color} photo={party.cover} motif={partyMotif(party.kind)} height={96} titleSize={24} bare />
             <View style={styles.previewText}>
               <T variant="smallBold" numberOfLines={1} style={{ fontSize: 13 }}>
                 {`${party.host.name} t’invite : ${party.title}`}

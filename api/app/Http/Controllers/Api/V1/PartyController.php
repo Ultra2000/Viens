@@ -11,6 +11,7 @@ use App\Models\BringItem;
 use App\Models\Party;
 use App\Support\Activity;
 use App\Support\GuestMail;
+use App\Support\PartyCover;
 use App\Support\PhotoStorage;
 use App\Support\Push;
 use Illuminate\Database\Eloquent\Builder;
@@ -102,6 +103,10 @@ class PartyController extends Controller
 
             return $party;
         });
+
+        if ($source && ($data['copyCover'] ?? false)) {
+            PartyCover::copy($source, $party);
+        }
 
         if ($source && isset($data['reinvite'])) {
             $this->reinvite($source, $party, $data['reinvite']);

@@ -119,6 +119,7 @@ function MesSoirees({ user }: { user: User }) {
               href={`/soiree/${p.id}`}
               title={p.title}
               color={p.color}
+              photo={p.cover}
               motif={partyMotif(p.kind)}
               badge="Tu organises"
               when={when}
@@ -143,6 +144,7 @@ function MesSoirees({ user }: { user: User }) {
             href={`/c/${p.code}`}
             title={p.title}
             color={p.color}
+            photo={p.cover}
             motif={partyMotif(p.kind)}
             posterHeight={104}
             badge={p.me?.rsvp === 'yes' ? 'Tu viens' : p.me?.rsvp === 'maybe' ? 'Peut-être' : p.me?.rsvp === 'no' ? 'Tu ne viens pas' : 'Sondage'}
@@ -187,6 +189,7 @@ function MesSoirees({ user }: { user: User }) {
 function pastCard(p: Party): {
   title: string;
   color: Party['color'];
+  photo: Party['cover'];
   motif: PosterMotif;
   details: string;   tag: string;
   tagHighlight: boolean;
@@ -203,7 +206,7 @@ function pastCard(p: Party): {
     tag = `${photos} · album à créer`;
     tagHighlight = true;
   } else if (count) tag = photos;
-  return { title: p.title, color: p.color, motif: partyMotif(p.kind), details, tag, tagHighlight, href: p.isHost ? `/soiree/${p.id}` : `/c/${p.code}` };
+  return { title: p.title, color: p.color, photo: p.cover, motif: partyMotif(p.kind), details, tag, tagHighlight, href: p.isHost ? `/soiree/${p.id}` : `/c/${p.code}` };
 }
 
 const styles = StyleSheet.create({

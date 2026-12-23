@@ -5,11 +5,14 @@ import { colors, maxContentWidth, posterAccent, posterColors, radius, shadow, st
 import { HandNote } from './HandNote';
 import { PosterArt, type PosterMotif } from './PosterArt';
 import { fitTitle, TITLE_LINE } from './posterTitle';
+import { PosterPhoto, usePosterPhoto } from './PosterPhoto';
 import { T } from './T';
 
 export interface EventPosterProps {
   title: string;
   color?: PosterColor;
+  /** Photo de fond, facultative : le titre passe alors sur une étiquette de la couleur de l'affiche. */
+  photo?: string | null;
   /** side : dessin à droite du titre (cartes). stack : grand dessin au-dessus du titre (page d'un lien). */
   layout?: 'side' | 'stack';
   /** Hauteur en px (118 dans une carte, 240 sur l'invitation). */
@@ -31,6 +34,8 @@ export interface EventPosterProps {
   style?: StyleProp<ViewStyle>;
 }
 
+const LABEL_PADDING = 12;
+
 /**
  * L'affiche d'une soirée : c'est elle qu'on partage.
  * Le titre est en bas à gauche, toujours ink, et ne passe jamais sur le dessin.
@@ -38,12 +43,13 @@ export interface EventPosterProps {
 export function EventPoster({
   title,
   color = 'pink',
+  photo,
   layout = 'side',
-  height = 118,
-  titleSize = 32,
+  height: baseHeight = 118,
+  titleSize: baseTitle = 32,
   isHeading,
   badge,
-  badgeTone = 'dark',
+  badgeTone: tone = 'dark',
   note,
   motif = 'shapes',
   pop,
@@ -54,11 +60,21 @@ export function EventPoster({
   // En attendant la vraie largeur : celle d'une affiche dans les marges de l'écran.
   const [width, setWidth] = useState(Math.min(window.width || maxContentWidth, maxContentWidth) - 40);
   const stack = layout === 'stack';
+  const cover = usePosterPhoto(photo);
+  // Sur une photo, le titre reste plus discret : c'est elle qu'on veut voir.
+  const height = cover.uri && stack ? baseHeight + 30 : baseHeight;
+  const titleSize = cover.uri ? Math.min(baseTitle, 32) : baseTitle;
+  const badgeTone = cover.uri ? 'light' : tone;
   const top = badge || note ? 44 : 10;
 
   // side : le titre a la place à gauche du dessin. stack : toute la largeur, sur deux lignes au plus.
   const sideArt = Math.min(height - 6, 120, width * 0.36);
-  const room = stack ? { w: width - 32, h: titleSize * TITLE_LINE * 2 } : { w: width - 16 - sideArt - 14, h: height - top - 12 };
+  const twoLines = titleSize * TITLE_LINE * 2;
+  const room = cover.uri
+    ? { w: width - 24 - LABEL_PADDING * 2 - stroke * 2, h: Math.min(twoLines, height - top - 32) }
+    : stack
+      ? { w: width - 32, h: twoLines }
+      : { w: width - 16 - sideArt - 14, h: height - top - 12 };
   const { size, lines } = fitTitle(title, titleSize, room.w, room.h);
   const zone = height - lines * size * TITLE_LINE - 20;
   // La note manuscrite est en haut à gauche : le dessin se pousse à droite, ou passe dessous si elle est longue.
@@ -79,7 +95,9 @@ export function EventPoster({
         style,
       ]}
     >
-      {stack && motif !== 'shapes' ? (
+      {cover.uri ? (
+        <PosterPhoto uri={cover.uri} onError={cover.onError} />
+      ) : stack && motif !== 'shapes' ? (
         <>
           <Confetti color={color} height={zone} width={width} bothSides={artLeft + stackArt < width - 56} />
           <PosterArt motif={motif} color={color} size={stackArt} style={{ position: 'absolute', top: below ? 42 : 8, left: artLeft }} />
@@ -96,19 +114,26 @@ export function EventPoster({
         </View>
       ) : null}
 
-      {note ? <HandNote rotate={-5} size={24} color={colors.ink} style={styles.note}>{note}</HandNote> : null}
+      {note && cover.uri ? (
+        <View style={styles.noteLabel}>
+          <HandNote rotate={0} size={22} color={colors.ink}>{note}</HandNote>
+        </View>
+      ) : note ? (
+        <HandNote rotate={-5} size={24} color={colors.ink} style={styles.note}>{note}</HandNote>
+      ) : null}
 
-      <T
-        variant="posterTitle"
-        accessibilityRole={isHeading ? 'header' : undefined}
-        numberOfLines={lines}
-        style={[
-          styles.title,
-          { width: room.w, fontSize: size, lineHeight: size * TITLE_LINE, letterSpacing: size > 36 ? -1.5 : size > 24 ? -1 : -0.5 },
-        ]}
-      >
-        {title}
-      </T>
+      <View style={cover.uri ? [styles.titleLabel, { backgroundColor: posterColors[color] }] : styles.title}>
+        <T
+          variant="posterTitle"
+          accessibilityRole={isHeading ? 'header' : undefined}
+          numberOfLines={lines}
+          style={[
+            { maxWidth: room.w, fontSize: size, lineHeight: size * TITLE_LINE, letterSpacing: size > 36 ? -1.5 : size > 24 ? -1 : -0.5 },
+          ]}
+        >
+          {title}
+        </T>
+      </View>
     </View>
   );
 }
@@ -150,6 +175,29 @@ const styles = StyleSheet.create({
   shapes: { position: 'absolute', right: 0, top: 0 },
   art: { position: 'absolute', right: 8, top: 3 },
   title: { position: 'absolute', left: 16, bottom: 12 },
+  titleLabel: {
+    position: 'absolute',
+    left: 12,
+    bottom: 12,
+    borderWidth: stroke,
+    borderColor: colors.ink,
+    borderRadius: radius.md,
+    paddingHorizontal: LABEL_PADDING,
+    paddingVertical: 6,
+  },
+  noteLabel: {
+    position: 'absolute',
+    left: 14,
+    top: 12,
+    maxWidth: '85%',
+    backgroundColor: colors.surface,
+    borderWidth: stroke,
+    borderColor: colors.ink,
+    borderRadius: radius.pill,
+    paddingHorizontal: 12,
+    paddingVertical: 1,
+    transform: [{ rotate: '-3deg' }],
+  },
   badge: {
     position: 'absolute',
     left: 16,

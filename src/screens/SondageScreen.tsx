@@ -84,7 +84,7 @@ export function SondageScreen({ code, invitation }: { code: string; invitation: 
         <T variant="captionStrong">{invitation.host.name} organise</T>
       </View>
 
-      <EventPoster title={invitation.title} color={invitation.color} motif={partyMotif(invitation.kind)} height={110} titleSize={32} isHeading pop />
+      <EventPoster title={invitation.title} color={invitation.color} photo={invitation.cover} motif={partyMotif(invitation.kind)} height={110} titleSize={32} isHeading pop />
 
       <HostMessages host={invitation.host} messages={invitation.messages} accent={posterColors[invitation.color]} />
 

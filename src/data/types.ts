@@ -90,6 +90,8 @@ interface PartyBase {
   code: string;
   title: string;
   color: PosterColor;
+  /** Photo de fond de l'affiche (lien qui expire) ; nulle : l'affiche en couleur, avec son dessin. */
+  cover: string | null;
   kind: PartyKind;
   host: Person;
   isHost: boolean;
@@ -398,6 +400,8 @@ export interface PhotoGallery {
   /** Photos de l'album souvenir. */
   albumCount: number;
   color: PosterColor;
+  /** Photo de fond de l'affiche. */
+  cover: string | null;
   kind: PartyKind;
   /** La soirée a commencé : on peut ajouter des photos. */
   canAdd: boolean;

@@ -37,8 +37,10 @@ class SharePageController extends Controller
 
     public function image(Party $party): Response
     {
-        return response(SharePoster::png($party))
-            ->header('Content-Type', 'image/png')
+        $image = SharePoster::render($party);
+
+        return response($image)
+            ->header('Content-Type', getimagesizefromstring($image)['mime'])
             ->header('Cache-Control', 'public, max-age=86400');
     }
 
@@ -63,7 +65,7 @@ class SharePageController extends Controller
                 default => $this->day($party->starts_at).' · Réponds en un clic, sans appli.',
             },
             // La version change avec la soirée : les messageries gardent les images longtemps.
-            'image' => route('share.image', ['party' => $party, 'v' => $party->updated_at?->timestamp]),
+            'image' => route('share.image', ['party' => $party, 'format' => $party->cover_path ? 'jpg' : 'png', 'v' => $party->updated_at?->timestamp]),
             'url' => $party->shareUrl(),
         ];
     }

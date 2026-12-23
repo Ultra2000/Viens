@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\PartyBringController;
 use App\Http\Controllers\Api\V1\PartyCodeController;
 use App\Http\Controllers\Api\V1\PartyController;
+use App\Http\Controllers\Api\V1\PartyCoverController;
 use App\Http\Controllers\Api\V1\PartyGiftController;
 use App\Http\Controllers\Api\V1\PartyGuestController;
 use App\Http\Controllers\Api\V1\PartyMessageController;
@@ -67,6 +68,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
     Route::middleware('signed')->group(function () {
         Route::get('photos/{photo}', [PartyPhotoController::class, 'file'])->name('photos.show');
         Route::get('photos/{photo}/thumb', [PartyPhotoController::class, 'thumb'])->name('photos.thumb');
+        Route::get('affiches/{party}', [PartyCoverController::class, 'file'])->name('parties.cover.show');
     });
 
     Route::middleware('throttle:invitations')->prefix('tirages/{giftExchange:code}')->name('draws.')->group(function () {
@@ -137,6 +139,8 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::delete('pots/{pot}/ideas/{idea}', [PotController::class, 'destroyIdea'])
             ->whereNumber('idea')
             ->name('pots.ideas.destroy');
+        Route::post('parties/{party}/cover', [PartyCoverController::class, 'store'])->name('parties.cover.store');
+        Route::delete('parties/{party}/cover', [PartyCoverController::class, 'destroy'])->name('parties.cover.destroy');
         Route::put('parties/{party}/photos/album', [PartyPhotoController::class, 'album'])->name('parties.photos.album');
         Route::post('parties/{party}/messages', [PartyMessageController::class, 'store'])->name('parties.messages.store');
         Route::post('parties/{party}/reminders', [ReminderController::class, 'party'])->name('parties.reminders.store');

@@ -49,6 +49,7 @@ class StorePartyRequest extends FormRequest
             // « Organiser une nouvelle soirée » à partir d'une des miennes.
             'fromPartyId' => ['nullable', 'string', Rule::exists('parties', 'id')->where('user_id', $this->user()->id)],
             'copyItems' => ['sometimes', 'boolean'],
+            'copyCover' => ['sometimes', 'boolean'],
             'reinvite' => ['nullable', Rule::in(['came', 'all'])],
         ];
     }

@@ -11,7 +11,6 @@
 @endif
 @if ($image)
 <meta property="og:image" content="{{ $image }}">
-<meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="{{ \App\Support\SharePoster::WIDTH }}">
 <meta property="og:image:height" content="{{ \App\Support\SharePoster::HEIGHT }}">
 <meta name="twitter:card" content="summary_large_image">

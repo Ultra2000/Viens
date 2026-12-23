@@ -37,6 +37,7 @@ class PartyResource extends JsonResource
             'title' => $this->title,
             'color' => $this->color->value,
             'kind' => $this->kind->value,
+            'cover' => $this->coverUrl(),
             'host' => [
                 'name' => $this->host->name,
                 'initials' => $this->host->initials(),

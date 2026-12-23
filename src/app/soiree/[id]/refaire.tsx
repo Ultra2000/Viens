@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { AvatarStack, Button, Card, CardRow, HandNote, IconButton, partyMotif, PosterArt, Screen, Switch, T } from '@/components';
+import { AvatarStack, Button, Card, CardRow, HandNote, IconButton, partyMotif, Screen, Switch, T } from '@/components';
 import { useParty } from '@/data/store';
 import type { Party } from '@/data/types';
 import { NotFound } from '@/screens/NotFound';
+import { PosterTitleField } from '@/screens/PosterTitleField';
 import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
-import { colors, fonts, posterColors, radius, shadow, stroke } from '@/theme';
+import { colors, fonts, posterColors, radius, stroke } from '@/theme';
 
 /** 15 · Organiser une nouvelle soirée à partir d'une ancienne (vue hôte). */
 export default function Refaire() {
@@ -47,7 +48,7 @@ function Formulaire({ party }: { party: Party }) {
         from: party.id,
         fromTitle: party.title,
         title: title.trim() || party.title,
-        ...(sameTheme ? { color: party.color, kind: party.kind } : {}),
+        ...(sameTheme ? { color: party.color, kind: party.kind, cover: party.cover ? '1' : '0' } : {}),
         ...(samePlace ? { where: party.place ?? '', city: party.city, address: party.address ?? '' } : {}),
         approval: party.addressApproval ? '1' : '0',
         bring: sameItems || party.bringEnabled ? '1' : '0',
@@ -82,19 +83,13 @@ function Formulaire({ party }: { party: Party }) {
         </View>
       </View>
 
-      <View style={[styles.cover, { backgroundColor: cover }]}>
-        <PosterArt motif={partyMotif(party.kind)} color={party.color} size={112} style={styles.coverShapes} />
-        <View style={styles.coverLabel}>
-          <T variant="smallBold">Nom de la soirée</T>
-        </View>
-        <TextInput
-          value={title}
-          onChangeText={setTitle}
-          accessibilityLabel="Nom de la nouvelle soirée"
-          maxLength={40}
-          style={styles.coverInput}
-        />
-      </View>
+      <PosterTitleField
+        value={title}
+        onChange={setTitle}
+        color={color}
+        motif={partyMotif(party.kind)}
+        photo={sameTheme ? party.cover : null}
+      />
 
       {everyone.length ? (
         <View style={{ gap: 8 }}>
@@ -178,37 +173,6 @@ function Formulaire({ party }: { party: Party }) {
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  cover: {
-    height: 120,
-    borderWidth: stroke,
-    borderColor: colors.ink,
-    borderRadius: 22,
-    boxShadow: shadow.pop,
-    overflow: 'hidden',
-  },
-  coverShapes: { position: 'absolute', right: 4, top: 4 },
-  coverLabel: {
-    position: 'absolute',
-    left: 16,
-    top: 12,
-    backgroundColor: colors.surface,
-    borderWidth: stroke,
-    borderColor: colors.ink,
-    borderRadius: radius.pill,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-  },
-  coverInput: {
-    position: 'absolute',
-    left: 14,
-    right: 60,
-    bottom: 8,
-    fontFamily: fonts.display,
-    fontSize: 30,
-    letterSpacing: -1,
-    color: colors.ink,
-    padding: 0,
-  },
   segment: {
     flexDirection: 'row',
     backgroundColor: colors.surface,

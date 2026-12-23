@@ -10,8 +10,8 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { API_URL, ApiError, request } from '@/api/client';
 import { authToken } from './session';
-import { guestHeaders, loadParties } from './store';
-import type { PartyPhoto, PhotoGallery, Souvenir } from './types';
+import { guestHeaders, loadParties, putParty } from './store';
+import type { Party, PartyPhoto, PhotoGallery, Souvenir } from './types';
 
 /** Plus grand côté d'une photo envoyée. */
 const MAX_SIDE = 2000;
@@ -108,6 +108,13 @@ export async function pickPhotos(): Promise<PickedPhoto[]> {
   return result.assets.map((a) => ({ uri: a.uri, width: a.width, height: a.height }));
 }
 
+/** Une seule photo de la pellicule : le fond de l'affiche. Nulle si on referme sans choisir. */
+export async function pickPhoto(): Promise<PickedPhoto | null> {
+  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+  const photo = result.assets?.[0];
+  return photo ? { uri: photo.uri, width: photo.width, height: photo.height } : null;
+}
+
 /** Réduit la photo et la convertit en JPEG (les HEIC de l'iPhone aussi). */
 async function shrink(photo: PickedPhoto): Promise<PickedPhoto> {
   const context = ImageManipulator.manipulate(photo.uri);
@@ -127,11 +134,8 @@ async function shrink(photo: PickedPhoto): Promise<PickedPhoto> {
   return { uri: saved.uri, width: saved.width, height: saved.height };
 }
 
-/**
- * Envoie une photo. name : le prénom, pour quelqu'un que la soirée ne connaît pas encore.
- * (Multipart : le client JSON habituel ne convient pas.)
- */
-export async function uploadPhoto(code: string, picked: PickedPhoto, name: string): Promise<PartyPhoto> {
+/** Envoie une photo réduite. (Multipart : le client JSON habituel ne convient pas.) */
+async function send<R>(path: string, picked: PickedPhoto, { token, guestToken, name }: { token?: string | null; guestToken?: string | null; name?: string }): Promise<R> {
   const photo = await shrink(picked);
   const form = new FormData();
   if (Platform.OS === 'web') {
@@ -140,16 +144,15 @@ export async function uploadPhoto(code: string, picked: PickedPhoto, name: strin
     // React Native envoie le fichier à partir de son adresse locale.
     form.append('photo', { uri: photo.uri, name: 'photo.jpg', type: 'image/jpeg' } as unknown as Blob);
   }
-  if (name.trim()) form.append('name', name.trim());
+  if (name?.trim()) form.append('name', name.trim());
 
-  const { token, guestToken } = await guestHeaders(code);
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
   if (guestToken) headers['X-Guest-Token'] = guestToken;
 
   let response: Response;
   try {
-    response = await fetch(`${API_URL}/invitations/${code}/photos`, { method: 'POST', headers, body: form });
+    response = await fetch(`${API_URL}${path}`, { method: 'POST', headers, body: form });
   } catch {
     throw new ApiError('Impossible de joindre le serveur. Vérifie ta connexion.', 0);
   }
@@ -164,7 +167,22 @@ export async function uploadPhoto(code: string, picked: PickedPhoto, name: strin
           : (fields.photo?.[0] ?? fields.name?.[0] ?? (data?.message as string | undefined) ?? 'Une erreur est survenue.');
     throw new ApiError(message, response.status, fields);
   }
-  return data as PartyPhoto;
+  return data as R;
+}
+
+/** Ajoute une photo à la galerie. name : le prénom, pour quelqu'un que la soirée ne connaît pas encore. */
+export async function uploadPhoto(code: string, picked: PickedPhoto, name: string): Promise<PartyPhoto> {
+  return send(`/invitations/${code}/photos`, picked, { ...(await guestHeaders(code)), name });
+}
+
+/** La photo de fond de l'affiche, mise ou remplacée par l'organisateur. */
+export async function uploadCover(partyId: string, picked: PickedPhoto) {
+  putParty(await send<Party>(`/parties/${partyId}/cover`, picked, { token: authToken() }));
+}
+
+/** L'affiche retrouve sa couleur et son dessin. */
+export async function removeCover(partyId: string) {
+  putParty(await request<Party>(`/parties/${partyId}/cover`, { method: 'DELETE', token: authToken() }));
 }
 
 export async function deletePhoto(code: string, photoId: string) {

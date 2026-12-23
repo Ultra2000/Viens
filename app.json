@@ -33,7 +33,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Kichill a besoin de tes photos pour les ajouter à l’album de la soirée.",
+          "photosPermission": "Kichill a besoin de tes photos pour les ajouter à l’album ou à l’affiche de la soirée.",
           "cameraPermission": false,
           "microphonePermission": false
         }

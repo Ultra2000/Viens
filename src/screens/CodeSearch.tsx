@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Button, HandNote, Icon, partyMotif, PosterArt, T, useRevealFocused } from '@/components';
+import { Button, HandNote, Icon, partyMotif, PosterArt, PosterPhoto, T, usePosterPhoto, useRevealFocused } from '@/components';
 import { formatDate } from '@/data/format';
 import { findInvitation, SHORT_CODE_LENGTH } from '@/data/store';
 import type { Invitation } from '@/data/types';
@@ -116,6 +116,7 @@ export function OrganiseCard({ onPress }: { onPress: () => void }) {
 
 /** La soirée trouvée : un bout d'affiche, qui invite, quand, et le lien vers l'invitation. */
 function FoundCard({ invitation, onPress }: { invitation: Invitation; onPress: () => void }) {
+  const cover = usePosterPhoto(invitation.cover);
   const details = [`${invitation.host.name} t’invite`, invitation.at ? formatDate(invitation.at) : 'Date en sondage'].join(
     ' · ',
   );
@@ -127,7 +128,11 @@ function FoundCard({ invitation, onPress }: { invitation: Invitation; onPress: (
       style={({ pressed }) => [styles.found, pressed && { opacity: 0.9 }]}
     >
       <View style={[styles.poster, { backgroundColor: posterColors[invitation.color] }]}>
-        <PosterArt motif={partyMotif(invitation.kind)} color={invitation.color} size={88} style={{ alignSelf: 'center' }} />
+        {cover.uri ? (
+          <PosterPhoto uri={cover.uri} onError={cover.onError} />
+        ) : (
+          <PosterArt motif={partyMotif(invitation.kind)} color={invitation.color} size={88} style={{ alignSelf: 'center' }} />
+        )}
       </View>
       <View style={styles.foundBody}>
         <T variant="smallBold" color={colors.inkMuted}>

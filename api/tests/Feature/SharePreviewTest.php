@@ -111,7 +111,7 @@ class SharePreviewTest extends TestCase
     public function test_titles_the_font_cannot_write_still_give_an_image(): void
     {
         foreach (['🎉🎉', str_repeat('a', 60), 'Très '.str_repeat('longue soirée ', 6)] as $title) {
-            $this->assertNotEmpty(SharePoster::png($this->party(['title' => $title])));
+            $this->assertNotEmpty(SharePoster::render($this->party(['title' => $title])));
         }
     }
 }

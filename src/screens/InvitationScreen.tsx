@@ -164,6 +164,7 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
       <EventPoster
         title={invitation.title}
         color={invitation.color}
+        photo={invitation.cover}
         motif={partyMotif(invitation.kind)}
         layout="stack"
         height={240}

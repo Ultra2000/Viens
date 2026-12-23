@@ -2,16 +2,18 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ApiError } from '@/api/client';
-import { Button, Card, CardRow, DatePicker, Icon, IconButton, Screen, Stepper, Switch, T, TextField } from '@/components';
+import { Button, Card, CardRow, DatePicker, EventPoster, Icon, IconButton, partyMotif, Screen, Stepper, Switch, T, TextField } from '@/components';
 import { MAX_PLUS_ONES } from '@/data/parties';
 import { formatPill, formatShort, upcomingWeekendEvenings } from '@/data/format';
 import { currencyInfo, useMyCurrency } from '@/data/money';
 import { confirmAction } from '@/data/notify';
 import { paymentBody, paymentForm, phoneIsValid } from '@/data/payment';
+import { removeCover, uploadCover, type PickedPhoto } from '@/data/photos';
 import { deleteParty, updateParty, useParty, type PartyPatch } from '@/data/store';
 import type { Party } from '@/data/types';
 import { NotFound } from '@/screens/NotFound';
 import { PaymentFields } from '@/screens/PaymentFields';
+import { PosterPhotoButtons } from '@/screens/PosterPhotoButtons';
 import { ErrorScreen, FormError, LoadingScreen } from '@/screens/StateViews';
 import { colors, fonts, posterColorLabels, posterColors, radius, stroke, type PosterColor } from '@/theme';
 
@@ -33,6 +35,8 @@ function Formulaire({ party }: { party: Party }) {
   const router = useRouter();
   const [title, setTitle] = useState(party.title);
   const [color, setColor] = useState<PosterColor>(party.color);
+  /** Nouvelle photo de l'affiche, ou « none » pour la retirer ; nulle : on n'y touche pas. */
+  const [photo, setPhoto] = useState<PickedPhoto | 'none' | null>(null);
   const [at, setAt] = useState(party.at);
   /** Date choisie au calendrier, en plus des suggestions. */
   const [added, setAdded] = useState<string | null>(null);
@@ -61,6 +65,7 @@ function Formulaire({ party }: { party: Party }) {
   dateChoices.sort((a, b) => new Date(a).getTime() - new Date(b).getTime());
 
   const accent = posterColors[color];
+  const shownPhoto = photo === 'none' ? null : (photo?.uri ?? party.cover);
   const kittyPay = paymentBody(pay);
   const kittyValid = !kitty || !kittyPay.url || /^https:\/\/\S+\.\S+$/.test(kittyPay.url);
   const canSave = title.trim().length > 0 && city.trim().length > 0 && kittyValid && (!kitty || phoneIsValid(pay.payPhone)) && !busy;
@@ -96,16 +101,20 @@ function Formulaire({ party }: { party: Party }) {
 
   async function save() {
     const patch = changes();
-    if (Object.keys(patch).length === 0) return close();
+    if (Object.keys(patch).length === 0 && !photo) return close();
     setBusy('save');
     setError(null);
     try {
-      await updateParty(party.id, patch);
+      if (photo === 'none') {
+        if (party.cover) await removeCover(party.id);
+      } else if (photo) await uploadCover(party.id, photo);
+      setPhoto(null);
+      if (Object.keys(patch).length) await updateParty(party.id, patch);
       close();
     } catch (e) {
       setError(
         e instanceof ApiError
-          ? (e.field('kittyPhone') ?? e.field('kittyUrl') ?? e.field('title') ?? e.field('city') ?? e.field('startsAt') ?? e.message)
+          ? (e.field('photo') ?? e.field('kittyPhone') ?? e.field('kittyUrl') ?? e.field('title') ?? e.field('city') ?? e.field('startsAt') ?? e.message)
           : 'Une erreur est survenue.',
       );
       setBusy(null);
@@ -147,6 +156,16 @@ function Formulaire({ party }: { party: Party }) {
         <T variant="cardTitle" accessibilityRole="header">Modifier la soirée</T>
       </View>
 
+      <EventPoster
+        title={title.trim() || party.title}
+        color={color}
+        photo={shownPhoto}
+        motif={partyMotif(party.kind)}
+        height={150}
+        titleSize={32}
+        pop
+      />
+
       <TextField label="Nom de la soirée" value={title} onChangeText={setTitle} maxLength={40} />
 
       <View style={{ gap: 6 }}>
@@ -163,6 +182,9 @@ function Formulaire({ party }: { party: Party }) {
               style={[styles.swatch, { backgroundColor: posterColors[c], borderWidth: c === color ? 3 : stroke }]}
             />
           ))}
+        </View>
+        <View style={{ marginTop: 6 }}>
+          <PosterPhotoButtons has={!!shownPhoto} onPick={setPhoto} onRemove={() => setPhoto('none')} />
         </View>
       </View>
 

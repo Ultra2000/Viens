@@ -81,7 +81,7 @@ function AlbumSouvenirPage() {
         </View>
       </View>
 
-      <EventPoster title={album.title} color={album.color} motif={partyMotif(album.kind)} height={110} titleSize={32} note="souvenirs" pop />
+      <EventPoster title={album.title} color={album.color} photo={album.cover} motif={partyMotif(album.kind)} height={110} titleSize={32} note="souvenirs" pop />
 
       {cover ? (
         <View style={{ gap: GAP }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>

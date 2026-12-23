@@ -49,7 +49,7 @@
     <p><strong>Si tu as un compte</strong>, parce que tu organises ou que tu as répondu depuis l'appli (elle crée alors un compte avec ton prénom, pour te prévenir et garder la soirée dans « Mes soirées ») :</p>
     <ul>
         <li>ton prénom, et ton e-mail si tu l'ajoutes pour retrouver ton compte ;</li>
-        <li>ce que tu crées : soirées (titre, date, lieu, adresse, affiche), listes de choses à ramener, sondages de dates, messages, tirages au sort, listes d'envies, cadeaux communs ;</li>
+        <li>ce que tu crées : soirées (titre, date, lieu, adresse, affiche et sa photo si tu en mets une), listes de choses à ramener, sondages de dates, messages, tirages au sort, listes d'envies, cadeaux communs ;</li>
         <li>l'identifiant de notifications de ton téléphone, si tu les acceptes.</li>
     </ul>
     <p><strong>Si tu es invité</strong>, avec ou sans compte :</p>
@@ -65,7 +65,7 @@
     <ul>
         <li>Une soirée n'est visible qu'avec son lien d'invitation, long et impossible à deviner, ou avec un code court que l'organisateur peut changer ou couper.</li>
         <li>L'adresse exacte n'est montrée qu'aux invités qui viennent (et, si l'organisateur le demande, après sa validation).</li>
-        <li>Les photos ne s'ouvrent que par des liens qui expirent.</li>
+        <li>Les photos ne s'ouvrent que par des liens qui expirent. Celle de l'affiche, si l'organisateur en met une, apparaît aussi dans l'aperçu du lien d'invitation (WhatsApp, SMS…).</li>
         <li>Dans un tirage au sort, seul toi vois à qui tu offres.</li>
         <li>La personne fêtée ne voit pas le cadeau commun préparé pour elle.</li>
     </ul>
@@ -84,7 +84,7 @@
     <h2>Combien de temps</h2>
     <ul>
         <li>Ton compte et ce que tu as créé : jusqu'à ce que tu supprimes ton compte, ou l'élément.</li>
-        <li>Les photos d'une soirée : un an après la date de la soirée, elles sont effacées. L'organisateur et les invités qui ont laissé leur e-mail sont prévenus un mois avant. Seules les photos que l'organisateur a mises dans l'album souvenir restent, jusqu'à la suppression de la soirée.</li>
+        <li>Les photos d'une soirée : un an après la date de la soirée, elles sont effacées. L'organisateur et les invités qui ont laissé leur e-mail sont prévenus un mois avant. Seules les photos que l'organisateur a mises dans l'album souvenir restent, jusqu'à la suppression de la soirée. La photo de l'affiche reste jusqu'à ce que l'organisateur la retire ou supprime la soirée.</li>
         <li>Une soirée, avec ses réponses et messages : jusqu'à ce que l'organisateur la supprime ou supprime son compte.</li>
         <li>Les liens de connexion par e-mail : quelques minutes.</li>
     </ul>

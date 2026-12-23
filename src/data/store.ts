@@ -98,7 +98,7 @@ function message(e: unknown) {
 }
 
 /** Met une soirée à jour partout où elle apparaît (liste et détail). */
-function putParty(party: Party) {
+export function putParty(party: Party) {
   set((s) => ({
     ...s,
     details: { ...s.details, [party.id]: { data: party, loading: false, error: null } },
@@ -192,6 +192,8 @@ export interface NewParty {
   fromPartyId?: string;
   /** Reprendre la liste « qui ramène quoi » de l'ancienne soirée. */
   copyItems?: boolean;
+  /** Reprendre la photo de son affiche. */
+  copyCover?: boolean;
   /** Prévenir par notification ceux qui sont venus, ou tous les anciens invités. */
   reinvite?: 'came' | 'all';
 }
@@ -218,6 +220,7 @@ export async function createParty(input: NewParty): Promise<Party> {
       maxPlusOnes: input.maxPlusOnes ?? 0,
       fromPartyId: input.fromPartyId ?? null,
       copyItems: input.copyItems ?? false,
+      copyCover: input.copyCover ?? false,
       reinvite: input.reinvite ?? null,
     },
   });

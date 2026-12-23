@@ -10,6 +10,8 @@ import { T } from './T';
 export interface EventCardProps {
   title: string;
   color?: PosterColor;
+  /** Photo de fond de l'affiche. */
+  photo?: string | null;
   /** Le dessin de l'affiche (selon le type de soirée). */
   motif?: PosterMotif;
   posterHeight?: number;
@@ -32,6 +34,7 @@ export interface EventCardProps {
 export function EventCard({
   title,
   color,
+  photo,
   motif,
   posterHeight = 118,
   badge,
@@ -56,6 +59,7 @@ export function EventCard({
         <EventPoster
           title={title}
           color={color}
+          photo={photo}
           motif={motif}
           height={posterHeight}
           titleSize={32}

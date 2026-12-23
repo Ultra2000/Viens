@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 
 /**
  * Une soirée. Son lien d'invitation porte un identifiant long et aléatoire (link) ;
@@ -255,6 +256,14 @@ class Party extends Model
     public function giftShareUrl(): ?string
     {
         return $this->gift_key ? $this->shareUrl().'?k='.$this->gift_key : null;
+    }
+
+    /** La photo de fond de l'affiche, par un lien signé comme les photos ; nulle : affiche en couleur. */
+    public function coverUrl(): ?string
+    {
+        return $this->cover_path
+            ? URL::temporarySignedRoute('v1.parties.cover.show', PartyPhoto::linkExpiry(), ['party' => $this->id, 'v' => pathinfo($this->cover_path, PATHINFO_FILENAME)])
+            : null;
     }
 
     public function isPoll(): bool

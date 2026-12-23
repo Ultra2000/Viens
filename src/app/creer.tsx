@@ -1,15 +1,19 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Button, Card, CardRow, Chip, DatePicker, HandNote, Icon, IconButton, partyMotif, PosterArt, Screen, Stepper, Switch, T, TextField } from '@/components';
+import { Button, Card, CardRow, Chip, DatePicker, HandNote, Icon, IconButton, partyMotif, Screen, Stepper, Switch, T, TextField } from '@/components';
 import { currencyInfo, useMyCurrency } from '@/data/money';
 import { MAX_PLUS_ONES } from '@/data/parties';
 import { formatPill, formatShort, upcomingWeekendEvenings } from '@/data/format';
 import { NO_PAYMENT, paymentBody, phoneIsValid } from '@/data/payment';
 import { registerForPush } from '@/data/push';
-import { createParty } from '@/data/store';
+import { notify } from '@/data/notify';
+import { uploadCover, type PickedPhoto } from '@/data/photos';
+import { createParty, useParty } from '@/data/store';
 import type { PartyKind } from '@/data/types';
 import { PaymentFields } from '@/screens/PaymentFields';
+import { PosterPhotoButtons } from '@/screens/PosterPhotoButtons';
+import { PosterTitleField } from '@/screens/PosterTitleField';
 import { AccountGate, FormError } from '@/screens/StateViews';
 import {
   colors,
@@ -17,7 +21,6 @@ import {
   posterColorLabels,
   posterColors,
   radius,
-  shadow,
   space,
   stroke,
   type PosterColor,
@@ -43,6 +46,8 @@ type FromParams = {
   title?: string;
   color?: PosterColor;
   kind?: PartyKind;
+  /** Reprendre la photo de l'affiche. */
+  cover?: '0' | '1';
   where?: string;
   city?: string;
   address?: string;
@@ -70,6 +75,9 @@ function Formulaire() {
   const [title, setTitle] = useState(from.title || 'Crémaillère');
   const [kind, setKind] = useState<PartyKind>(KINDS.some((k) => k.id === from.kind) ? from.kind! : 'cremaillere');
   const [color, setColor] = useState<PosterColor>(COLORS.includes(from.color!) ? from.color! : 'pink');
+  const { data: source } = useParty(from.from);
+  const [photo, setPhoto] = useState<PickedPhoto | null>(null);
+  const [keepCover, setKeepCover] = useState(from.cover === '1');
   const [poll, setPoll] = useState(true);
   /** Dates choisies au calendrier, en plus des suggestions. */
   const [added, setAdded] = useState<string[]>([]);
@@ -87,6 +95,8 @@ function Formulaire() {
   const [error, setError] = useState<string | null>(null);
 
   const cover = posterColors[color];
+  /** La photo choisie, sinon celle de l'ancienne soirée si on la garde. */
+  const shownPhoto = photo?.uri ?? (keepCover ? source?.cover : null);
 
   function pickKind(k: (typeof KINDS)[number]) {
     // Le titre suit le type tant que l'utilisateur ne l'a pas personnalisé.
@@ -141,10 +151,20 @@ function Formulaire() {
           ? {
               fromPartyId: from.from,
               copyItems: from.copyItems === '1',
+              copyCover: keepCover && !photo,
               reinvite: from.reinvite || undefined,
             }
           : {}),
       });
+      // La soirée existe déjà : une photo qui ne part pas ne doit pas la bloquer.
+      if (photo) {
+        await uploadCover(party.id, photo).catch((e: unknown) =>
+          notify(
+            'Soirée créée, sans la photo',
+            `${e instanceof Error ? e.message : 'La photo n’est pas partie.'} Tu peux la remettre dans « Modifier la soirée ».`,
+          ),
+        );
+      }
       router.replace(`/soiree/${party.id}`);
       // Le bon moment pour demander : il veut savoir quand ses invités répondent.
       registerForPush({ ask: true });
@@ -178,20 +198,7 @@ function Formulaire() {
         </View>
       </View>
 
-      <View style={[styles.cover, { backgroundColor: cover }]}>
-        <PosterArt motif={partyMotif(kind)} color={color} size={112} style={styles.coverShapes} />
-        <View style={styles.coverLabel}>
-          <T variant="smallBold" nativeID="label-nom">Nom de la soirée</T>
-        </View>
-        <TextInput
-          value={title}
-          onChangeText={setTitle}
-          aria-labelledby="label-nom"
-          accessibilityLabel="Nom de la soirée"
-          maxLength={40}
-          style={styles.coverInput}
-        />
-      </View>
+      <PosterTitleField value={title} onChange={setTitle} color={color} motif={partyMotif(kind)} photo={shownPhoto} />
 
       <View style={styles.row}>
         <View accessibilityRole="radiogroup" accessibilityLabel="Couleur de l'affiche" style={styles.row}>
@@ -209,6 +216,14 @@ function Formulaire() {
         </View>
         <HandNote rotate={-4} size={21} style={{ marginLeft: 6 }}>choisis ton vibe</HandNote>
       </View>
+      <PosterPhotoButtons
+        has={!!shownPhoto}
+        onPick={setPhoto}
+        onRemove={() => {
+          setPhoto(null);
+          setKeepCover(false);
+        }}
+      />
 
       <ScrollView
         horizontal
@@ -367,37 +382,6 @@ function Formulaire() {
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  cover: {
-    height: 120,
-    borderWidth: stroke,
-    borderColor: colors.ink,
-    borderRadius: 22,
-    boxShadow: shadow.pop,
-    overflow: 'hidden',
-  },
-  coverShapes: { position: 'absolute', right: 4, top: 4 },
-  coverLabel: {
-    position: 'absolute',
-    left: 16,
-    top: 12,
-    backgroundColor: colors.surface,
-    borderWidth: stroke,
-    borderColor: colors.ink,
-    borderRadius: radius.pill,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-  },
-  coverInput: {
-    position: 'absolute',
-    left: 14,
-    right: 90,
-    bottom: 8,
-    fontFamily: fonts.display,
-    fontSize: 34,
-    letterSpacing: -1,
-    color: colors.ink,
-    padding: 0,
-  },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   swatch: { width: 36, height: 36, borderRadius: 18, borderColor: colors.ink },
   segment: {

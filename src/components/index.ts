@@ -15,6 +15,7 @@ export * from './PastEventCard';
 export * from './PosterArt';
 export * from './Progress';
 export * from './QrCode';
+export * from './PosterPhoto';
 export * from './RsvpPicker';
 export * from './Menu';
 export * from './Screen';
