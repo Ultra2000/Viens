@@ -46,7 +46,7 @@ export function PartySteps() {
             </Chip>
           ))}
         </View>
-        <EventPoster title={example.title} color={example.color} motif={example.motif} height={150} titleSize={28} artSize={104} />
+        <EventPoster title={example.title} color={example.color} motif={example.motif} height={150} titleSize={32} />
       </Step>
 
       <Step n={2} title="Partage ton lien" text="Tes potes l’ouvrent et répondent, sans rien installer.">

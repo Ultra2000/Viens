@@ -10,6 +10,7 @@ use App\Models\Party;
 use App\Models\PartyDateOption;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Str;
 
 /**
  * Une soirée vue par un invité depuis le lien public, sans compte.
@@ -20,6 +21,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class InvitationResource extends JsonResource
 {
+    private const COMING_SHOWN = 4;
+
     public function __construct(Party $party, private ?Guest $guest = null)
     {
         parent::__construct($party);
@@ -72,6 +75,7 @@ class InvitationResource extends JsonResource
             'kittyNetwork' => $canSeeAddress && $this->kitty_enabled ? $this->kitty_network : null,
             'maxPlusOnes' => $this->max_plus_ones,
             'counts' => $this->rsvpCounts(),
+            'coming' => $this->coming(),
             'photos' => $this->photoStats(),
             // Avec le mode surprise, seulement pour le lien des complices (clé dans X-Gift-Key).
             'gift' => $this->giftVisibleWith($request->header(InvitationController::GIFT_KEY_HEADER))
@@ -86,5 +90,24 @@ class InvitationResource extends JsonResource
                 'email' => $guest->email,
             ] : null,
         ];
+    }
+
+    /**
+     * Les pastilles de quelques personnes qui viennent. Le lien circule : une lettre par mot, jamais le prénom.
+     *
+     * @return list<array{initials: string, color: ?string}>
+     */
+    private function coming(): array
+    {
+        return $this->guests
+            ->filter(fn (Guest $guest): bool => $guest->rsvp === Rsvp::Yes)
+            ->take(self::COMING_SHOWN)
+            ->map(fn (Guest $guest): array => [
+                'initials' => Str::of($guest->name)->squish()->explode(' ')->take(2)
+                    ->map(fn (string $word): string => mb_strtoupper(mb_substr($word, 0, 1)))->implode(''),
+                'color' => $guest->color,
+            ])
+            ->values()
+            ->all();
     }
 }

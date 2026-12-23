@@ -138,6 +138,8 @@ export interface Party extends PartyBase {
 
 /** Une soirée vue depuis le lien public, sans compte (GET /invitations/<code>). */
 export interface Invitation extends PartyBase {
+  /** Quelques personnes qui viennent, par leurs initiales : le lien circule, les prénoms n'y sont pas. */
+  coming: { initials: string; color: PosterColor }[];
   /** Il vient ou hésite, mais l'organisateur n'a pas encore validé sa réponse : l'adresse attend. */
   addressPending: boolean;
   dateOptions: (DateOption & { mine: boolean })[] | null;

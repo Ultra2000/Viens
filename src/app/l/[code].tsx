@@ -84,7 +84,8 @@ function Liste({ code, wishlist, loading, reload }: { code: string; wishlist: Wi
         title={wishlist.title}
         color={wishlist.color}
         motif={wishlistMotif(wishlist.occasion)}
-        height={170}
+        layout="stack"
+        height={230}
         titleSize={38}
         isHeading
         pop

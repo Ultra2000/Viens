@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\PosterColor;
 use App\Enums\Rsvp;
 use App\Models\BringClaim;
 use App\Models\BringItem;
@@ -188,6 +189,19 @@ class InvitationTest extends TestCase
 
         $this->getJson("/api/v1/invitations/{$party->link}")
             ->assertJsonPath('counts', ['yes' => 2, 'maybe' => 0, 'no' => 1]);
+    }
+
+    public function test_the_link_shows_initials_but_no_guest_name(): void
+    {
+        $party = Party::factory()->create();
+        Guest::factory()->for($party)->rsvp(Rsvp::Yes)->create(['name' => 'Bo', 'color' => PosterColor::Lime]);
+        Guest::factory()->for($party)->rsvp(Rsvp::Yes)->create(['name' => 'Anne Lise', 'color' => PosterColor::Pink]);
+        Guest::factory()->for($party)->rsvp(Rsvp::Maybe)->create(['name' => 'Zoé']);
+
+        $this->getJson("/api/v1/invitations/{$party->link}")
+            ->assertJsonPath('coming', [['initials' => 'B', 'color' => 'lime'], ['initials' => 'AL', 'color' => 'pink']])
+            ->assertDontSee('Anne')
+            ->assertDontSee('"Bo"', false);
     }
 
     public function test_nobody_answers_once_the_party_is_over(): void

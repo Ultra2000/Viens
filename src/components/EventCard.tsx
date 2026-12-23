@@ -58,7 +58,7 @@ export function EventCard({
           color={color}
           motif={motif}
           height={posterHeight}
-          titleSize={title.length > 14 ? 28 : 32}
+          titleSize={32}
           badge={badge}
           badgeTone={badgeTone}
           bare

@@ -5,7 +5,7 @@ import { ApiError } from '@/api/client';
 import { Avatar, Button, Card, EventPoster, Icon, partyMotif, RsvpPicker, Screen, T, TextField } from '@/components';
 import { LITE_WEB } from '@/data/appLink';
 import { missingSummary } from '@/data/bring';
-import { formatLong, formatRelative, placeLabel } from '@/data/format';
+import { placeLabel } from '@/data/format';
 import { addToCalendar, notify } from '@/data/notify';
 import { hasStarted, isOver } from '@/data/parties';
 import { registerForPush } from '@/data/push';
@@ -19,6 +19,7 @@ import { AccountNote, GuestPushPrompt } from './GuestAccount';
 import { HostMessages } from './HostMessages';
 import { PayNumber } from './PayNumber';
 import { PlusOnePicker } from './PlusOnePicker';
+import { ComingRow, WhenBlock } from './InvitationFacts';
 import { MyNameField, useMyName } from './MyName';
 import { PublicBack } from './PublicBack';
 import { FormError } from './StateViews';
@@ -79,8 +80,8 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
     ? 'Mettre à jour ma réponse'
     : rsvp === 'yes'
       ? companions
-        ? `Confirmer · nous serons ${companions + 1}`
-        : 'Confirmer ma venue'
+        ? `Je viens ! Nous serons ${companions + 1}`
+        : 'Je viens !'
       : 'Envoyer ma réponse';
 
   async function send() {
@@ -164,8 +165,9 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
         title={invitation.title}
         color={invitation.color}
         motif={partyMotif(invitation.kind)}
-        height={190}
-        titleSize={invitation.title.length > 14 ? 36 : 44}
+        layout="stack"
+        height={240}
+        titleSize={44}
         note={over ? 'c’était top !' : "t'es invité·e !"}
         isHeading
         pop
@@ -217,13 +219,7 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
       {invitation.gift ? <GiftSection code={code} invitation={invitation} gift={invitation.gift} /> : null}
 
       <View style={{ gap: 8 }}>
-        {invitation.at ? (
-          <View style={styles.info}>
-            <Icon name="calendar" />
-            <T variant="bodyStrong">{formatLong(invitation.at)}</T>
-            <T variant="caption" color={colors.inkMuted}>· {formatRelative(invitation.at)}</T>
-          </View>
-        ) : null}
+        {invitation.at ? <WhenBlock at={invitation.at} color={invitation.color} /> : null}
         <View style={styles.info}>
           <Icon name="pin" />
           <T variant="body" style={{ flex: 1 }}>
@@ -253,6 +249,7 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
             {invitation.description}
           </T>
         ) : null}
+        <ComingRow invitation={invitation} asking={!answered && !over} over={over} />
       </View>
 
       {over ? (
@@ -306,9 +303,10 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
         </Card>
       ) : (
         <>
-          <View style={{ gap: 10 }}>
+          <View style={{ gap: 12 }}>
+            <T variant="cardTitle" accessibilityRole="header">Tu viens ?</T>
+            <RsvpPicker value={rsvp} onChange={setRsvp} inviting />
             <MyNameField me={me} />
-            <RsvpPicker value={rsvp} onChange={setRsvp} />
           </View>
 
           {rsvp === 'yes' && invitation.maxPlusOnes > 0 ? (
@@ -372,6 +370,6 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     minHeight: 52,
   },
-  info: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
+  info: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },
   done: { paddingVertical: 14, gap: 4, backgroundColor: colors.surface },
 });

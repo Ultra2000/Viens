@@ -8,6 +8,11 @@ const MONTHS_LONG = [
   'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre',
 ];
 
+/** « 20h », « 19h30 » */
+export function formatHour(iso: string) {
+  return hour(new Date(iso));
+}
+
 function hour(d: Date) {
   const m = d.getMinutes();
   return `${d.getHours()}h${m ? String(m).padStart(2, '0') : ''}`;

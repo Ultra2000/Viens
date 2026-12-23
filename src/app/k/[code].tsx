@@ -107,9 +107,9 @@ function Cagnotte({ code, pot, loading, reload }: { code: string; pot: PotView; 
         title={pot.title}
         color={pot.color}
         motif={potMotif(pot.occasion)}
-        height={200}
-        titleSize={30}
-        artSize={110}
+        layout="stack"
+        height={230}
+        titleSize={38}
         isHeading
         pop
         note={`organisé par ${organizer}`}
