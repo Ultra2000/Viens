@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import type Svg from 'react-native-svg';
 import { Button, EventPoster, IconButton, partyMotif, QrCode, T } from '@/components';
-import { formatShort } from '@/data/format';
+import { formatDate } from '@/data/format';
 import { confirmAction, notify, shareLink } from '@/data/notify';
 import { disablePartyCode, regeneratePartyCode, useParty } from '@/data/store';
 import type { Party } from '@/data/types';
@@ -117,10 +117,10 @@ function Sheet({ party, onClose }: { party: Party; onClose: () => void }) {
             <EventPoster title={party.title} color={party.color} motif={partyMotif(party.kind)} height={96} titleSize={24} bare />
             <View style={styles.previewText}>
               <T variant="smallBold" numberOfLines={1} style={{ fontSize: 13 }}>
-                {`${party.host.name} t’invite${party.at ? ` · ${formatShort(party.at)}` : ''}`}
+                {`${party.host.name} t’invite : ${party.title}`}
               </T>
               <T variant="small" color={colors.inkMuted} numberOfLines={1}>
-                {`${short(link).split('/')[0]} · Réponds en 1 clic, sans appli`}
+                {party.at ? `${formatDate(party.at)} · Réponds en un clic, sans appli.` : 'Vote pour la date qui te va, en un clic.'}
               </T>
             </View>
           </View>

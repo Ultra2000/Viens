@@ -77,6 +77,9 @@ return [
 
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:8081'),
 
+    // Dossier de l'app web exportée (npx expo export -p web) : sa page d'invitation est servie avec l'aperçu du lien.
+    'web_export_path' => env('WEB_EXPORT_PATH'),
+
     'share_url' => env('SHARE_URL', 'https://viens.fr/c/'),
 
     // Préfixe des liens de groupe des tirages de cadeaux.
