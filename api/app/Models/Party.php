@@ -55,6 +55,8 @@ class Party extends Model
         'gift_surprise' => true,
         'gift_currency' => 'EUR',
         'max_plus_ones' => 0,
+        'cover_x' => 50,
+        'cover_y' => 50,
     ];
 
     /**
@@ -75,6 +77,10 @@ class Party extends Model
             'gift_surprise' => 'boolean',
             'gift_currency' => Currency::class,
             'max_plus_ones' => 'integer',
+            'cover_x' => 'integer',
+            'cover_y' => 'integer',
+            'cover_width' => 'integer',
+            'cover_height' => 'integer',
         ];
     }
 
@@ -258,12 +264,25 @@ class Party extends Model
         return $this->gift_key ? $this->shareUrl().'?k='.$this->gift_key : null;
     }
 
-    /** La photo de fond de l'affiche, par un lien signé comme les photos ; nulle : affiche en couleur. */
-    public function coverUrl(): ?string
+    /**
+     * La photo de fond de l'affiche, par un lien signé comme les photos ; nulle : affiche en couleur.
+     * x et y : la partie à montrer quand elle est recadrée, en %.
+     *
+     * @return array{url: string, width: ?int, height: ?int, x: int, y: int}|null
+     */
+    public function cover(): ?array
     {
-        return $this->cover_path
-            ? URL::temporarySignedRoute('v1.parties.cover.show', PartyPhoto::linkExpiry(), ['party' => $this->id, 'v' => pathinfo($this->cover_path, PATHINFO_FILENAME)])
-            : null;
+        if (! $this->cover_path) {
+            return null;
+        }
+
+        return [
+            'url' => URL::temporarySignedRoute('v1.parties.cover.show', PartyPhoto::linkExpiry(), ['party' => $this->id, 'v' => pathinfo($this->cover_path, PATHINFO_FILENAME)]),
+            'width' => $this->cover_width,
+            'height' => $this->cover_height,
+            'x' => $this->cover_x,
+            'y' => $this->cover_y,
+        ];
     }
 
     public function isPoll(): bool

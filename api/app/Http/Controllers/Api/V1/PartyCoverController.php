@@ -21,7 +21,7 @@ class PartyCoverController extends Controller
 {
     public function store(StorePartyCoverRequest $request, Party $party): PartyResource
     {
-        if (! PartyCover::store($party, $request->file('photo'))) {
+        if (! PartyCover::store($party, $request->file('photo'), $request->integer('x', 50), $request->integer('y', 50))) {
             throw ValidationException::withMessages(['photo' => 'Impossible de lire cette photo. Essaie avec une autre.']);
         }
 

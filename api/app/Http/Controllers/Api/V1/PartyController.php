@@ -106,6 +106,7 @@ class PartyController extends Controller
 
         if ($source && ($data['copyCover'] ?? false)) {
             PartyCover::copy($source, $party);
+            $party->forceFill(['cover_x' => $data['coverX'] ?? $party->cover_x, 'cover_y' => $data['coverY'] ?? $party->cover_y])->save();
         }
 
         if ($source && isset($data['reinvite'])) {
@@ -130,7 +131,7 @@ class PartyController extends Controller
             'title', 'color', 'kind', 'place', 'city', 'address', 'description',
         ])->all());
 
-        foreach (['addressApproval' => 'address_approval', 'bringEnabled' => 'bring_enabled', 'kittyEnabled' => 'kitty_enabled', 'kittyUrl' => 'kitty_url', 'kittyPhone' => 'kitty_phone', 'kittyNetwork' => 'kitty_network', 'startsAt' => 'starts_at', 'maxPlusOnes' => 'max_plus_ones'] as $input => $column) {
+        foreach (['addressApproval' => 'address_approval', 'bringEnabled' => 'bring_enabled', 'kittyEnabled' => 'kitty_enabled', 'kittyUrl' => 'kitty_url', 'kittyPhone' => 'kitty_phone', 'kittyNetwork' => 'kitty_network', 'startsAt' => 'starts_at', 'maxPlusOnes' => 'max_plus_ones', 'coverX' => 'cover_x', 'coverY' => 'cover_y'] as $input => $column) {
             if (array_key_exists($input, $data)) {
                 $party->{$column} = $data[$input];
             }

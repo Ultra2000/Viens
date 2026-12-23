@@ -85,13 +85,22 @@ export interface RsvpCounts {
   no: number;
 }
 
+/** La photo de fond d'une affiche (url : lien qui expire). x et y : la partie à montrer quand elle est recadrée, en % (50 : au centre). */
+export interface PosterCover {
+  url: string;
+  width: number | null;
+  height: number | null;
+  x: number;
+  y: number;
+}
+
 /** Ce que les deux vues d'une soirée (organisateur et invité) ont en commun. */
 interface PartyBase {
   code: string;
   title: string;
   color: PosterColor;
-  /** Photo de fond de l'affiche (lien qui expire) ; nulle : l'affiche en couleur, avec son dessin. */
-  cover: string | null;
+  /** Photo de fond de l'affiche ; nulle : l'affiche en couleur, avec son dessin. */
+  cover: PosterCover | null;
   kind: PartyKind;
   host: Person;
   isHost: boolean;
@@ -401,7 +410,7 @@ export interface PhotoGallery {
   albumCount: number;
   color: PosterColor;
   /** Photo de fond de l'affiche. */
-  cover: string | null;
+  cover: PosterCover | null;
   kind: PartyKind;
   /** La soirée a commencé : on peut ajouter des photos. */
   canAdd: boolean;

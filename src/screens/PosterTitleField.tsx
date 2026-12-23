@@ -1,5 +1,6 @@
 import { StyleSheet, TextInput, View } from 'react-native';
 import { PosterArt, PosterPhoto, T, usePosterPhoto, type PosterMotif } from '@/components';
+import type { PosterCover } from '@/data/types';
 import { colors, fonts, posterColors, radius, shadow, stroke, type PosterColor } from '@/theme';
 
 export interface PosterTitleFieldProps {
@@ -8,16 +9,16 @@ export interface PosterTitleFieldProps {
   color: PosterColor;
   motif: PosterMotif;
   /** Photo de fond : le titre passe sur une étiquette de la couleur choisie. */
-  photo?: string | null;
+  photo?: PosterCover | null;
 }
 
 /** L'affiche de la soirée qu'on crée, avec son titre à écrire directement dessus. */
 export function PosterTitleField({ value, onChange, color, motif, photo }: PosterTitleFieldProps) {
   const cover = usePosterPhoto(photo);
   return (
-    <View style={[styles.cover, { backgroundColor: posterColors[color] }, cover.uri ? { height: 190 } : null]}>
-      {cover.uri ? (
-        <PosterPhoto uri={cover.uri} onError={cover.onError} />
+    <View style={[styles.cover, { backgroundColor: posterColors[color] }, cover.photo ? { height: 190 } : null]}>
+      {cover.photo ? (
+        <PosterPhoto photo={cover.photo} onError={cover.onError} />
       ) : (
         <PosterArt motif={motif} color={color} size={112} style={styles.art} />
       )}
@@ -29,7 +30,7 @@ export function PosterTitleField({ value, onChange, color, motif, photo }: Poste
         onChangeText={onChange}
         accessibilityLabel="Nom de la soirée"
         maxLength={40}
-        style={[styles.input, cover.uri ? [styles.inputLabel, { backgroundColor: posterColors[color] }] : null]}
+        style={[styles.input, cover.photo ? [styles.inputLabel, { backgroundColor: posterColors[color] }] : null]}
       />
     </View>
   );

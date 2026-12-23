@@ -50,6 +50,9 @@ class StorePartyRequest extends FormRequest
             'fromPartyId' => ['nullable', 'string', Rule::exists('parties', 'id')->where('user_id', $this->user()->id)],
             'copyItems' => ['sometimes', 'boolean'],
             'copyCover' => ['sometimes', 'boolean'],
+            // La photo reprise peut être déplacée : la partie à montrer, en %.
+            'coverX' => ['sometimes', 'integer', 'between:0,100'],
+            'coverY' => ['sometimes', 'integer', 'between:0,100'],
             'reinvite' => ['nullable', Rule::in(['came', 'all'])],
         ];
     }

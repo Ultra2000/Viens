@@ -108,11 +108,14 @@ export async function pickPhotos(): Promise<PickedPhoto[]> {
   return result.assets.map((a) => ({ uri: a.uri, width: a.width, height: a.height }));
 }
 
-/** Une seule photo de la pellicule : le fond de l'affiche. Nulle si on referme sans choisir. */
+/**
+ * Une seule photo de la pellicule : le fond de l'affiche. Nulle si on referme sans choisir.
+ * Déjà réduite et remise droite : ses dimensions servent à la placer sur l'affiche.
+ */
 export async function pickPhoto(): Promise<PickedPhoto | null> {
   const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
   const photo = result.assets?.[0];
-  return photo ? { uri: photo.uri, width: photo.width, height: photo.height } : null;
+  return photo ? shrink({ uri: photo.uri, width: photo.width, height: photo.height }) : null;
 }
 
 /** Réduit la photo et la convertit en JPEG (les HEIC de l'iPhone aussi). */
@@ -135,8 +138,11 @@ async function shrink(photo: PickedPhoto): Promise<PickedPhoto> {
 }
 
 /** Envoie une photo réduite. (Multipart : le client JSON habituel ne convient pas.) */
-async function send<R>(path: string, picked: PickedPhoto, { token, guestToken, name }: { token?: string | null; guestToken?: string | null; name?: string }): Promise<R> {
-  const photo = await shrink(picked);
+async function send<R>(
+  path: string,
+  photo: PickedPhoto,
+  { token, guestToken, fields = {} }: { token?: string | null; guestToken?: string | null; fields?: Record<string, string> },
+): Promise<R> {
   const form = new FormData();
   if (Platform.OS === 'web') {
     form.append('photo', await (await fetch(photo.uri)).blob(), 'photo.jpg');
@@ -144,7 +150,7 @@ async function send<R>(path: string, picked: PickedPhoto, { token, guestToken, n
     // React Native envoie le fichier à partir de son adresse locale.
     form.append('photo', { uri: photo.uri, name: 'photo.jpg', type: 'image/jpeg' } as unknown as Blob);
   }
-  if (name?.trim()) form.append('name', name.trim());
+  for (const [key, value] of Object.entries(fields)) form.append(key, value);
 
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -158,26 +164,30 @@ async function send<R>(path: string, picked: PickedPhoto, { token, guestToken, n
   }
   const data = await response.json().catch(() => null);
   if (!response.ok) {
-    const fields = (data?.errors ?? {}) as Record<string, string[]>;
+    const errors = (data?.errors ?? {}) as Record<string, string[]>;
     const message =
       response.status === 413
         ? 'Cette photo est trop lourde.'
         : response.status === 429
           ? 'Doucement ! Réessaie dans une minute.'
-          : (fields.photo?.[0] ?? fields.name?.[0] ?? (data?.message as string | undefined) ?? 'Une erreur est survenue.');
-    throw new ApiError(message, response.status, fields);
+          : (errors.photo?.[0] ?? errors.name?.[0] ?? (data?.message as string | undefined) ?? 'Une erreur est survenue.');
+    throw new ApiError(message, response.status, errors);
   }
   return data as R;
 }
 
 /** Ajoute une photo à la galerie. name : le prénom, pour quelqu'un que la soirée ne connaît pas encore. */
 export async function uploadPhoto(code: string, picked: PickedPhoto, name: string): Promise<PartyPhoto> {
-  return send(`/invitations/${code}/photos`, picked, { ...(await guestHeaders(code)), name });
+  return send(`/invitations/${code}/photos`, await shrink(picked), {
+    ...(await guestHeaders(code)),
+    fields: name.trim() ? { name: name.trim() } : {},
+  });
 }
 
-/** La photo de fond de l'affiche, mise ou remplacée par l'organisateur. */
-export async function uploadCover(partyId: string, picked: PickedPhoto) {
-  putParty(await send<Party>(`/parties/${partyId}/cover`, picked, { token: authToken() }));
+/** La photo de fond de l'affiche (celle de pickPhoto), mise ou remplacée par l'organisateur. */
+export async function uploadCover(partyId: string, photo: PickedPhoto, place: { x: number; y: number } | null) {
+  const fields: Record<string, string> = place ? { x: String(place.x), y: String(place.y) } : {};
+  putParty(await send<Party>(`/parties/${partyId}/cover`, photo, { token: authToken(), fields }));
 }
 
 /** L'affiche retrouve sa couleur et son dessin. */

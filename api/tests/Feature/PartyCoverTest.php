@@ -33,7 +33,7 @@ class PartyCoverTest extends TestCase
 
         return $this->post("/api/v1/parties/{$this->party->id}/cover", ['photo' => UploadedFile::fake()->image('a.jpg', $width, $height)], ['Accept' => 'application/json'])
             ->assertOk()
-            ->json('cover');
+            ->json('cover.url');
     }
 
     public function test_without_a_photo_the_poster_keeps_its_color(): void
@@ -49,7 +49,7 @@ class PartyCoverTest extends TestCase
         [$width, $height] = getimagesizefromstring(Storage::disk(PartyPhoto::DISK)->get($this->party->refresh()->cover_path));
         $this->assertSame([1600, 800], [$width, $height]);
 
-        $url = $this->getJson("/api/v1/invitations/{$this->party->link}")->json('cover');
+        $url = $this->getJson("/api/v1/invitations/{$this->party->link}")->json('cover.url');
         $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
         $this->get(strtok($url, '?'))->assertForbidden();
     }
@@ -78,6 +78,37 @@ class PartyCoverTest extends TestCase
         Storage::disk(PartyPhoto::DISK)->assertMissing($path);
     }
 
+    public function test_the_host_moves_the_photo_and_the_link_preview_follows(): void
+    {
+        Sanctum::actingAs($this->host);
+        // Rouge en haut, bleu en bas : on voit quelle partie est montrée.
+        $image = imagecreatetruecolor(1000, 2000);
+        imagefilledrectangle($image, 0, 0, 1000, 999, 0xFF0000);
+        imagefilledrectangle($image, 0, 1000, 1000, 2000, 0x0000FF);
+        imagejpeg($image, $path = tempnam(sys_get_temp_dir(), 'affiche'));
+        $photo = new UploadedFile($path, 'a.jpg', 'image/jpeg', null, true);
+
+        $this->post("/api/v1/parties/{$this->party->id}/cover", ['photo' => $photo, 'x' => 50, 'y' => 0], ['Accept' => 'application/json'])
+            ->assertOk()
+            ->assertJsonPath('cover.width', 800)
+            ->assertJsonPath('cover.height', 1600)
+            ->assertJsonPath('cover.y', 0);
+        $this->assertSame('rouge', $this->previewColor());
+
+        $this->patchJson("/api/v1/parties/{$this->party->id}", ['coverY' => 100])->assertOk()->assertJsonPath('cover.y', 100)->assertJsonPath('cover.x', 50);
+        $this->assertSame('bleu', $this->previewColor());
+
+        $this->patchJson("/api/v1/parties/{$this->party->id}", ['coverY' => 101])->assertJsonValidationErrors('coverY');
+        unlink($path);
+    }
+
+    private function previewColor(): string
+    {
+        $color = imagecolorat(imagecreatefromstring($this->get("/c/{$this->party->link}/apercu.jpg")->getContent()), 1190, 300);
+
+        return ($color >> 16 & 0xFF) > ($color & 0xFF) ? 'rouge' : 'bleu';
+    }
+
     public function test_only_the_host_changes_the_photo(): void
     {
         Sanctum::actingAs(User::factory()->create());
@@ -102,7 +133,7 @@ class PartyCoverTest extends TestCase
         $body = ['title' => 'Le retour', 'color' => 'pink', 'kind' => 'autre', 'poll' => false, 'dates' => [now()->addWeek()->toIso8601String()], 'bringEnabled' => false, 'kittyEnabled' => false, 'fromPartyId' => $this->party->id];
 
         $this->postJson('/api/v1/parties', $body)->assertCreated()->assertJsonPath('cover', null);
-        $id = $this->postJson('/api/v1/parties', [...$body, 'copyCover' => true])->assertCreated()->json('id');
+        $id = $this->postJson('/api/v1/parties', [...$body, 'copyCover' => true, 'coverY' => 20])->assertCreated()->assertJsonPath('cover.width', 1600)->assertJsonPath('cover.y', 20)->json('id');
 
         $copy = Party::query()->find($id)->cover_path;
         $this->assertNotSame($this->party->refresh()->cover_path, $copy);

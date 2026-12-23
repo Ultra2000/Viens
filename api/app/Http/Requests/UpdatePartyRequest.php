@@ -41,6 +41,9 @@ class UpdatePartyRequest extends FormRequest
             'kittyUrl' => ['sometimes', 'nullable', 'url:https', 'max:255'],
             ...PayNumber::rules('kittyPhone', 'kittyNetwork'),
             'maxPlusOnes' => ['sometimes', 'required', 'integer', 'min:0', 'max:'.Party::MAX_PLUS_ONES],
+            // Déplacer la photo de l'affiche : la partie à montrer, en %.
+            'coverX' => ['sometimes', 'integer', 'between:0,100'],
+            'coverY' => ['sometimes', 'integer', 'between:0,100'],
         ];
     }
 

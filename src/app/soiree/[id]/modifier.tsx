@@ -13,7 +13,8 @@ import { deleteParty, updateParty, useParty, type PartyPatch } from '@/data/stor
 import type { Party } from '@/data/types';
 import { NotFound } from '@/screens/NotFound';
 import { PaymentFields } from '@/screens/PaymentFields';
-import { PosterPhotoButtons } from '@/screens/PosterPhotoButtons';
+import { pickedCover, PosterPhotoButtons } from '@/screens/PosterPhotoButtons';
+import type { PhotoPlace } from '@/screens/PosterPhotoPlacer';
 import { ErrorScreen, FormError, LoadingScreen } from '@/screens/StateViews';
 import { colors, fonts, posterColorLabels, posterColors, radius, stroke, type PosterColor } from '@/theme';
 
@@ -37,6 +38,8 @@ function Formulaire({ party }: { party: Party }) {
   const [color, setColor] = useState<PosterColor>(party.color);
   /** Nouvelle photo de l'affiche, ou « none » pour la retirer ; nulle : on n'y touche pas. */
   const [photo, setPhoto] = useState<PickedPhoto | 'none' | null>(null);
+  /** Nouvelle place de la photo sur l'affiche ; nulle : on n'y touche pas. */
+  const [photoPlace, setPhotoPlace] = useState<PhotoPlace | null>(null);
   const [at, setAt] = useState(party.at);
   /** Date choisie au calendrier, en plus des suggestions. */
   const [added, setAdded] = useState<string | null>(null);
@@ -65,7 +68,8 @@ function Formulaire({ party }: { party: Party }) {
   dateChoices.sort((a, b) => new Date(a).getTime() - new Date(b).getTime());
 
   const accent = posterColors[color];
-  const shownPhoto = photo === 'none' ? null : (photo?.uri ?? party.cover);
+  const shownPhoto =
+    photo === 'none' ? null : photo ? pickedCover(photo, photoPlace) : party.cover && { ...party.cover, ...photoPlace };
   const kittyPay = paymentBody(pay);
   const kittyValid = !kitty || !kittyPay.url || /^https:\/\/\S+\.\S+$/.test(kittyPay.url);
   const canSave = title.trim().length > 0 && city.trim().length > 0 && kittyValid && (!kitty || phoneIsValid(pay.payPhone)) && !busy;
@@ -81,6 +85,11 @@ function Formulaire({ party }: { party: Party }) {
     const text = (v: string) => v.trim() || null;
     if (title.trim() !== party.title) patch.title = title.trim();
     if (color !== party.color) patch.color = color;
+    // Une nouvelle photo part avec sa place ; ici, celle d'avant qu'on a seulement déplacée.
+    if (!photo && party.cover && photoPlace && (photoPlace.x !== party.cover.x || photoPlace.y !== party.cover.y)) {
+      patch.coverX = photoPlace.x;
+      patch.coverY = photoPlace.y;
+    }
     if (at && party.at && !sameTime(at, party.at)) patch.startsAt = at;
     if (text(place) !== party.place) patch.place = text(place);
     if (city.trim() !== party.city) patch.city = city.trim();
@@ -107,7 +116,7 @@ function Formulaire({ party }: { party: Party }) {
     try {
       if (photo === 'none') {
         if (party.cover) await removeCover(party.id);
-      } else if (photo) await uploadCover(party.id, photo);
+      } else if (photo) await uploadCover(party.id, photo, photoPlace);
       setPhoto(null);
       if (Object.keys(patch).length) await updateParty(party.id, patch);
       close();
@@ -184,7 +193,21 @@ function Formulaire({ party }: { party: Party }) {
           ))}
         </View>
         <View style={{ marginTop: 6 }}>
-          <PosterPhotoButtons has={!!shownPhoto} onPick={setPhoto} onRemove={() => setPhoto('none')} />
+          <PosterPhotoButtons
+            photo={shownPhoto}
+            title={title.trim() || party.title}
+            color={color}
+            motif={partyMotif(party.kind)}
+            onPick={(p) => {
+              setPhoto(p);
+              setPhotoPlace(null);
+            }}
+            onPlace={setPhotoPlace}
+            onRemove={() => {
+              setPhoto('none');
+              setPhotoPlace(null);
+            }}
+          />
         </View>
       </View>
 

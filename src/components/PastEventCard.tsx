@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
+import type { PosterCover } from '@/data/types';
 import { colors, posterColors, radius, shadow, stroke, type PosterColor } from '@/theme';
 import { PosterArt, type PosterMotif } from './PosterArt';
 import { PosterPhoto, usePosterPhoto } from './PosterPhoto';
@@ -9,7 +10,7 @@ export interface PastEventCardProps {
   title: string;
   color: PosterColor;
   /** Photo de fond de l'affiche. */
-  photo?: string | null;
+  photo?: PosterCover | null;
   /** Le dessin de l'affiche (selon le type de soirée). */
   motif?: PosterMotif;
   /** « Sam. 13 déc. · 14 venus » */
@@ -34,8 +35,8 @@ export function PastEventCard({ title, color, photo, motif = 'shapes', details, 
       style={({ pressed }) => [styles.card, pop && { boxShadow: shadow.pop }, pressed && { opacity: 0.9 }]}
     >
       <View style={[styles.poster, { backgroundColor: posterColors[color] }]}>
-        {cover.uri ? (
-          <PosterPhoto uri={cover.uri} onError={cover.onError} />
+        {cover.photo ? (
+          <PosterPhoto photo={cover.photo} onError={cover.onError} />
         ) : (
           <PosterArt motif={motif} color={color} size={84} style={styles.art} />
         )}

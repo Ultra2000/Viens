@@ -12,7 +12,8 @@ import { uploadCover, type PickedPhoto } from '@/data/photos';
 import { createParty, useParty } from '@/data/store';
 import type { PartyKind } from '@/data/types';
 import { PaymentFields } from '@/screens/PaymentFields';
-import { PosterPhotoButtons } from '@/screens/PosterPhotoButtons';
+import { pickedCover, PosterPhotoButtons } from '@/screens/PosterPhotoButtons';
+import type { PhotoPlace } from '@/screens/PosterPhotoPlacer';
 import { PosterTitleField } from '@/screens/PosterTitleField';
 import { AccountGate, FormError } from '@/screens/StateViews';
 import {
@@ -77,6 +78,8 @@ function Formulaire() {
   const [color, setColor] = useState<PosterColor>(COLORS.includes(from.color!) ? from.color! : 'pink');
   const { data: source } = useParty(from.from);
   const [photo, setPhoto] = useState<PickedPhoto | null>(null);
+  /** Place de la photo sur l'affiche ; nulle tant qu'on ne l'a pas déplacée. */
+  const [place, setPlace] = useState<PhotoPlace | null>(null);
   const [keepCover, setKeepCover] = useState(from.cover === '1');
   const [poll, setPoll] = useState(true);
   /** Dates choisies au calendrier, en plus des suggestions. */
@@ -96,7 +99,7 @@ function Formulaire() {
 
   const cover = posterColors[color];
   /** La photo choisie, sinon celle de l'ancienne soirée si on la garde. */
-  const shownPhoto = photo?.uri ?? (keepCover ? source?.cover : null);
+  const shownPhoto = photo ? pickedCover(photo, place) : keepCover && source?.cover ? { ...source.cover, ...place } : null;
 
   function pickKind(k: (typeof KINDS)[number]) {
     // Le titre suit le type tant que l'utilisateur ne l'a pas personnalisé.
@@ -152,13 +155,14 @@ function Formulaire() {
               fromPartyId: from.from,
               copyItems: from.copyItems === '1',
               copyCover: keepCover && !photo,
+              ...(keepCover && !photo && place ? { coverX: place.x, coverY: place.y } : {}),
               reinvite: from.reinvite || undefined,
             }
           : {}),
       });
       // La soirée existe déjà : une photo qui ne part pas ne doit pas la bloquer.
       if (photo) {
-        await uploadCover(party.id, photo).catch((e: unknown) =>
+        await uploadCover(party.id, photo, place).catch((e: unknown) =>
           notify(
             'Soirée créée, sans la photo',
             `${e instanceof Error ? e.message : 'La photo n’est pas partie.'} Tu peux la remettre dans « Modifier la soirée ».`,
@@ -217,10 +221,18 @@ function Formulaire() {
         <HandNote rotate={-4} size={21} style={{ marginLeft: 6 }}>choisis ton vibe</HandNote>
       </View>
       <PosterPhotoButtons
-        has={!!shownPhoto}
-        onPick={setPhoto}
+        photo={shownPhoto}
+        title={title.trim() || 'Ma soirée'}
+        color={color}
+        motif={partyMotif(kind)}
+        onPick={(p) => {
+          setPhoto(p);
+          setPlace(null);
+        }}
+        onPlace={setPlace}
         onRemove={() => {
           setPhoto(null);
+          setPlace(null);
           setKeepCover(false);
         }}
       />

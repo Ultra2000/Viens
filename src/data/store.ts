@@ -194,6 +194,9 @@ export interface NewParty {
   copyItems?: boolean;
   /** Reprendre la photo de son affiche. */
   copyCover?: boolean;
+  /** La photo reprise, déplacée : la partie à montrer, en %. */
+  coverX?: number;
+  coverY?: number;
   /** Prévenir par notification ceux qui sont venus, ou tous les anciens invités. */
   reinvite?: 'came' | 'all';
 }
@@ -221,6 +224,8 @@ export async function createParty(input: NewParty): Promise<Party> {
       fromPartyId: input.fromPartyId ?? null,
       copyItems: input.copyItems ?? false,
       copyCover: input.copyCover ?? false,
+      coverX: input.coverX,
+      coverY: input.coverY,
       reinvite: input.reinvite ?? null,
     },
   });
@@ -237,6 +242,9 @@ export async function fixDate(partyId: string, at: string) {
 export interface PartyPatch {
   title?: string;
   color?: PosterColor;
+  /** Déplacer la photo de l'affiche : la partie à montrer, en %. */
+  coverX?: number;
+  coverY?: number;
   startsAt?: string;
   place?: string | null;
   city?: string;

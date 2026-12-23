@@ -68,13 +68,13 @@ class SharePoster
     {
         $image = imagecreatetruecolor(self::WIDTH, self::HEIGHT);
 
-        // La photo remplit l'image, recadrée au centre.
+        // La photo remplit l'image, recadrée là où l'organisateur l'a placée.
         $width = imagesx($photo);
         $height = imagesy($photo);
         $scale = max(self::WIDTH / $width, self::HEIGHT / $height);
         $cropWidth = (int) round(self::WIDTH / $scale);
         $cropHeight = (int) round(self::HEIGHT / $scale);
-        imagecopyresampled($image, $photo, 0, 0, intdiv($width - $cropWidth, 2), intdiv($height - $cropHeight, 2), self::WIDTH, self::HEIGHT, $cropWidth, $cropHeight);
+        imagecopyresampled($image, $photo, 0, 0, intdiv(($width - $cropWidth) * $party->cover_x, 100), intdiv(($height - $cropHeight) * $party->cover_y, 100), self::WIDTH, self::HEIGHT, $cropWidth, $cropHeight);
 
         $title = self::printable($party->title);
 

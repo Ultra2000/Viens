@@ -128,8 +128,8 @@ function FoundCard({ invitation, onPress }: { invitation: Invitation; onPress: (
       style={({ pressed }) => [styles.found, pressed && { opacity: 0.9 }]}
     >
       <View style={[styles.poster, { backgroundColor: posterColors[invitation.color] }]}>
-        {cover.uri ? (
-          <PosterPhoto uri={cover.uri} onError={cover.onError} />
+        {cover.photo ? (
+          <PosterPhoto photo={cover.photo} onError={cover.onError} />
         ) : (
           <PosterArt motif={partyMotif(invitation.kind)} color={invitation.color} size={88} style={{ alignSelf: 'center' }} />
         )}

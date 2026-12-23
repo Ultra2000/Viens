@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import type { PosterCover } from '@/data/types';
 import { colors, maxContentWidth, posterAccent, posterColors, radius, shadow, stroke, type PosterColor } from '@/theme';
 import { HandNote } from './HandNote';
 import { PosterArt, type PosterMotif } from './PosterArt';
@@ -12,7 +13,7 @@ export interface EventPosterProps {
   title: string;
   color?: PosterColor;
   /** Photo de fond, facultative : le titre passe alors sur une étiquette de la couleur de l'affiche. */
-  photo?: string | null;
+  photo?: PosterCover | null;
   /** side : dessin à droite du titre (cartes). stack : grand dessin au-dessus du titre (page d'un lien). */
   layout?: 'side' | 'stack';
   /** Hauteur en px (118 dans une carte, 240 sur l'invitation). */
@@ -62,15 +63,15 @@ export function EventPoster({
   const stack = layout === 'stack';
   const cover = usePosterPhoto(photo);
   // Sur une photo, le titre reste plus discret : c'est elle qu'on veut voir.
-  const height = cover.uri && stack ? baseHeight + 30 : baseHeight;
-  const titleSize = cover.uri ? Math.min(baseTitle, 32) : baseTitle;
-  const badgeTone = cover.uri ? 'light' : tone;
+  const height = cover.photo && stack ? baseHeight + 30 : baseHeight;
+  const titleSize = cover.photo ? Math.min(baseTitle, 32) : baseTitle;
+  const badgeTone = cover.photo ? 'light' : tone;
   const top = badge || note ? 44 : 10;
 
   // side : le titre a la place à gauche du dessin. stack : toute la largeur, sur deux lignes au plus.
   const sideArt = Math.min(height - 6, 120, width * 0.36);
   const twoLines = titleSize * TITLE_LINE * 2;
-  const room = cover.uri
+  const room = cover.photo
     ? { w: width - 24 - LABEL_PADDING * 2 - stroke * 2, h: Math.min(twoLines, height - top - 32) }
     : stack
       ? { w: width - 32, h: twoLines }
@@ -95,8 +96,8 @@ export function EventPoster({
         style,
       ]}
     >
-      {cover.uri ? (
-        <PosterPhoto uri={cover.uri} onError={cover.onError} />
+      {cover.photo ? (
+        <PosterPhoto photo={cover.photo} onError={cover.onError} />
       ) : stack && motif !== 'shapes' ? (
         <>
           <Confetti color={color} height={zone} width={width} bothSides={artLeft + stackArt < width - 56} />
@@ -114,7 +115,7 @@ export function EventPoster({
         </View>
       ) : null}
 
-      {note && cover.uri ? (
+      {note && cover.photo ? (
         <View style={styles.noteLabel}>
           <HandNote rotate={0} size={22} color={colors.ink}>{note}</HandNote>
         </View>
@@ -122,7 +123,7 @@ export function EventPoster({
         <HandNote rotate={-5} size={24} color={colors.ink} style={styles.note}>{note}</HandNote>
       ) : null}
 
-      <View style={cover.uri ? [styles.titleLabel, { backgroundColor: posterColors[color] }] : styles.title}>
+      <View style={cover.photo ? [styles.titleLabel, { backgroundColor: posterColors[color] }] : styles.title}>
         <T
           variant="posterTitle"
           accessibilityRole={isHeading ? 'header' : undefined}

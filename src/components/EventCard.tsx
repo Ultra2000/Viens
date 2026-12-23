@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
+import type { PosterCover } from '@/data/types';
 import { colors, radius, shadow, stroke, type PosterColor } from '@/theme';
 import { AvatarStack, type Person } from './AvatarStack';
 import { EventPoster } from './EventPoster';
@@ -11,7 +12,7 @@ export interface EventCardProps {
   title: string;
   color?: PosterColor;
   /** Photo de fond de l'affiche. */
-  photo?: string | null;
+  photo?: PosterCover | null;
   /** Le dessin de l'affiche (selon le type de soirée). */
   motif?: PosterMotif;
   posterHeight?: number;

@@ -23,6 +23,9 @@ class StorePartyCoverRequest extends FormRequest
         return [
             // Dimensions limitées : le serveur doit ouvrir l'image entière en mémoire. L'app envoie 2000 px au plus.
             'photo' => ['bail', 'required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240', 'dimensions:max_width=4000,max_height=4000'],
+            // La partie à montrer, en % ; au centre par défaut.
+            'x' => ['sometimes', 'integer', 'between:0,100'],
+            'y' => ['sometimes', 'integer', 'between:0,100'],
         ];
     }
 
