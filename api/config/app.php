@@ -80,16 +80,24 @@ return [
     // Dossier de l'app web exportée (npx expo export -p web) : sa page d'invitation est servie avec l'aperçu du lien.
     'web_export_path' => env('WEB_EXPORT_PATH'),
 
-    'share_url' => env('SHARE_URL', 'https://viens.fr/c/'),
+    'share_url' => env('SHARE_URL', 'https://kichill.com/c/'),
 
     // Préfixe des liens de groupe des tirages de cadeaux.
-    'draw_share_url' => env('DRAW_SHARE_URL', 'https://viens.fr/t/'),
+    'draw_share_url' => env('DRAW_SHARE_URL', 'https://kichill.com/t/'),
 
     // Préfixe des liens des listes d'envies.
-    'wishlist_share_url' => env('WISHLIST_SHARE_URL', 'https://viens.fr/l/'),
+    'wishlist_share_url' => env('WISHLIST_SHARE_URL', 'https://kichill.com/l/'),
 
     // Préfixe des liens des cadeaux communs sans soirée.
-    'pot_share_url' => env('POT_SHARE_URL', 'https://viens.fr/k/'),
+    'pot_share_url' => env('POT_SHARE_URL', 'https://kichill.com/k/'),
+
+    // L'app installée, pour que les liens ci-dessus s'ouvrent dedans. Le même identifiant que dans app.json.
+    'native' => [
+        'id' => 'com.kichill.app',
+        'apple_team_id' => env('APPLE_TEAM_ID'),
+        // Empreintes SHA-256 des certificats Android (EAS et Google Play), séparées par des virgules.
+        'android_certificates' => array_values(array_filter(array_map('trim', explode(',', (string) env('ANDROID_CERT_SHA256', ''))))),
+    ],
 
     /*
     |--------------------------------------------------------------------------

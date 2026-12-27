@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Le lien d'une liste d'envies (viens.fr/l/<code>), ouvert sans compte.
+ * Le lien d'une liste d'envies (kichill.com/l/<code>), ouvert sans compte.
  *
  * Un ami réserve le cadeau qu'il offre. À sa première réservation, son appareil reçoit un jeton,
  * renvoyé ensuite dans l'en-tête X-Wish-Token : c'est ce qui lui permet d'annuler. Un ami connecté

@@ -48,7 +48,9 @@ php artisan migrate --force
 php artisan view:clear   # indispensable : sans lui, la version texte des e-mails modifiés reste l'ancienne
 ```
 
-À renseigner en ligne : `LEGAL_EDITOR` et `PRIVACY_CONTACT` (pages légales, et adresse qui reçoit les signalements).
+À renseigner en ligne :
+- `LEGAL_EDITOR` et `PRIVACY_CONTACT` : pages légales, et adresse qui reçoit les signalements ;
+- `APPLE_TEAM_ID` et `ANDROID_CERT_SHA256` : pour que les liens `kichill.com` ouvrent l'app installée.
 
 Traiter les signalements : par le bouton de l'e-mail reçu, ou `php artisan moderation:link` pour ouvrir la liste.
 Ces liens donnent le droit de retirer un contenu et d'exclure quelqu'un : ne les partage pas.

@@ -15,7 +15,7 @@ const GAP = 8;
 
 /**
  * L'album souvenir d'une soirée : les photos choisies par l'organisateur, dans l'ordre de la soirée.
- * Visible par tous ceux qui ont le lien (viens.fr/c/<code>/album).
+ * Visible par tous ceux qui ont le lien (kichill.com/c/<code>/album).
  */
 export default function AlbumSouvenir() {
   const { code } = useLocalSearchParams<{ code: string }>();

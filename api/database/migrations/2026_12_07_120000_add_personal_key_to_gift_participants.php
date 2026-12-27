@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Le lien personnel d'un participant (viens.fr/t/<code>?p=<clé>) : il réserve son prénom
+        // Le lien personnel d'un participant (kichill.com/t/<code>?p=<clé>) : il réserve son prénom
         // sans passer par la liste, et reprend la main si quelqu'un l'a pris avant lui.
         Schema::table('gift_participants', function (Blueprint $table) {
             $table->string('personal_key', 32)->nullable()->unique();

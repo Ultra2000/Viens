@@ -19,7 +19,7 @@ function errorText(e: unknown) {
 }
 
 /**
- * Le lien de groupe d'un tirage : viens.fr/t/<code>. Ouvert sans compte.
+ * Le lien de groupe d'un tirage : kichill.com/t/<code>. Ouvert sans compte.
  * On choisit d'abord son prénom, puis on découvre son tirage et on écrit ses envies.
  */
 export default function LienTirage() {

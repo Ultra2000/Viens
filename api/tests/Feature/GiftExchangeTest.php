@@ -146,7 +146,7 @@ class GiftExchangeTest extends TestCase
             ->assertOk()
             ->assertJsonPath('participants.0.revealed', true)
             ->assertJsonPath('participants.0.wishesCount', 1)
-            ->assertJsonPath('shareUrl', 'https://viens.fr/t/'.$exchange->code);
+            ->assertJsonPath('shareUrl', 'https://kichill.com/t/'.$exchange->code);
 
         $this->deleteJson("/api/v1/gift-exchanges/{$exchange->id}")->assertNoContent();
         $this->assertModelMissing($exchange);

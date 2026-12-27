@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Une liste d'envies vue depuis son lien (viens.fr/l/<code>), sans compte.
+ * Une liste d'envies vue depuis son lien (kichill.com/l/<code>), sans compte.
  * Comme la personne fêtée, un ami voit ce qui est « pris », pas par qui ; il sait seulement ce qu'il offre lui-même.
  *
  * @mixin Wishlist

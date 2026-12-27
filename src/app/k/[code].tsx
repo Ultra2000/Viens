@@ -23,7 +23,7 @@ function errorText(e: unknown) {
 }
 
 /**
- * Le lien d'un cadeau commun : viens.fr/k/<code>. Ouvert sans compte.
+ * Le lien d'un cadeau commun : kichill.com/k/<code>. Ouvert sans compte.
  * Chacun donne son prénom, vote pour une idée et dit combien il met ; il paie l'organisateur par son lien.
  */
 export default function LienCagnotte() {

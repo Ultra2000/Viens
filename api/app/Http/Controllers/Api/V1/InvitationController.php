@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Le lien public d'une soirée (viens.fr/c/<code>), ouvert sans compte.
+ * Le lien public d'une soirée (kichill.com/c/<code>), ouvert sans compte.
  *
  * L'invité est reconnu par le jeton renvoyé à sa première réponse,
  * que l'app renvoie ensuite dans l'en-tête X-Guest-Token.

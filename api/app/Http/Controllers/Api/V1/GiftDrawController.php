@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Le lien de groupe d'un tirage (viens.fr/t/<code>), ouvert sans compte.
+ * Le lien de groupe d'un tirage (kichill.com/t/<code>), ouvert sans compte.
  *
  * Chacun se reconnaît dans la liste (« C'est moi »), ou ouvre son lien personnel (?p=<clé>).
  * Son appareil reçoit alors un jeton, renvoyé ensuite dans l'en-tête X-Gift-Token.

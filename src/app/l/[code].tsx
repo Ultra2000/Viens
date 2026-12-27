@@ -20,7 +20,7 @@ function errorText(e: unknown) {
 }
 
 /**
- * Le lien d'une liste d'envies : viens.fr/l/<code>. Ouvert sans compte.
+ * Le lien d'une liste d'envies : kichill.com/l/<code>. Ouvert sans compte.
  * Chaque ami choisit le cadeau qu'il offre ; il devient « pris » pour les autres.
  */
 export default function LienListe() {

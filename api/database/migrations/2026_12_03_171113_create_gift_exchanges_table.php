@@ -12,7 +12,7 @@ return new class extends Migration
         Schema::create('gift_exchanges', function (Blueprint $table) {
             $table->ulid('id')->primary();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            // Code court du lien de groupe : viens.fr/t/<code>
+            // Code court du lien de groupe : kichill.com/t/<code>
             $table->string('code', 12)->unique();
             $table->string('title', 60);
             $table->string('theme', 16);

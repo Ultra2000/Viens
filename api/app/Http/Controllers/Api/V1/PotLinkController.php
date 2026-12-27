@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Le lien d'un cadeau commun (viens.fr/k/<code>), ouvert sans compte.
+ * Le lien d'un cadeau commun (kichill.com/k/<code>), ouvert sans compte.
  *
  * À sa première participation, l'appareil reçoit un jeton, renvoyé ensuite dans l'en-tête
  * X-Pot-Token : c'est ce qui permet de changer son vote ou son montant. Une personne connectée

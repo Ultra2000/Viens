@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Un tirage vu depuis le lien de groupe (viens.fr/t/<code>), sans compte.
+ * Un tirage vu depuis le lien de groupe (kichill.com/t/<code>), sans compte.
  * La personne qui regarde ne voit que son propre tirage, et seulement après l'avoir ouvert.
  *
  * @mixin GiftExchange

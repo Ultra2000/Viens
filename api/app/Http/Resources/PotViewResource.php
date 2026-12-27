@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Un cadeau commun vu depuis son lien (viens.fr/k/<code>), sans compte.
+ * Un cadeau commun vu depuis son lien (kichill.com/k/<code>), sans compte.
  * On voit la cagnotte, les idées et les votes, les prénoms de ceux qui participent, pas leurs montants.
  * Le lien de paiement et le numéro n'apparaissent qu'une fois qu'on a rejoint.
  *

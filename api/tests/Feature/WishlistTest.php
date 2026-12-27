@@ -72,7 +72,7 @@ class WishlistTest extends TestCase
             ->assertJsonPath('items.1.taken', false);
 
         $this->assertMatchesRegularExpression('/^[a-z2-9]{20}$/', $response->json('code'));
-        $this->assertSame('https://viens.fr/l/'.$response->json('code'), $response->json('shareUrl'));
+        $this->assertSame('https://kichill.com/l/'.$response->json('code'), $response->json('shareUrl'));
     }
 
     public function test_a_wishlist_needs_a_title_and_valid_gifts(): void

@@ -13,7 +13,7 @@ return new class extends Migration
         Schema::create('pots', function (Blueprint $table) {
             $table->ulid('id')->primary();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            // Code court du lien : viens.fr/k/<code>
+            // Code court du lien : kichill.com/k/<code>
             $table->string('code', 12)->unique();
             $table->string('title', 60);
             // Pour qui est le cadeau (« Léa »).

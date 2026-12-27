@@ -8,10 +8,10 @@ import { SondageScreen } from '@/screens/SondageScreen';
 import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
 
 /**
- * Le lien partagé : viens.fr/c/<identifiant>.
+ * Le lien partagé : kichill.com/c/<identifiant>.
  * Ouvert sans compte. Tant que la date est en sondage, l'invité vote ;
  * ensuite, il répond à l'invitation.
- * Les anciens liens courts (viens.fr/c/<code>) passent par la recherche de code, puis mènent au vrai lien.
+ * Les anciens liens courts (kichill.com/c/<code>) passent par la recherche de code, puis mènent au vrai lien.
  */
 export default function LienInvitation() {
   const { code } = useLocalSearchParams<{ code: string }>();

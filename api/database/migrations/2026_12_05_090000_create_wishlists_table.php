@@ -12,7 +12,7 @@ return new class extends Migration
         Schema::create('wishlists', function (Blueprint $table) {
             $table->ulid('id')->primary();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            // Code court du lien : viens.fr/l/<code>
+            // Code court du lien : kichill.com/l/<code>
             $table->string('code', 12)->unique();
             $table->string('title', 60);
             $table->string('color', 16);

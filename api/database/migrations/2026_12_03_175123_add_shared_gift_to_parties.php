@@ -19,7 +19,7 @@ return new class extends Migration
             // Mode surprise : la partie cadeau n'apparaît qu'avec le lien des complices.
             $table->boolean('gift_surprise')->default(true);
             $table->string('gift_url', 255)->nullable();
-            // Clé du lien des complices : viens.fr/c/<code>?k=<clé>
+            // Clé du lien des complices : kichill.com/c/<code>?k=<clé>
             $table->string('gift_key', 24)->nullable()->unique();
         });
 

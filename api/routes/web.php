@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountDeletionController;
+use App\Http\Controllers\AppLinksController;
 use App\Http\Controllers\ReportDeskController;
 use App\Http\Controllers\SharePageController;
 use Illuminate\Support\Facades\Route;
@@ -15,6 +16,10 @@ Route::middleware('throttle:share')->name('share.')->group(function () {
     // jpg quand l'affiche a une photo, png sinon.
     Route::get('c/{party:link}/apercu.{format}', [SharePageController::class, 'image'])->whereIn('format', ['png', 'jpg'])->name('image');
 });
+
+// Lus par iOS et Android : l'app installée ouvre les liens partagés.
+Route::get('.well-known/apple-app-site-association', [AppLinksController::class, 'apple']);
+Route::get('.well-known/assetlinks.json', [AppLinksController::class, 'android']);
 
 // Politique de confidentialité : lien public demandé par l'App Store et Google Play, ouvert aussi depuis l'app.
 Route::view('confidentialite', 'confidentialite')->name('privacy');

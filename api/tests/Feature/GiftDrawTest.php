@@ -182,7 +182,7 @@ class GiftDrawTest extends TestCase
         $this->getJson("/api/v1/gift-exchanges/{$id}")
             ->assertOk()
             ->assertJsonPath('participants.2.claimed', true)
-            ->assertJsonPath('participants.2.personalUrl', 'https://viens.fr/t/'.$this->exchange->code.'?p='.$this->people['Yanis']->personal_key);
+            ->assertJsonPath('participants.2.personalUrl', 'https://kichill.com/t/'.$this->exchange->code.'?p='.$this->people['Yanis']->personal_key);
 
         $this->postJson("/api/v1/gift-exchanges/{$id}/participants/{$this->people['Yanis']->id}/release")
             ->assertOk()
