@@ -8,6 +8,8 @@ use App\Models\Guest;
 use App\Models\Party;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Mail\Mailable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -45,7 +47,7 @@ class GuestMail
             return;
         }
 
-        dispatch(fn () => self::deliver($party, $guest, $headline, $lines))->afterResponse();
+        dispatch(fn () => self::deliver($guest->email, new PartyNewsMail($party, $guest, $headline, $lines)))->afterResponse();
     }
 
     /**
@@ -74,21 +76,31 @@ class GuestMail
         }
 
         dispatch(function () use ($party, $guests, $headline): void {
-            $guests->each(fn (array $entry) => self::deliver($party, $entry[0], $headline, $entry[1]));
+            $guests->each(fn (array $entry) => self::deliver($entry[0]->email, new PartyNewsMail($party, $entry[0], $headline, $entry[1])));
         })->afterResponse();
     }
 
     /**
-     * Un envoi raté ne prive pas les autres invités du leur.
+     * Le même e-mail à plusieurs adresses, chacune à part.
      *
-     * @param  list<string>  $lines
+     * @param  Collection<int, string>  $emails
      */
-    private static function deliver(Party $party, Guest $guest, string $headline, array $lines): void
+    public static function deliverAll(Collection $emails, Mailable $mail): void
+    {
+        if ($emails->isNotEmpty()) {
+            dispatch(fn () => $emails->each(fn (string $email) => self::deliver($email, clone $mail)))->afterResponse();
+        }
+    }
+
+    /**
+     * Un envoi raté ne prive pas les autres invités du leur.
+     */
+    private static function deliver(string $email, Mailable $mail): void
     {
         rescue(fn () => RateLimiter::attempt(
-            'guest-mail:'.hash('sha256', $guest->email),
+            'guest-mail:'.hash('sha256', $email),
             self::MAX_PER_DAY,
-            fn () => Mail::to($guest->email)->send(new PartyNewsMail($party, $guest, $headline, $lines)),
+            fn () => Mail::to($email)->send($mail),
             86400,
         ));
     }

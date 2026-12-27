@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Enums\Rsvp;
 use App\Models\ChatMessage;
 use App\Models\Guest;
+use App\Models\GuestMute;
 use App\Models\Party;
 use Illuminate\Support\Str;
 
@@ -55,6 +56,8 @@ class Chat
         $party = $author->party;
         $userIds = $party->guests()
             ->whereNotNull('user_id')
+            // Pas à ceux qui ont masqué l'auteur.
+            ->when($author->guest, fn ($query) => $query->whereNotIn('id', GuestMute::query()->where('muted_guest_id', $author->guest->id)->select('guest_id')))
             ->where(fn ($query) => $query->whereNull('rsvp')->orWhere('rsvp', '!=', Rsvp::No->value))
             ->pluck('user_id')
             ->push($party->user_id)

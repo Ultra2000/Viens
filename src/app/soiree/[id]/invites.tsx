@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { Avatar, Button, Card, CardRow, Chip, HandNote, IconButton, Screen, T } from '@/components';
+import { Avatar, Button, Card, CardRow, Chip, HandNote, Icon, IconButton, Screen, T, useActionSheet } from '@/components';
 import { de } from '@/data/format';
+import { guestSheet } from '@/data/moderation';
 import { confirmAction, notify, shareMessage } from '@/data/notify';
 import { isOver, noDateSuits } from '@/data/parties';
 import { useRemind } from '@/data/remind';
-import { approveGuest, remindGuests, useParty } from '@/data/store';
+import { approveGuest, remindGuests, removeGuest, unblockGuest, useParty } from '@/data/store';
 import type { Guest, Rsvp } from '@/data/types';
 import { colors, posterColors, radius, space, stroke } from '@/theme';
 import { NotFound } from '@/screens/NotFound';
@@ -36,6 +37,7 @@ export default function Invites() {
   const [filter, setFilter] = useState<Filter>('all');
   const { remind, reminding } = useRemind();
   const [approving, setApproving] = useState<string | null>(null);
+  const sheet = useActionSheet();
   if (!party && loading) return <LoadingScreen />;
   if (!party && error === 'Introuvable.') return <NotFound />;
   if (!party) return <ErrorScreen message={error ?? 'Soirée introuvable.'} onRetry={reload} />;
@@ -63,6 +65,14 @@ export default function Invites() {
       notify('Impossible de modifier la validation', e instanceof Error ? e.message : undefined);
     } finally {
       setApproving(null);
+    }
+  }
+
+  async function change(action: () => Promise<void>, failure: string) {
+    try {
+      await action();
+    } catch (e) {
+      notify(failure, e instanceof Error ? e.message : undefined);
     }
   }
 
@@ -148,6 +158,14 @@ export default function Invites() {
               <View style={[styles.pill, { backgroundColor: status.bg }]}>
                 <T variant="smallBold">{status.label}</T>
               </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Actions pour ${g.name}`}
+                hitSlop={12}
+                onPress={() => sheet.open(guestSheet(g.name, (block) => change(() => removeGuest(partyId, g.id, block), 'Impossible de retirer cet invité')))}
+              >
+                <Icon name="more" size={20} strokeWidth={2.6} color={colors.inkMuted} />
+              </Pressable>
             </CardRow>
             );
           })}
@@ -157,6 +175,28 @@ export default function Invites() {
           Personne dans cette liste pour l’instant.
         </T>
       )}
+
+      {party.blocked.length ? (
+        <View style={{ gap: 8 }}>
+          <T variant="label">Bloqués</T>
+          <Card style={{ borderRadius: 20 }}>
+            {party.blocked.map((b, i) => (
+              <CardRow key={b.id} last={i === party.blocked.length - 1} style={{ paddingVertical: 9 }}>
+                <T variant="body" style={{ flex: 1 }}>{b.name}</T>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Débloquer ${b.name}`}
+                  hitSlop={12}
+                  onPress={() => change(() => unblockGuest(partyId, b.id), 'Impossible de débloquer')}
+                >
+                  <T variant="smallBold" color={colors.violet}>Débloquer</T>
+                </Pressable>
+              </CardRow>
+            ))}
+          </Card>
+        </View>
+      ) : null}
+      {sheet.node}
     </Screen>
   );
 }

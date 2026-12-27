@@ -29,7 +29,7 @@ export default function AlbumSouvenir() {
 function AlbumSouvenirPage() {
   const { code } = useLocalSearchParams<{ code: string }>();
   const router = useRouter();
-  const { data, loading, error, reload } = usePhotoGallery(code, { album: true });
+  const { data, setData, loading, error, reload } = usePhotoGallery(code, { album: true });
   const [width, setWidth] = useState(0);
   const [open, setOpen] = useState<PartyPhoto | null>(null);
 
@@ -113,7 +113,13 @@ function AlbumSouvenirPage() {
         </HandNote>
       ) : null}
 
-      <PhotoViewer photo={open} onClose={() => setOpen(null)} />
+      <PhotoViewer
+        code={code}
+        partyId={album.partyId}
+        photo={open}
+        onClose={() => setOpen(null)}
+        onChanged={(goneId) => (goneId ? setData({ ...album, photos: album.photos.filter((p) => p.id !== goneId) }) : reload())}
+      />
     </Screen>
   );
 }

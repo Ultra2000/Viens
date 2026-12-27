@@ -143,6 +143,8 @@ export interface Party extends PartyBase {
   items: BringItem[];
   /** Vide si je ne suis pas l'organisateur. */
   guests: Guest[];
+  /** Bloqués par l'organisateur (vide pour les invités). */
+  blocked: HiddenPerson[];
   /** Le cadeau commun (organisateur seulement). */
   gift: PartyGift | null;
 }
@@ -396,7 +398,18 @@ export interface PartyPhoto {
   inAlbum: boolean;
   /** Je peux la retirer (la mienne, ou je suis l'organisateur). */
   mine: boolean;
+  /** L'auteur, pour le bloquer (organisateur seulement). */
+  guestId: string | null;
+  /** Je peux masquer son auteur. */
+  canHide: boolean;
+  canReport: boolean;
   at: string;
+}
+
+/** Quelqu'un que j'ai masqué, ou que l'organisateur a bloqué. */
+export interface HiddenPerson {
+  id: string;
+  name: string;
 }
 
 export interface PhotoGallery {
@@ -418,6 +431,7 @@ export interface PhotoGallery {
   expiresAt: string | null;
   /** Ceux qui ont partagé, le plus généreux en premier. */
   authors: string[];
+  muted: HiddenPerson[];
   photos: PartyPhoto[];
 }
 
@@ -443,7 +457,7 @@ export interface Souvenir {
 /** Une ligne du fil d'activité de l'organisateur (GET /me/activity). */
 export interface ActivityItem {
   id: string;
-  kind: 'rsvp' | 'poll' | 'gift' | 'draw' | 'photo' | 'wish' | 'message';
+  kind: 'rsvp' | 'poll' | 'gift' | 'draw' | 'photo' | 'wish' | 'message' | 'report';
   /** « Sarah vient », « Yanis participe 15 € »… */
   title: string;
   /** « Mon anniv · ramène : chips » */
@@ -469,6 +483,10 @@ export interface ChatMessage {
   author: Person;
   byHost: boolean;
   mine: boolean;
+  /** L'auteur, pour le bloquer (organisateur seulement). */
+  guestId: string | null;
+  /** Je peux masquer son auteur. */
+  canHide: boolean;
   at: string;
   poll: { total: number; options: { id: string; label: string; votes: number; mine: boolean }[] } | null;
 }
@@ -483,6 +501,7 @@ export interface Chat {
   /** L'organisateur et les invités qui ne disent pas « non ». */
   people: number;
   me: { name: string; isHost: boolean };
+  muted: HiddenPerson[];
   pinned: ChatMessage | null;
   /** Du plus ancien au plus récent. */
   messages: ChatMessage[];

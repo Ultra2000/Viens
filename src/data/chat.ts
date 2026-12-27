@@ -39,6 +39,8 @@ export function useChat(code: string | undefined) {
       })
       .catch((e) => {
         if (mine !== stamp.current) return;
+        // Soirée annulée, ou réponse retirée : la discussion n'est plus à lire.
+        if (e instanceof ApiError && (e.status === 403 || e.status === 404)) setData(null);
         setError(
           e instanceof ApiError && e.status === 403
             ? e.message
@@ -89,11 +91,18 @@ export function useChat(code: string | undefined) {
     [code],
   );
 
+  /** Recharge tout de suite, même si un rechargement est en route (il date d'avant l'action). */
+  const reload = useCallback(() => {
+    stamp.current++;
+    refresh();
+  }, [refresh]);
+
   return {
     data,
     error,
     loading,
     refresh,
+    reload,
     send: (body: string) => act('', 'POST', { body: body.trim() }),
     sendPoll: (question: string, options: string[]) =>
       act('', 'POST', { poll: { question: question.trim(), options: options.map((o) => o.trim()).filter(Boolean) } }),

@@ -31,7 +31,7 @@
     <div class="brand">{{ $app }}</div>
 
     <h1>Ce que {{ $app }} garde, et pourquoi</h1>
-    <p class="muted">Dernière mise à jour : 18 décembre 2026</p>
+    <p class="muted">Dernière mise à jour : 27 décembre 2026</p>
 
     <div class="card lime">
         <p class="lead"><strong>En bref :</strong> on garde juste ce qu'il faut pour que ta soirée marche. Pas de pub, pas de revente, pas de pistage. Tes invités peuvent répondre sans appli ni compte. Et tu peux tout supprimer depuis ton profil.</p>
@@ -70,6 +70,9 @@
         <li>La personne fêtée ne voit pas le cadeau commun préparé pour elle.</li>
     </ul>
 
+    <h2>Signaler, masquer, bloquer</h2>
+    <p>Tu peux signaler un message ou une photo : l'organisateur est prévenu, sans savoir par qui, et nous aussi. Tu peux masquer quelqu'un : tu ne vois plus ses messages ni ses photos, et il ne le sait pas. L'organisateur peut retirer un invité ou le bloquer ; on garde alors son prénom et de quoi reconnaître son appareil ou son compte, jusqu'au déblocage ou à la suppression de la soirée.</p>
+
     <h2>Pourquoi</h2>
     <p>Uniquement pour faire marcher ce que tu utilises : afficher la soirée, prévenir les invités, envoyer les notifications que tu as acceptées. C'est l'exécution du service que tu demandes. Les e-mails ne servent qu'à la soirée concernée, avec un lien pour ne plus les recevoir. Jamais de pub.</p>
 
@@ -86,6 +89,7 @@
         <li>Ton compte et ce que tu as créé : jusqu'à ce que tu supprimes ton compte, ou l'élément.</li>
         <li>Les photos d'une soirée : un an après la date de la soirée, elles sont effacées. L'organisateur et les invités qui ont laissé leur e-mail sont prévenus un mois avant. Seules les photos que l'organisateur a mises dans l'album souvenir restent, jusqu'à la suppression de la soirée. La photo de l'affiche reste jusqu'à ce que l'organisateur la retire ou supprime la soirée.</li>
         <li>Une soirée, avec ses réponses et messages : jusqu'à ce que l'organisateur la supprime ou supprime son compte.</li>
+        <li>Les signalements, avec une copie du message signalé : un an.</li>
         <li>Les liens et codes de connexion par e-mail : ils ne marchent que 30 minutes, puis sont effacés à la demande suivante.</li>
     </ul>
 

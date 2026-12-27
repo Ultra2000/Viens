@@ -148,6 +148,16 @@ class Party extends Model
     }
 
     /**
+     * Ceux que l'organisateur a bloqués.
+     *
+     * @return HasMany<PartyBlock, $this>
+     */
+    public function blocks(): HasMany
+    {
+        return $this->hasMany(PartyBlock::class)->oldest('id');
+    }
+
+    /**
      * @return HasMany<BringItem, $this>
      */
     public function items(): HasMany
@@ -315,6 +325,7 @@ class Party extends Model
     {
         return $this->load([
             'host',
+            'blocks',
             'guests.claims.item:id,label',
             'guests.votes:party_date_options.id',
             'items.claims.guest:id,name,color',

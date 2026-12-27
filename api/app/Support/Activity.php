@@ -13,6 +13,7 @@ use App\Models\PartyPhoto;
 use App\Models\Pot;
 use App\Models\PotContribution;
 use App\Models\PotIdea;
+use App\Models\Report;
 use App\Models\User;
 use App\Models\WishItem;
 use App\Models\Wishlist;
@@ -263,12 +264,48 @@ class Activity
             ->delete();
     }
 
+    /**
+     * Un contenu est signalé : l'organisateur peut le retirer. On ne lui dit pas par qui.
+     */
+    public static function reported(Party $party, Report $report): void
+    {
+        $isPhoto = $report->subject === Report::PHOTO;
+
+        self::record($party->host, null, [
+            'key' => "report:{$report->subject}:{$report->subject_id}",
+            'kind' => 'report',
+            'title' => ($isPhoto ? 'Une photo' : 'Un message')." de {$report->author_name} ".($isPhoto ? 'a été signalée' : 'a été signalé'),
+            'detail' => "{$party->title} · {$report->reason->label()}",
+            'actor' => null,
+            'href' => $isPhoto ? "/soiree/{$party->id}/photos" : "/c/{$party->link}/discussion",
+        ]);
+    }
+
+    /**
+     * La soirée est annulée : son lien ne mène plus nulle part, la ligne ouvre l'accueil.
+     *
+     * @param  Collection<int, int>  $userIds
+     */
+    public static function partyCancelled(Party $party, User $host, Collection $userIds, ?string $when): void
+    {
+        self::deliver(User::whereIn('id', $userIds)->get(), [
+            'key' => "cancelled:{$party->id}",
+            'kind' => 'message',
+            'title' => "« {$party->title} » est annulée",
+            'detail' => $when ? "{$host->name} a annulé la soirée du {$when}" : "{$host->name} a annulé la soirée",
+            'actor' => self::actor($host->name, 'lime'),
+            'href' => '/',
+        ]);
+    }
+
     /** La soirée ou le tirage n'existe plus : les relances et messages reçus par les invités mèneraient à une page vide. */
     public static function forgetLink(string $href): void
     {
         DatabaseNotification::query()
             ->where('type', ActivityNotification::class)
-            ->where('data->href', $href)
+            ->where(fn ($query) => $query
+                ->where('data->href', $href)
+                ->orWhere('data->href', 'like', $href.'/%'))
             ->delete();
     }
 

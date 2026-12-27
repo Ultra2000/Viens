@@ -8,8 +8,10 @@ use App\Http\Requests\StoreChatMessageRequest;
 use App\Http\Resources\ChatMessageResource;
 use App\Models\ChatMessage;
 use App\Models\Party;
+use App\Models\Report;
 use App\Support\Chat;
 use App\Support\ChatMember;
+use App\Support\Moderation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -116,7 +118,8 @@ class ChatController extends Controller
 
     private function chat(Party $party, ChatMember $member, int $status = Response::HTTP_OK): JsonResponse
     {
-        $messages = $party->chatMessages()
+        $visible = fn () => Moderation::visibleTo($member->guest, $party->chatMessages(), Report::MESSAGE);
+        $messages = $visible()
             ->with(['options', 'votes'])
             ->latest('id')
             ->limit(ChatMessage::SHOWN)
@@ -124,7 +127,7 @@ class ChatController extends Controller
             ->reverse()
             ->values();
 
-        $pinned = $party->chatMessages()->with(['options', 'votes'])->whereNotNull('pinned_at')->first();
+        $pinned = $visible()->with(['options', 'votes'])->whereNotNull('pinned_at')->first();
         $people = 1 + $party->guests()
             ->where(fn ($query) => $query->whereNull('rsvp')->orWhere('rsvp', '!=', Rsvp::No->value))
             ->count();
@@ -137,6 +140,7 @@ class ChatController extends Controller
             'host' => $party->host->name,
             'people' => $people,
             'me' => ['name' => $member->name(), 'isHost' => $member->isHost()],
+            'muted' => Moderation::mutedBy($member->guest),
             'pinned' => $pinned ? new ChatMessageResource($pinned, $member) : null,
             'messages' => $messages->map(fn (ChatMessage $message): ChatMessageResource => new ChatMessageResource($message, $member)),
         ], $status);

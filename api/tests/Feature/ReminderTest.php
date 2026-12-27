@@ -154,8 +154,9 @@ class ReminderTest extends TestCase
         Sanctum::actingAs($this->host);
         $this->postJson("/api/v1/parties/{$this->party->id}/reminders", ['about' => 'answer'])->assertOk();
 
-        $this->deleteJson("/api/v1/parties/{$this->party->id}")->assertNoContent();
+        $this->deleteJson("/api/v1/parties/{$this->party->id}")->assertOk();
 
-        $this->assertSame(0, $lina->user->notifications()->count());
+        // Il ne reste que l'annonce de l'annulation.
+        $this->assertSame(["cancelled:{$this->party->id}"], $lina->user->notifications->pluck('data.key')->all());
     }
 }

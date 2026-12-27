@@ -3,10 +3,10 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ApiError } from '@/api/client';
 import { Button, Card, CardRow, DatePicker, EventPoster, Icon, IconButton, partyMotif, Screen, Stepper, Switch, T, TextField } from '@/components';
-import { MAX_PLUS_ONES } from '@/data/parties';
+import { isOver, MAX_PLUS_ONES } from '@/data/parties';
 import { formatPill, formatShort, upcomingWeekendEvenings } from '@/data/format';
 import { currencyInfo, useMyCurrency } from '@/data/money';
-import { confirmAction } from '@/data/notify';
+import { confirmAction, notify } from '@/data/notify';
 import { paymentBody, paymentForm, phoneIsValid } from '@/data/payment';
 import { removeCover, uploadCover, type PickedPhoto } from '@/data/photos';
 import { deleteParty, updateParty, useParty, type PartyPatch } from '@/data/store';
@@ -133,15 +133,22 @@ function Formulaire({ party }: { party: Party }) {
   async function remove() {
     const ok = await confirmAction(
       'Supprimer la soirée ?',
-      `« ${party.title} » et toutes les réponses seront effacées. Le lien d’invitation ne marchera plus.`,
+      `« ${party.title} » et toutes les réponses seront effacées. Le lien d’invitation ne marchera plus.${
+        !isOver(party) && party.guests.some((g) => g.rsvp !== 'no') ? ' Les invités qui comptaient venir seront prévenus.' : ''
+      }`,
       'Supprimer',
     );
     if (!ok) return;
     setBusy('delete');
     setError(null);
     try {
-      await deleteParty(party.id);
+      const { told, toTell } = await deleteParty(party.id);
       router.dismissTo('/');
+      const lines = [
+        told ? `${told} invité${told > 1 ? 's' : ''} prévenu${told > 1 ? 's' : ''}.` : null,
+        toTell.length ? `À prévenir toi-même (ni compte, ni e-mail) : ${toTell.join(', ')}.` : null,
+      ].filter(Boolean);
+      if (lines.length) notify('Soirée annulée', lines.join('\n'));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Une erreur est survenue.');
       setBusy(null);

@@ -77,6 +77,16 @@ class BringList
     }
 
     /**
+     * Il est retiré de la soirée. Ce qu'il avait proposé et que d'autres ramènent aussi reste dans la liste.
+     */
+    public static function forget(Party $party, Guest $guest): void
+    {
+        self::release($party, $guest);
+        $party->items()->whereBelongsTo($guest, 'addedBy')->withSum('claims', 'quantity')->get()
+            ->each(fn (BringItem $item) => $item->forceFill(['added_by_guest_id' => null, 'quantity' => (int) $item->claims_sum_quantity])->save());
+    }
+
+    /**
      * Une proposition que plus personne ne ramène disparaît de la liste.
      */
     private static function forgetUnclaimedProposals(Party $party, Guest $guest): void

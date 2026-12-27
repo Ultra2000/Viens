@@ -37,6 +37,9 @@ class ChatMessageResource extends JsonResource
             ],
             'byHost' => $this->by_host,
             'mine' => $this->member->wrote($this->resource),
+            // Pour bloquer l'auteur (organisateur) ou le masquer (invité).
+            'guestId' => $this->member->isHost() && $this->guest_id ? (string) $this->guest_id : null,
+            'canHide' => ! $this->member->isHost() && $this->guest_id !== null && $this->guest_id !== $this->member->guest->id,
             'at' => $this->created_at->toIso8601String(),
             'poll' => $this->kind === ChatMessage::POLL ? $this->poll() : null,
         ];

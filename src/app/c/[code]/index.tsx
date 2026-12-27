@@ -23,10 +23,15 @@ function Invitation() {
   // k : clé du lien des complices, qui montre le cadeau commun en mode surprise.
   // g : jeton de l'invité qui a répondu sur le web et ouvre maintenant la soirée dans l'app.
   const { code, k, g } = useLocalSearchParams<{ code: string; k?: string; g?: string }>();
+  const router = useRouter();
   const { data, loading, error, reload } = useInvitation(code, k, Platform.OS === 'web' ? undefined : g);
 
   if (!data && loading) return <LoadingScreen />;
   if (!data && error === 'not_found') return <NotFound guest />;
+  if (!data && error?.startsWith('Tu n’as plus accès')) {
+    // Bloqué par l'organisateur : réessayer ne sert à rien.
+    return <ErrorScreen title="Cette soirée est fermée pour toi" message={error} retryLabel="Retour à l’accueil" onRetry={() => router.replace('/')} />;
+  }
   if (!data) return <ErrorScreen message={error ?? 'Invitation introuvable.'} onRetry={reload} />;
   if (!data.at && data.dateOptions?.length) return <SondageScreen code={code} invitation={data} />;
   return <InvitationScreen code={code} invitation={data} />;

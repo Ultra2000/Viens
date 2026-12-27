@@ -39,6 +39,10 @@ class PartyPhotoResource extends JsonResource
             'inAlbum' => $this->in_album,
             // Je peux la supprimer : c'est la mienne, ou je suis l'organisateur.
             'mine' => $this->viewerIsHost || ($this->viewer !== null && $this->guest_id === $this->viewer->id),
+            // Pour bloquer l'auteur (organisateur), le masquer (invité) ou signaler la photo (sauf la sienne).
+            'guestId' => $this->viewerIsHost && $this->guest_id ? (string) $this->guest_id : null,
+            'canHide' => $this->viewer !== null && $this->guest_id !== null && $this->guest_id !== $this->viewer->id,
+            'canReport' => $this->viewerIsHost ? ! $this->by_host : ($this->viewer === null || $this->guest_id !== $this->viewer->id),
             'at' => $this->created_at->toIso8601String(),
         ];
     }

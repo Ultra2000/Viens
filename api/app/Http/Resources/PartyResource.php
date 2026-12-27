@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Models\BringItem;
 use App\Models\Guest;
 use App\Models\Party;
+use App\Models\PartyBlock;
 use App\Models\PartyDateOption;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -75,6 +76,7 @@ class PartyResource extends JsonResource
             // Le cadeau commun n'est visible ici que par l'organisateur (les invités passent par le lien).
             'gift' => $isHost ? new PartyGiftResource($this->resource, true) : null,
             'guests' => $isHost ? GuestResource::collection($this->guests) : [],
+            'blocked' => $isHost ? $this->blocks->map(fn (PartyBlock $block): array => ['id' => (string) $block->id, 'name' => $block->name])->values() : [],
         ];
     }
 }

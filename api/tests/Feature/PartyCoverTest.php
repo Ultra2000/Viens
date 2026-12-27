@@ -74,7 +74,7 @@ class PartyCoverTest extends TestCase
 
         $this->upload();
         $path = $this->party->refresh()->cover_path;
-        $this->deleteJson("/api/v1/parties/{$this->party->id}")->assertNoContent();
+        $this->deleteJson("/api/v1/parties/{$this->party->id}")->assertOk();
         Storage::disk(PartyPhoto::DISK)->assertMissing($path);
     }
 

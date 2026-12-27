@@ -276,6 +276,15 @@ export async function approveGuest(partyId: string, guestId: string, approved: b
   );
 }
 
+/** Retirer un invité ; block : il ne peut plus ouvrir la soirée, ses messages et photos partent aussi. */
+export async function removeGuest(partyId: string, guestId: string, block: boolean) {
+  putParty(await request<Party>(`/parties/${partyId}/guests/${guestId}${block ? '?block=1' : ''}`, { method: 'DELETE', token: authToken() }));
+}
+
+export async function unblockGuest(partyId: string, blockId: string) {
+  putParty(await request<Party>(`/parties/${partyId}/blocks/${blockId}`, { method: 'DELETE', token: authToken() }));
+}
+
 export interface ReminderResult {
   /** Prévenus à l'instant sur leur compte. */
   sent: string[];
@@ -354,8 +363,12 @@ export async function deleteGiftIdea(partyId: string, ideaId: string) {
 }
 
 /** Supprime la soirée : son lien d'invitation ne marche plus. */
+/**
+ * Supprime la soirée. Si elle est à venir, le serveur prévient ceux qui ont un compte ou ont laissé leur e-mail ;
+ * toTell : les prénoms de ceux qu'il ne peut pas joindre.
+ */
 export async function deleteParty(partyId: string) {
-  await request(`/parties/${partyId}`, { method: 'DELETE', token: authToken() });
+  const result = await request<{ told: number; toTell: string[] }>(`/parties/${partyId}`, { method: 'DELETE', token: authToken() });
   set((s) => {
     const { [partyId]: _removed, ...details } = s.details;
     return {
@@ -364,6 +377,7 @@ export async function deleteParty(partyId: string) {
       parties: s.parties.data ? { ...s.parties, data: s.parties.data.filter((p) => p.id !== partyId) } : s.parties,
     };
   });
+  return result;
 }
 
 /** Un nouveau code court : l'ancien ne marche plus. Sert aussi à le remettre en service. */
@@ -439,9 +453,11 @@ async function loadInvitation(code: string, giftKey?: string, guestToken?: strin
     }
   } catch (e) {
     const error = e instanceof ApiError && e.status === 404 ? 'not_found' : message(e);
+    // Annulée, ou plus ouverte à cette personne : on ne laisse pas l'ancienne invitation à l'écran.
+    const gone = e instanceof ApiError && (e.status === 404 || e.status === 403);
     set((s) => ({
       ...s,
-      invitations: { ...s.invitations, [code]: { ...(s.invitations[code] ?? empty), loading: false, error } },
+      invitations: { ...s.invitations, [code]: { ...((!gone && s.invitations[code]) || empty), loading: false, error } },
     }));
   }
 }

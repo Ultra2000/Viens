@@ -1,34 +1,19 @@
 import { useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ApiError } from '@/api/client';
-import { Avatar, Button, Icon, IconButton, Screen, T } from '@/components';
+import { Avatar, Button, Icon, IconButton, Screen, T, useActionSheet, type SheetAction } from '@/components';
 import { de } from '@/data/format';
 import { useChat } from '@/data/chat';
+import { blockAction, blockGuest, hideAction, hideAuthor, reportAction, reportContent } from '@/data/moderation';
 import { notify } from '@/data/notify';
 import type { Chat, ChatMessage } from '@/data/types';
 import { AppOnly } from '@/screens/AppInvite';
+import { MutedNote } from '@/screens/MutedNote';
 import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
 import { colors, fonts, posterColors, radius, shadow, stroke } from '@/theme';
 
 const MAX_OPTIONS = 6;
-
-/** Ce qu'on peut faire d'un message (appui long), selon qui on est. */
-type MessageAction = { label: string; run: () => void; destructive?: boolean };
-
-/** Choisir une action : feuille d'actions sur téléphone, confirmations successives sur le web. */
-function chooseAction(title: string, actions: MessageAction[]) {
-  if (!actions.length) return;
-  if (Platform.OS === 'web') {
-    const pick = actions.find((a) => globalThis.confirm?.(`${a.label} ?`));
-    pick?.run();
-    return;
-  }
-  Alert.alert(title, undefined, [
-    ...actions.map((a) => ({ text: a.label, style: a.destructive ? ('destructive' as const) : ('default' as const), onPress: a.run })),
-    { text: 'Annuler', style: 'cancel' as const },
-  ]);
-}
 
 /** 20 · Discussion de la soirée (organisateur et invités qui ont répondu). */
 export default function Discussion() {
@@ -80,13 +65,14 @@ function ChatView({
   /** Incrémenté après chacun de mes envois : la discussion descend tout en bas. */
   const [sent, setSent] = useState(0);
   const accent = posterColors[chat.color];
+  const sheet = useActionSheet();
 
   function back() {
     if (router.canGoBack()) router.back();
     else router.replace(chat.partyId ? `/soiree/${chat.partyId}` : `/c/${code}`);
   }
 
-  async function run(action: () => Promise<void>, failure: string) {
+  async function run(action: () => Promise<unknown>, failure: string) {
     try {
       await action();
     } catch (e) {
@@ -105,8 +91,10 @@ function ChatView({
     setSending(false);
   }
 
-  function onLongPress(message: ChatMessage) {
-    const list: MessageAction[] = [];
+  /** Ce que je peux faire de ce message : appui long, ou appui sur l'avatar. */
+  function openActions(message: ChatMessage) {
+    const { name } = message.author;
+    const list: SheetAction[] = [];
     if (chat.me.isHost && message.kind !== 'event') {
       const pinned = chat.pinned?.id === message.id;
       list.push({ label: pinned ? 'Détacher' : 'Épingler en haut', run: () => run(() => actions.pin(message.id), 'Impossible d’épingler') });
@@ -114,7 +102,40 @@ function ChatView({
     if (chat.me.isHost || message.mine) {
       list.push({ label: 'Retirer le message', destructive: true, run: () => run(() => actions.remove(message.id), 'Impossible de retirer le message') });
     }
-    chooseAction('Ce message', list);
+    if (!message.mine && message.kind !== 'event') {
+      list.push(
+        reportAction('message', (reason) =>
+          run(async () => {
+            await reportContent(code, 'message', message.id, reason);
+            actions.reload();
+            notify('Merci, c’est signalé', chat.me.isHost ? undefined : 'Ce message ne s’affiche plus pour toi.');
+          }, 'Signalement non envoyé'),
+        ),
+      );
+    }
+    if (message.canHide && message.kind !== 'event') {
+      list.push(
+        hideAction(name, () =>
+          run(async () => {
+            await hideAuthor(code, 'message', message.id);
+            actions.reload();
+          }, 'Impossible de masquer cette personne'),
+        ),
+      );
+    }
+    if (chat.partyId && message.guestId) {
+      const { partyId } = chat;
+      const { guestId } = message;
+      list.push(
+        blockAction(name, () =>
+          run(async () => {
+            await blockGuest(partyId, guestId);
+            actions.reload();
+          }, 'Impossible de bloquer cette personne'),
+        ),
+      );
+    }
+    sheet.open({ title: message.mine ? 'Ton message' : `Message ${de(name)}`, actions: list });
   }
 
   return (
@@ -131,6 +152,7 @@ function ChatView({
               {chat.title}
             </T>
             <T variant="small" color={colors.inkMuted}>{`Discussion · ${chat.people} personne${chat.people > 1 ? 's' : ''}`}</T>
+            <MutedNote code={code} muted={chat.muted} onChanged={actions.reload} />
           </View>
         </View>
       }
@@ -204,7 +226,7 @@ function ChatView({
     >
       {chat.pinned ? (
         <Pressable
-          onLongPress={chat.me.isHost ? () => onLongPress(chat.pinned!) : undefined}
+          onLongPress={chat.me.isHost ? () => openActions(chat.pinned!) : undefined}
           accessibilityLabel={`Épinglé par ${chat.host} : ${chat.pinned.body}`}
           style={styles.pinned}
         >
@@ -227,14 +249,15 @@ function ChatView({
 
       <View accessibilityRole="list" accessibilityLabel="Messages" style={{ gap: 10 }}>
         {chat.messages.map((m) => (
-          <Message key={m.id} message={m} onLongPress={() => onLongPress(m)} onVote={(optionId) => run(() => actions.vote(m.id, optionId), 'Vote non enregistré')} />
+          <Message key={m.id} message={m} onActions={() => openActions(m)} onVote={(optionId) => run(() => actions.vote(m.id, optionId), 'Vote non enregistré')} />
         ))}
       </View>
+      {sheet.node}
     </Screen>
   );
 }
 
-function Message({ message, onLongPress, onVote }: { message: ChatMessage; onLongPress: () => void; onVote: (optionId: string) => void }) {
+function Message({ message, onActions, onVote }: { message: ChatMessage; onActions: () => void; onVote: (optionId: string) => void }) {
   if (message.kind === 'event') {
     return (
       <View style={styles.event}>
@@ -246,12 +269,17 @@ function Message({ message, onLongPress, onVote }: { message: ChatMessage; onLon
   if (message.kind === 'poll' && message.poll) {
     const poll = message.poll;
     return (
-      <Pressable onLongPress={onLongPress} style={styles.poll}>
+      <Pressable onLongPress={onActions} style={styles.poll}>
         <View style={styles.pollHead}>
           <T variant="smallBold" color={colors.inkMuted} style={{ fontSize: 11 }}>
             {message.mine ? 'Ton sondage' : `Sondage ${de(message.author.name)}`}
           </T>
-          <T variant="small" color={colors.inkMuted} style={{ fontSize: 11 }}>{`${poll.total} vote${poll.total > 1 ? 's' : ''}`}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <T variant="small" color={colors.inkMuted} style={{ fontSize: 11 }}>{`${poll.total} vote${poll.total > 1 ? 's' : ''}`}</T>
+            <Pressable onPress={onActions} hitSlop={12} accessibilityRole="button" accessibilityLabel="Actions pour ce sondage">
+              <Icon name="more" size={18} strokeWidth={2.4} color={colors.inkMuted} />
+            </Pressable>
+          </View>
         </View>
         <T variant="bodyStrong" style={{ fontFamily: fonts.sansExtraBold, marginTop: 4, marginBottom: 8 }}>{message.body}</T>
         <View accessibilityRole="radiogroup" accessibilityLabel={message.body} style={{ gap: 6 }}>
@@ -281,22 +309,24 @@ function Message({ message, onLongPress, onVote }: { message: ChatMessage; onLon
 
   if (message.mine) {
     return (
-      <Pressable onLongPress={onLongPress} style={[styles.bubble, styles.mine]} accessibilityLabel={`Toi : ${message.body}`}>
+      <Pressable onLongPress={onActions} style={[styles.bubble, styles.mine]} accessibilityLabel={`Toi : ${message.body}`}>
         <T variant="body" color={colors.surface}>{message.body}</T>
       </Pressable>
     );
   }
 
   return (
-    <Pressable onLongPress={onLongPress} style={styles.theirs} accessibilityLabel={`${message.author.name} : ${message.body}`}>
-      <Avatar person={message.author} size={30} />
-      <View style={[styles.bubble, styles.other]}>
+    <View style={styles.theirs}>
+      <Pressable onPress={onActions} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Actions pour le message ${de(message.author.name)}`}>
+        <Avatar person={message.author} size={30} />
+      </Pressable>
+      <Pressable onLongPress={onActions} style={[styles.bubble, styles.other]} accessibilityLabel={`${message.author.name} : ${message.body}`}>
         <T variant="smallBold" color={colors.inkMuted} style={{ fontSize: 11 }}>
           {message.byHost ? `${message.author.name} · organise` : message.author.name}
         </T>
         <T variant="body">{message.body}</T>
-      </View>
-    </Pressable>
+      </Pressable>
+    </View>
   );
 }
 

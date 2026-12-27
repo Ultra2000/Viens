@@ -7,6 +7,7 @@ use App\Http\Resources\UserResource;
 use App\Mail\MagicLinkMail;
 use App\Models\GiftParticipant;
 use App\Models\MagicLink;
+use App\Models\PartyBlock;
 use App\Models\PotContribution;
 use App\Models\User;
 use App\Models\WishItem;
@@ -169,6 +170,7 @@ class AuthController extends Controller
         $from->notifications()->update(['notifiable_id' => $to->id]);
         GiftParticipant::query()->whereBelongsTo($from)->update(['user_id' => $to->id]);
         PotContribution::query()->where('user_id', $from->id)->update(['user_id' => $to->id]);
+        PartyBlock::query()->where('user_id', $from->id)->update(['user_id' => $to->id]);
         WishItem::query()->where('reserver_user_id', $from->id)->update(['reserver_user_id' => $to->id]);
 
         $alreadyAnswered = $to->guestEntries()->pluck('party_id');

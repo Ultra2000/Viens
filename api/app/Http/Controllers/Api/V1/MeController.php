@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Models\Party;
 use App\Support\Activity;
+use App\Support\Cancellation;
 use App\Support\PhotoStorage;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -47,7 +48,8 @@ class MeController extends Controller
     public function destroy(Request $request): Response
     {
         $user = $request->user();
-        $parties = $user->parties()->get(['id', 'link']);
+        $parties = $user->parties()->get();
+        $cancellations = $parties->map(fn (Party $party): Cancellation => Cancellation::of($party));
         $draws = $user->giftExchanges()->pluck('code');
 
         DB::transaction(function () use ($user): void {
@@ -63,6 +65,8 @@ class MeController extends Controller
             PhotoStorage::forget($party);
             Activity::forgetLink("/c/{$party->link}");
         });
+        // Ses soirées à venir n'auront pas lieu : les invités l'apprennent.
+        $cancellations->each(fn (Cancellation $cancellation) => $cancellation->announce());
         $draws->each(fn (string $code) => Activity::forgetLink("/t/{$code}"));
 
         return response()->noContent();

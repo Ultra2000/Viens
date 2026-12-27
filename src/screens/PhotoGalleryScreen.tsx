@@ -7,6 +7,7 @@ import { de, formatFullDate } from '@/data/format';
 import { deletePhoto, refreshPartyCounts, saveAlbum, usePhotoGallery } from '@/data/photos';
 import type { PartyPhoto } from '@/data/types';
 import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
+import { MutedNote } from './MutedNote';
 import { PhotoViewer } from './PhotoViewer';
 import { colors, posterColors, radius, stroke } from '@/theme';
 
@@ -129,6 +130,7 @@ export function PhotoGalleryScreen({ code, partyId }: { code: string; partyId?: 
           <T variant="caption" color={colors.inkMuted} numberOfLines={1}>
             {by ? `${gallery.title} · ${by}` : gallery.title}
           </T>
+          <MutedNote code={code} muted={gallery.muted} onChanged={reload} />
         </View>
       </View>
 
@@ -186,7 +188,14 @@ export function PhotoGalleryScreen({ code, partyId }: { code: string; partyId?: 
         </View>
       )}
 
-      <PhotoViewer photo={open} onClose={() => setOpen(null)} onRemove={remove} />
+      <PhotoViewer
+        code={code}
+        partyId={partyId}
+        photo={open}
+        onClose={() => setOpen(null)}
+        onRemove={remove}
+        onChanged={(goneId) => (goneId ? setData({ ...gallery, photos: gallery.photos.filter((p) => p.id !== goneId) }) : reload())}
+      />
     </Screen>
   );
 }

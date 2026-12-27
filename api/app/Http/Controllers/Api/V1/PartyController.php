@@ -10,14 +10,15 @@ use App\Http\Resources\PartyResource;
 use App\Models\BringItem;
 use App\Models\Party;
 use App\Support\Activity;
+use App\Support\Cancellation;
 use App\Support\GuestMail;
 use App\Support\PartyCover;
 use App\Support\PhotoStorage;
 use App\Support\Push;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -41,6 +42,7 @@ class PartyController extends Controller
                 ->orWhereHas('guests', fn (Builder $guests) => $guests->whereBelongsTo($user)))
             ->with([
                 'host',
+                'blocks',
                 'guests.claims.item:id,label',
                 'guests.votes:party_date_options.id',
                 'items.claims.guest:id,name,color',
@@ -208,15 +210,20 @@ class PartyController extends Controller
         ])->all());
     }
 
-    public function destroy(Party $party): Response
+    /**
+     * Supprimer la soirée. Si elle est à venir, ceux qui comptaient venir l'apprennent ;
+     * la réponse dit qui reste à prévenir (ni compte, ni e-mail).
+     */
+    public function destroy(Party $party): JsonResponse
     {
         Gate::authorize('delete', $party);
 
+        $cancellation = Cancellation::of($party);
         $party->delete();
         PhotoStorage::forget($party);
         Activity::forget($party->host, "/soiree/{$party->id}");
         Activity::forgetLink("/c/{$party->link}");
 
-        return response()->noContent();
+        return response()->json($cancellation->announce());
     }
 }

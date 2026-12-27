@@ -47,6 +47,11 @@ class AppServiceProvider extends ServiceProvider
             ->by('host-messages:'.$request->user()->id)
             ->response(fn () => self::tooMany('Tu as envoyé beaucoup de messages. Réessaie dans une heure, ou écris dans la discussion.')));
 
+        // Chaque signalement écrit à l'organisateur et à l'éditeur de l'app.
+        RateLimiter::for('reports', fn (Request $request): Limit => Limit::perHour(30)
+            ->by('reports:'.$request->ip())
+            ->response(fn () => self::tooMany('Tu as déjà fait beaucoup de signalements. Réessaie dans une heure.')));
+
         RateLimiter::for('invitations', fn (Request $request): array => self::perPerson($request, 'invitations', person: 60, network: 600));
         // La discussion ouverte se recharge toutes les 4 s, soit 15 fois par minute et par personne.
         RateLimiter::for('chat', fn (Request $request): array => self::perPerson($request, 'chat', person: 60, network: 1500));

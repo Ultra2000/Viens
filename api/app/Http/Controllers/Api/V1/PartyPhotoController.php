@@ -9,7 +9,9 @@ use App\Http\Resources\PartyPhotoResource;
 use App\Models\Guest;
 use App\Models\Party;
 use App\Models\PartyPhoto;
+use App\Models\Report;
 use App\Support\Activity;
+use App\Support\Moderation;
 use App\Support\PhotoStorage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,7 +38,7 @@ class PartyPhotoController extends Controller
     {
         [$guest, $isHost] = $this->viewer($request, $party);
         $album = $request->boolean('album');
-        $photos = $party->photos()
+        $photos = Moderation::visibleTo($guest, $party->photos(), Report::PHOTO)
             ->when($album, fn ($query) => $query->where('in_album', true)->oldest()->oldest('id'), fn ($query) => $query->latest()->latest('id'))
             ->get();
 
@@ -55,6 +57,7 @@ class PartyPhotoController extends Controller
             'expiresAt' => $party->photosExpireAt()?->toIso8601String(),
             // Ceux qui ont partagé le plus en premier.
             'authors' => $photos->countBy('author_name')->sortDesc()->keys(),
+            'muted' => Moderation::mutedBy($guest),
             'photos' => $photos->map(fn (PartyPhoto $photo): PartyPhotoResource => new PartyPhotoResource($photo, $guest, $isHost)),
         ]);
     }

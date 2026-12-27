@@ -120,7 +120,7 @@ function ProfilForm({ user, inTab }: { user: User | null; inTab?: boolean }) {
   async function removeAccount() {
     const ok = await confirmAction(
       'Supprimer ton compte ?',
-      'Tes soirées (avec leurs photos), tirages, listes d’envies et cadeaux communs seront effacés, pour tout le monde. Tes réponses aux soirées des autres restent dans leur liste d’invités. C’est définitif.',
+      'Tes soirées (avec leurs photos), tirages, listes d’envies et cadeaux communs seront effacés, pour tout le monde. Les invités de tes soirées à venir seront prévenus. Tes réponses aux soirées des autres restent dans leur liste d’invités. C’est définitif.',
       'Supprimer',
     );
     if (!ok) return;

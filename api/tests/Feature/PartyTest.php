@@ -196,7 +196,7 @@ class PartyTest extends TestCase
         $party = Party::factory()->for($host, 'host')->create();
         Sanctum::actingAs($host);
 
-        $this->deleteJson("/api/v1/parties/{$party->id}")->assertNoContent();
+        $this->deleteJson("/api/v1/parties/{$party->id}")->assertOk();
 
         $this->assertModelMissing($party);
     }

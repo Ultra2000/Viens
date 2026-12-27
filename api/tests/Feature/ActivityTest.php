@@ -152,7 +152,7 @@ class ActivityTest extends TestCase
         $this->withHeader('X-Guest-Token', $token)->postJson("/api/v1/invitations/{$this->party->link}/gift", ['amount' => 10]);
 
         $this->activity()->assertJsonCount(3, 'items');
-        $this->deleteJson("/api/v1/parties/{$this->party->id}")->assertNoContent();
+        $this->deleteJson("/api/v1/parties/{$this->party->id}")->assertOk();
 
         $this->getJson('/api/v1/me/activity')
             ->assertJsonCount(1, 'items')

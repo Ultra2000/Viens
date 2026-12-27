@@ -12,6 +12,7 @@ import { ErrorScreen, LoadingScreen } from '@/screens/StateViews';
 import { colors, radius, stroke } from '@/theme';
 
 const KIND_ICON: Record<ActivityItem['kind'], IconName> = {
+  report: 'flag',
   rsvp: 'users',
   poll: 'calendar',
   gift: 'gift',
@@ -105,10 +106,18 @@ function Row({ item, last, highlight }: { item: ActivityItem; last: boolean; hig
       ]}
     >
       <View>
-        {item.actor ? <Avatar person={item.actor} size={36} /> : <Icon name={KIND_ICON[item.kind]} />}
-        <View style={styles.kind}>
-          <Icon name={KIND_ICON[item.kind]} size={11} strokeWidth={2.4} />
-        </View>
+        {item.actor ? (
+          <>
+            <Avatar person={item.actor} size={36} />
+            <View style={styles.kind}>
+              <Icon name={KIND_ICON[item.kind]} size={11} strokeWidth={2.4} />
+            </View>
+          </>
+        ) : (
+          <View style={styles.alone}>
+            <Icon name={KIND_ICON[item.kind]} />
+          </View>
+        )}
       </View>
       <View style={{ flex: 1 }}>
         <T variant="label" numberOfLines={2}>
@@ -139,6 +148,7 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 10, minHeight: 58 },
   divider: { borderBottomWidth: stroke, borderBottomColor: colors.line },
+  alone: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   kind: {
     position: 'absolute',
     right: -4,

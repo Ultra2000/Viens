@@ -221,7 +221,7 @@ class PartyPhotoTest extends TestCase
         ], ['Accept' => 'application/json'])->assertCreated();
         Sanctum::actingAs($party->host);
 
-        $this->deleteJson("/api/v1/parties/{$party->id}")->assertNoContent();
+        $this->deleteJson("/api/v1/parties/{$party->id}")->assertOk();
 
         $this->assertSame([], Storage::disk(PartyPhoto::DISK)->allFiles());
     }
