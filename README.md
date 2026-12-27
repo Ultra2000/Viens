@@ -40,6 +40,22 @@ Liens de démo : `/c/k7x2` (invitation), `/c/r4cl` (sondage).
 (`createParty`, `respond`, `voteDates`, `useParties`…) correspond à un futur
 appel d'API : on les remplacera sans toucher aux écrans.
 
+## Héberger sur o2switch (mutualisé)
+
+- PHP 8.4 ou 8.5 non natif, avec `gd`, `pdo_mysql`, `mbstring`, `fileinfo` ; `upload_max_filesize` et `post_max_size` à 16 Mo au moins.
+- Base MySQL/MariaDB créée dans cPanel, et `DB_CONNECTION=mariadb` dans `.env`.
+- Le domaine pointe sur `api/public`, jamais sur `api/` : sinon `.env` et les photos seraient publics.
+- Cron, chaque minute : `php ~/kichill/api/artisan schedule:run` (rappels et effacement des photos).
+- Garder une copie de la base et des photos ailleurs que chez l'hébergeur.
+
+Avant une mise en ligne, relancer les tests sur MariaDB, avec une base vide faite pour ça (**elle est effacée**) :
+
+```powershell
+cd api
+$env:DB_CONNECTION='mariadb'; $env:DB_DATABASE='kichill_test'; $env:DB_USERNAME='root'; $env:DB_PASSWORD=''
+php vendor/bin/phpunit
+```
+
 ## Mettre à jour le serveur
 
 ```bash

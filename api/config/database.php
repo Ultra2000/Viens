@@ -54,7 +54,10 @@ return [
             'password' => env('DB_PASSWORD', ''),
             'unix_socket' => env('DB_SOCKET', ''),
             'charset' => env('DB_CHARSET', 'utf8mb4'),
-            'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
+            // Comme SQLite, avec lequel l'app est testée : « Zoé » et « Zoe » sont deux personnes.
+            'collation' => env('DB_COLLATION', 'utf8mb4_bin'),
+            // Sans cela, l'heure du serveur s'applique : au passage à l'heure d'été, une heure entière est refusée.
+            'timezone' => '+00:00',
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
@@ -74,7 +77,10 @@ return [
             'password' => env('DB_PASSWORD', ''),
             'unix_socket' => env('DB_SOCKET', ''),
             'charset' => env('DB_CHARSET', 'utf8mb4'),
-            'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
+            // Comme SQLite, avec lequel l'app est testée : « Zoé » et « Zoe » sont deux personnes.
+            'collation' => env('DB_COLLATION', 'utf8mb4_bin'),
+            // Sans cela, l'heure du serveur s'applique : au passage à l'heure d'été, une heure entière est refusée.
+            'timezone' => '+00:00',
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
