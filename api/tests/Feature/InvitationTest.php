@@ -220,6 +220,36 @@ class InvitationTest extends TestCase
         $this->postJson("/api/v1/invitations/{$party->link}/response", ['name' => 'Sarah', 'rsvp' => 'yes'])->assertCreated();
     }
 
+    public function test_the_same_answer_sent_again_after_a_lost_connection_does_not_count_twice(): void
+    {
+        $party = Party::factory()->create();
+        $token = str_repeat('aB3d', 16);
+        $answer = fn () => $this->withHeader('X-Guest-Token', $token)
+            ->postJson("/api/v1/invitations/{$party->link}/response", ['name' => 'Awa', 'rsvp' => 'yes']);
+
+        $answer()->assertCreated()->assertJsonPath('guestToken', $token);
+        $answer()->assertOk()->assertJsonPath('guestToken', null)->assertJsonPath('invitation.counts.yes', 1);
+
+        $this->assertSame(1, $party->guests()->count());
+    }
+
+    public function test_a_weak_or_already_used_token_is_replaced(): void
+    {
+        $party = Party::factory()->create();
+        $taken = str_repeat('aB3d', 16);
+        Guest::factory()->withToken($taken)->create();
+
+        foreach (['court', $taken] as $token) {
+            $given = $this->withHeader('X-Guest-Token', $token)
+                ->postJson("/api/v1/invitations/{$party->link}/response", ['name' => 'Awa', 'rsvp' => 'yes'])
+                ->assertCreated()
+                ->json('guestToken');
+
+            $this->assertNotSame($token, $given);
+            $this->assertSame(48, strlen($given));
+        }
+    }
+
     public function test_guests_on_the_same_wifi_do_not_block_each_other(): void
     {
         $party = Party::factory()->create();

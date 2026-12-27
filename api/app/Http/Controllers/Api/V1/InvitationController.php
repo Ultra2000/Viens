@@ -15,6 +15,8 @@ use App\Support\Activity;
 use App\Support\BringList;
 use App\Support\Chat;
 use App\Support\PartyCalendar;
+use Closure;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -63,7 +65,7 @@ class InvitationController extends Controller
             ]);
         }
 
-        [$guest, $token, $summary] = DB::transaction(function () use ($request, $party, $data, $rsvp, $plusOnes): array {
+        [$guest, $token, $summary] = $this->answer(function () use ($request, $party, $data, $rsvp, $plusOnes): array {
             [$guest, $token] = $this->findOrNewGuest($request, $party, $data['name']);
             $before = $guest->exists ? $guest->getOriginal('rsvp') : null;
             $bringBefore = $guest->exists ? $guest->load('claims.item')->bringSummary() : null;
@@ -115,7 +117,7 @@ class InvitationController extends Controller
             ]);
         }
 
-        [$guest, $token] = DB::transaction(function () use ($request, $party, $data, $validIds): array {
+        [$guest, $token] = $this->answer(function () use ($request, $party, $data, $validIds): array {
             [$guest, $token] = $this->findOrNewGuest($request, $party, $data['name']);
             $guest->save();
             $guest->votes()->sync($validIds);
@@ -215,6 +217,23 @@ class InvitationController extends Controller
     }
 
     /**
+     * Enregistre une réponse. Si la même arrive deux fois en même temps, la seconde retrouve l'invité créé par la première.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $save
+     * @return T
+     */
+    private function answer(Closure $save): mixed
+    {
+        try {
+            return DB::transaction($save);
+        } catch (UniqueConstraintViolationException) {
+            return DB::transaction($save);
+        }
+    }
+
+    /**
      * Retrouve l'invité, ou en prépare un nouveau avec son jeton (renvoyé une seule fois).
      *
      * @return array{0: Guest, 1: string|null}
@@ -229,7 +248,7 @@ class InvitationController extends Controller
                 'color' => PosterColor::forIndex($party->guests()->count())->value,
             ]);
             $guest->user()->associate($request->user('sanctum'));
-            $token = $guest->issueToken();
+            $token = $guest->issueToken($request->header(self::TOKEN_HEADER));
         }
 
         $guest->name = trim($name);

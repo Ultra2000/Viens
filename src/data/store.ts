@@ -5,7 +5,8 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { ApiError, request, SIGNED_OUT } from '@/api/client';
-import { getItem, setItem } from '@/api/storage';
+import { newDeviceToken } from '@/api/deviceToken';
+import { deleteItem, getItem, setItem } from '@/api/storage';
 import type { PosterColor } from '@/theme';
 import { authToken, linkGuestAnswer, refreshProfile, useSession } from './session';
 import { clearBadge } from './push';
@@ -378,6 +379,8 @@ export async function disablePartyCode(partyId: string) {
 /* ---------------------------------------------------------------- Invité (lien public) */
 
 const guestTokenKey = (code: string) => `viens.guest.${code}`;
+/** Jeton d'une première réponse partie sans confirmation du serveur (réseau coupé) : la suivante le reprend. */
+const pendingTokenKey = (code: string) => `viens.guestpending.${code}`;
 /** Clé du lien des complices : gardée une fois reçue, pour revoir le cadeau sans le lien. */
 const giftKeyKey = (code: string) => `viens.giftkey.${code}`;
 
@@ -481,13 +484,29 @@ export function useInvitation(code: string | undefined, giftKey?: string, guestT
   };
 }
 
+/** Le jeton gardé sous cette clé, ou un nouveau, enregistré avant l'envoi. */
+async function readOrCreateToken(key: string) {
+  const known = await getItem(key).catch(() => null);
+  if (known) return known;
+  const token = newDeviceToken();
+  await setItem(key, token).catch(() => undefined);
+  return token;
+}
+
 async function sendAsGuest(code: string, path: 'response' | 'votes', body: object) {
+  const headers = await guestHeaders(code);
+  let pending: string | null = null;
+  if (!headers.guestToken) {
+    pending = await readOrCreateToken(pendingTokenKey(code));
+    headers.guestToken = pending;
+  }
   const res = await request<{ guestToken: string | null; invitation: Invitation }>(`/invitations/${code}/${path}`, {
     method: 'POST',
-    ...(await guestHeaders(code)),
+    ...headers,
     body,
   });
-  if (res.guestToken) await setItem(guestTokenKey(code), res.guestToken);
+  if (res.guestToken ?? pending) await setItem(guestTokenKey(code), (res.guestToken ?? pending)!);
+  if (pending) await deleteItem(pendingTokenKey(code)).catch(() => undefined);
   // Une nouvelle réponse donnée connecté est déjà rattachée au compte par le serveur.
   const guestToken = res.guestToken ?? (await getItem(guestTokenKey(code)).catch(() => null));
   const linked = !!authToken() && !!res.guestToken;
@@ -901,7 +920,7 @@ export function useWishlistView(code: string | undefined) {
 
 /** « Je l'offre » : le cadeau devient pris pour tout le monde. */
 export async function reserveWish(code: string, itemId: string) {
-  const wishToken = await getItem(wishTokenKey(code)).catch(() => null);
+  const wishToken = await readOrCreateToken(wishTokenKey(code));
   const res = await request<{ wishToken: string; wishlist: WishlistView }>(`/listes/${code}/items/${itemId}/reserve`, {
     method: 'POST',
     token: authToken(),
@@ -1079,7 +1098,7 @@ export function usePotView(code: string | undefined) {
 
 /** Rejoindre (prénom), voter et/ou dire combien je mets (0 = je ne mets plus rien). */
 export async function contributePot(code: string, body: { name?: string; ideaId?: string | null; amount?: number }) {
-  const potToken = await getItem(potTokenKey(code)).catch(() => null);
+  const potToken = await readOrCreateToken(potTokenKey(code));
   const res = await request<{ potToken: string | null; pot: PotView }>(`/cagnottes/${code}/me`, {
     method: 'POST',
     token: authToken(),

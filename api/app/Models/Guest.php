@@ -39,12 +39,17 @@ class Guest extends Model
     }
 
     /**
-     * Crée un nouveau jeton d'invité et enregistre son empreinte.
-     * Le jeton en clair n'est renvoyé qu'une fois, à l'appareil de l'invité.
+     * Donne son jeton à un nouvel invité et enregistre son empreinte.
+     *
+     * L'appareil peut proposer le sien ($wanted), long et aléatoire : s'il renvoie sa réponse parce que
+     * le réseau a coupé avant la nôtre, on le reconnaît au lieu de le compter deux fois.
      */
-    public function issueToken(): string
+    public function issueToken(?string $wanted = null): string
     {
-        $token = Str::random(48);
+        $usable = $wanted !== null
+            && preg_match('/^[A-Za-z0-9]{40,64}$/', $wanted) === 1
+            && self::where('token_hash', hash('sha256', $wanted))->doesntExist();
+        $token = $usable ? $wanted : Str::random(48);
         $this->token_hash = hash('sha256', $token);
 
         return $token;
