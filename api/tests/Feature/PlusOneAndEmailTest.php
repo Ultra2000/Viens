@@ -6,8 +6,10 @@ use App\Enums\Rsvp;
 use App\Mail\PartyNewsMail;
 use App\Models\Guest;
 use App\Models\Party;
+use App\Support\GuestMail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -141,5 +143,34 @@ class PlusOneAndEmailTest extends TestCase
         $this->get($url)->assertOk()->assertSee('C’est noté', false);
 
         $this->assertNull($guest->fresh()->email);
+    }
+
+    public function test_one_address_receives_at_most_ten_party_emails_a_day(): void
+    {
+        Mail::fake();
+        $party = Party::factory()->create();
+        $guest = Guest::factory()->for($party)->create(['email' => 'awa@example.com']);
+
+        for ($i = 0; $i < GuestMail::MAX_PER_DAY + 3; $i++) {
+            GuestMail::sendTo($party, $guest, 'Un mot', ['Coucou']);
+        }
+        $this->app->terminate();
+
+        Mail::assertSentCount(GuestMail::MAX_PER_DAY);
+
+        $this->travel(25)->hours();
+        $this->assertFalse(RateLimiter::tooManyAttempts('guest-mail:'.hash('sha256', 'awa@example.com'), GuestMail::MAX_PER_DAY));
+    }
+
+    public function test_the_host_cannot_flood_the_guests_with_messages(): void
+    {
+        $party = Party::factory()->create();
+        Sanctum::actingAs($party->host);
+
+        for ($i = 0; $i < 20; $i++) {
+            $this->postJson("/api/v1/parties/{$party->id}/messages", ['body' => 'Coucou'])->assertCreated();
+        }
+
+        $this->postJson("/api/v1/parties/{$party->id}/messages", ['body' => 'Coucou'])->assertTooManyRequests();
     }
 }

@@ -219,4 +219,19 @@ class InvitationTest extends TestCase
 
         $this->postJson("/api/v1/invitations/{$party->link}/response", ['name' => 'Sarah', 'rsvp' => 'yes'])->assertCreated();
     }
+
+    public function test_guests_on_the_same_wifi_do_not_block_each_other(): void
+    {
+        $party = Party::factory()->create();
+        Guest::factory()->for($party)->withToken('awa')->create();
+        Guest::factory()->for($party)->withToken('tom')->create();
+        $url = "/api/v1/invitations/{$party->link}/chat";
+
+        for ($i = 0; $i < 60; $i++) {
+            $this->getJson($url, ['X-Guest-Token' => 'awa'])->assertOk();
+        }
+
+        $this->getJson($url, ['X-Guest-Token' => 'awa'])->assertTooManyRequests();
+        $this->getJson($url, ['X-Guest-Token' => 'tom'])->assertOk();
+    }
 }

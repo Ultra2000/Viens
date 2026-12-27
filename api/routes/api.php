@@ -142,7 +142,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::post('parties/{party}/cover', [PartyCoverController::class, 'store'])->name('parties.cover.store');
         Route::delete('parties/{party}/cover', [PartyCoverController::class, 'destroy'])->name('parties.cover.destroy');
         Route::put('parties/{party}/photos/album', [PartyPhotoController::class, 'album'])->name('parties.photos.album');
-        Route::post('parties/{party}/messages', [PartyMessageController::class, 'store'])->name('parties.messages.store');
+        Route::post('parties/{party}/messages', [PartyMessageController::class, 'store'])->middleware('throttle:host-messages')->name('parties.messages.store');
         Route::post('parties/{party}/reminders', [ReminderController::class, 'party'])->name('parties.reminders.store');
         Route::post('gift-exchanges/{giftExchange}/reminders', [ReminderController::class, 'draw'])->name('gift-exchanges.reminders.store');
         Route::delete('parties/{party}/messages/{message}', [PartyMessageController::class, 'destroy'])

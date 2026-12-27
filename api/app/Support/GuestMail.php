@@ -9,6 +9,7 @@ use App\Models\Party;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * Les infos d'une soirée par e-mail, pour les invités qui ont laissé leur adresse (facultatif, sans compte).
@@ -16,6 +17,9 @@ use Illuminate\Support\Facades\Mail;
  */
 class GuestMail
 {
+    /** E-mails par jour et par adresse, au plus. L'adresse n'est pas vérifiée : elle peut être celle de quelqu'un d'autre. */
+    public const MAX_PER_DAY = 10;
+
     /** « samedi 13 décembre à 20h », à l'heure de Paris. */
     public static function formatDate(CarbonInterface $date): string
     {
@@ -41,7 +45,7 @@ class GuestMail
             return;
         }
 
-        dispatch(fn () => Mail::to($guest->email)->send(new PartyNewsMail($party, $guest, $headline, $lines)))->afterResponse();
+        dispatch(fn () => self::deliver($party, $guest, $headline, $lines))->afterResponse();
     }
 
     /**
@@ -70,7 +74,22 @@ class GuestMail
         }
 
         dispatch(function () use ($party, $guests, $headline): void {
-            $guests->each(fn (array $entry) => Mail::to($entry[0]->email)->send(new PartyNewsMail($party, $entry[0], $headline, $entry[1])));
+            $guests->each(fn (array $entry) => self::deliver($party, $entry[0], $headline, $entry[1]));
         })->afterResponse();
+    }
+
+    /**
+     * Un envoi raté ne prive pas les autres invités du leur.
+     *
+     * @param  list<string>  $lines
+     */
+    private static function deliver(Party $party, Guest $guest, string $headline, array $lines): void
+    {
+        rescue(fn () => RateLimiter::attempt(
+            'guest-mail:'.hash('sha256', $guest->email),
+            self::MAX_PER_DAY,
+            fn () => Mail::to($guest->email)->send(new PartyNewsMail($party, $guest, $headline, $lines)),
+            86400,
+        ));
     }
 }
