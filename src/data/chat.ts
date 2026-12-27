@@ -4,7 +4,7 @@
  * Tant qu'elle est ouverte (et l'app au premier plan), on la recharge toutes les quelques secondes.
  * Sinon, une notification prévient des nouveaux messages.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { ApiError, request } from '@/api/client';
@@ -24,10 +24,13 @@ export function useChat(code: string | undefined) {
   const [loading, setLoading] = useState(true);
   /** Une action en cours renvoie la discussion à jour : un rechargement plus ancien ne doit pas l'écraser. */
   const stamp = useRef(0);
+  /** Un rechargement ou une action est en route : on l'attend, sinon une connexion lente n'en verrait jamais aboutir aucun. */
+  const pending = useRef(0);
 
   const refresh = useCallback(() => {
-    if (!code) return;
+    if (!code || (pending.current && pending.current === stamp.current)) return;
     const mine = ++stamp.current;
+    pending.current = mine;
     call(code)
       .then((chat) => {
         if (mine !== stamp.current) return;
@@ -47,6 +50,7 @@ export function useChat(code: string | undefined) {
         );
       })
       .finally(() => {
+        if (pending.current === mine) pending.current = 0;
         if (mine === stamp.current) setLoading(false);
       });
   }, [code]);
@@ -63,6 +67,8 @@ export function useChat(code: string | undefined) {
       return () => {
         clearInterval(timer);
         sub.remove();
+        // Écran quitté, ou autre soirée : ce qui arrive encore ne compte plus.
+        stamp.current++;
       };
     }, [refresh]),
   );
@@ -72,16 +78,16 @@ export function useChat(code: string | undefined) {
     async (path: string, method: 'POST' | 'DELETE', body?: unknown) => {
       if (!code) return;
       const mine = ++stamp.current;
-      const chat = await call(code, path, method, body);
-      if (mine === stamp.current) setData(chat);
+      pending.current = mine;
+      try {
+        const chat = await call(code, path, method, body);
+        if (mine === stamp.current) setData(chat);
+      } finally {
+        if (pending.current === mine) pending.current = 0;
+      }
     },
     [code],
   );
-
-  // Changement de soirée : on repart de zéro.
-  useEffect(() => {
-    stamp.current++;
-  }, [code]);
 
   return {
     data,

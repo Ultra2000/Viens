@@ -14,6 +14,17 @@ export const PRIVACY_URL = `${API_URL.replace(/\/api\/v1$/, '')}/confidentialite
 /** Écran de l'organisateur ouvert sans compte : ErrorScreen propose alors de se connecter. */
 export const SIGNED_OUT = 'Connecte-toi pour ouvrir cette page.';
 
+/** Une lecture sans réponse au bout de ce délai est abandonnée : l'écran propose alors de réessayer. */
+const READ_TIMEOUT_MS = 30_000;
+
+/** Message par défaut de Laravel quand une limite est atteinte ; les nôtres sont en français. */
+const DEFAULT_LIMIT_MESSAGE = 'Too Many Attempts.';
+
+/** Le message d'une limite atteinte : celui du serveur s'il en donne un. */
+export function limitMessage(message: unknown) {
+  return typeof message === 'string' && message && message !== DEFAULT_LIMIT_MESSAGE ? message : 'Doucement ! Réessaie dans une minute.';
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -55,15 +66,21 @@ export async function request<T>(path: string, { method = 'GET', body, token, gu
   if (wishToken) headers['X-Wish-Token'] = wishToken;
   if (potToken) headers['X-Pot-Token'] = potToken;
 
+  // Seulement les lectures : une écriture abandonnée peut avoir été enregistrée quand même.
+  const abort = method === 'GET' ? new AbortController() : null;
+  const timer = abort ? setTimeout(() => abort.abort(), READ_TIMEOUT_MS) : undefined;
   let response: Response;
   try {
     response = await fetch(`${API_URL}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal: abort?.signal,
     });
   } catch {
     throw new ApiError('Impossible de joindre le serveur. Vérifie ta connexion.', 0);
+  } finally {
+    clearTimeout(timer);
   }
 
   if (response.status === 204 || response.status === 202) return undefined as T;
@@ -77,7 +94,7 @@ export async function request<T>(path: string, { method = 'GET', body, token, gu
         : response.status === 404
         ? 'Introuvable.'
         : response.status === 429
-          ? 'Doucement ! Réessaie dans une minute.'
+          ? limitMessage(data?.message)
           : (data?.message as string | undefined) ?? 'Une erreur est survenue.';
     throw new ApiError(message, response.status, data?.errors ?? {});
   }

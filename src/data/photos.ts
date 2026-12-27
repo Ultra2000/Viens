@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
-import { API_URL, ApiError, request } from '@/api/client';
+import { API_URL, ApiError, limitMessage, request } from '@/api/client';
 import { authToken } from './session';
 import { guestHeaders, loadParties, putParty } from './store';
 import type { Party, PartyPhoto, PhotoGallery, Souvenir } from './types';
@@ -169,7 +169,7 @@ async function send<R>(
       response.status === 413
         ? 'Cette photo est trop lourde.'
         : response.status === 429
-          ? 'Doucement ! Réessaie dans une minute.'
+          ? limitMessage(data?.message)
           : (errors.photo?.[0] ?? errors.name?.[0] ?? (data?.message as string | undefined) ?? 'Une erreur est survenue.');
     throw new ApiError(message, response.status, errors);
   }
