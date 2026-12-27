@@ -86,7 +86,7 @@
         <li>Ton compte et ce que tu as créé : jusqu'à ce que tu supprimes ton compte, ou l'élément.</li>
         <li>Les photos d'une soirée : un an après la date de la soirée, elles sont effacées. L'organisateur et les invités qui ont laissé leur e-mail sont prévenus un mois avant. Seules les photos que l'organisateur a mises dans l'album souvenir restent, jusqu'à la suppression de la soirée. La photo de l'affiche reste jusqu'à ce que l'organisateur la retire ou supprime la soirée.</li>
         <li>Une soirée, avec ses réponses et messages : jusqu'à ce que l'organisateur la supprime ou supprime son compte.</li>
-        <li>Les liens de connexion par e-mail : quelques minutes.</li>
+        <li>Les liens et codes de connexion par e-mail : ils ne marchent que 30 minutes, puis sont effacés à la demande suivante.</li>
     </ul>
 
     <h2>Tes droits</h2>

@@ -1,21 +1,24 @@
 import { useState } from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { PRIVACY_URL } from '@/api/client';
+import { ApiError, PRIVACY_URL } from '@/api/client';
 import { Avatar, Button, Card, IconButton, Screen, T, TextField } from '@/components';
 import { useMyCurrency } from '@/data/money';
 import { confirmAction } from '@/data/notify';
 import { unregisterPush } from '@/data/push';
-import { deleteAccount, sendMagicLink, signOut, updateCurrency, updateName, useSession } from '@/data/session';
+import { deleteAccount, sendMagicLink, signOut, updateCurrency, updateName, useSession, verifyEmailCode } from '@/data/session';
 import { resetStore } from '@/data/store';
 import type { Currency, User } from '@/data/types';
 import { CurrencyField } from '@/screens/CurrencyField';
 import { FormError, LoadingScreen } from '@/screens/StateViews';
 import { colors } from '@/theme';
 
+/** Chiffres du code reçu par e-mail (api : MagicLink::CODE_LENGTH). */
+const EMAIL_CODE_LENGTH = 8;
+
 /**
  * Profil de l'organisateur : prénom, e-mail de secours, déconnexion.
- * Avec ?mode=email (ou sans session), sert aussi à se reconnecter par lien magique.
+ * Avec ?mode=email (ou sans session), sert aussi à se reconnecter, avec un code reçu par e-mail.
  * Dans l'onglet « Moi » (inTab), pas de bouton retour.
  */
 export function ProfileScreen({ inTab }: { inTab?: boolean }) {
@@ -34,6 +37,8 @@ function ProfilForm({ user, inTab }: { user: User | null; inTab?: boolean }) {
   const [savingName, setSavingName] = useState(false);
   const [sending, setSending] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [code, setCode] = useState('');
+  const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const currency = useMyCurrency();
@@ -74,11 +79,32 @@ function ProfilForm({ user, inTab }: { user: User | null; inTab?: boolean }) {
     try {
       await sendMagicLink(email.trim());
       setSentTo(email.trim());
+      setCode('');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Une erreur est survenue.');
     } finally {
       setSending(false);
     }
+  }
+
+  async function checkCode() {
+    if (!sentTo) return;
+    setChecking(true);
+    setError(null);
+    try {
+      const me = await verifyEmailCode(sentTo, code);
+      resetStore();
+      if (loginOnly) {
+        router.replace('/');
+        return;
+      }
+      // Ce compte a pu rejoindre celui de l'e-mail, qui a son propre prénom.
+      setName(me.name);
+      setSentTo(null);
+    } catch (e) {
+      setError(e instanceof ApiError ? (e.field('code') ?? e.message) : 'Une erreur est survenue.');
+    }
+    setChecking(false);
   }
 
   async function logout() {
@@ -115,10 +141,37 @@ function ProfilForm({ user, inTab }: { user: User | null; inTab?: boolean }) {
     <Card style={styles.sent}>
       <T variant="section">Regarde tes e-mails</T>
       <T variant="body" color={colors.inkSoft}>
-        On a envoyé un lien à {sentTo}. Ouvre-le sur ce téléphone, il est valable 30 minutes.
+        On a envoyé un code à {sentTo}. Tape-le ici, il est valable 30 minutes.
+        {Platform.OS === 'web' && !user ? ' Tu peux aussi ouvrir le lien de l’e-mail.' : ''}
       </T>
-      <Button variant="ghost" onPress={() => setSentTo(null)} style={styles.ghost}>
-        Changer d’adresse
+      <View style={{ gap: 10, marginTop: 8 }}>
+        <TextField
+          label={`Code à ${EMAIL_CODE_LENGTH} chiffres`}
+          value={code.replace(/^(\d{4})(\d)/, '$1 $2')}
+          onChangeText={(v) => {
+            setCode(v.replace(/\D/g, '').slice(0, EMAIL_CODE_LENGTH));
+            setError(null);
+          }}
+          placeholder="1234 5678"
+          keyboardType="number-pad"
+          autoComplete="one-time-code"
+          textContentType="oneTimeCode"
+          returnKeyType="done"
+          onSubmitEditing={() => code.length === EMAIL_CODE_LENGTH && !checking && checkCode()}
+        />
+        <Button onPress={checkCode} disabled={code.length !== EMAIL_CODE_LENGTH || checking}>
+          {checking ? 'Un instant…' : 'Valider le code'}
+        </Button>
+      </View>
+      <Button
+        variant="ghost"
+        onPress={() => {
+          setSentTo(null);
+          setError(null);
+        }}
+        style={styles.ghost}
+      >
+        Changer d’adresse ou renvoyer un code
       </Button>
     </Card>
   ) : (
@@ -136,7 +189,7 @@ function ProfilForm({ user, inTab }: { user: User | null; inTab?: boolean }) {
         onSubmitEditing={() => validEmail && sendLink()}
       />
       <Button variant="secondary" icon="send" onPress={sendLink} disabled={!validEmail || sending}>
-        {sending ? 'Envoi…' : 'Recevoir un lien de connexion'}
+        {sending ? 'Envoi…' : 'Recevoir un code de connexion'}
       </Button>
     </View>
   );
@@ -149,7 +202,7 @@ function ProfilForm({ user, inTab }: { user: User | null; inTab?: boolean }) {
           <T variant={inTab ? 'screenTitle' : 'cardTitle'} accessibilityRole="header">Se connecter</T>
         </View>
         <T variant="body" color={colors.inkSoft}>
-          Pas de mot de passe : on t’envoie un lien par e-mail pour retrouver tes soirées.
+          Pas de mot de passe : on t’envoie un code par e-mail pour retrouver tes soirées.
         </T>
         {emailBlock}
         <FormError message={error} />

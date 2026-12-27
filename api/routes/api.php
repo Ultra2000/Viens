@@ -29,8 +29,9 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->name('v1.')->group(function () {
     Route::middleware('throttle:auth')->prefix('auth')->name('auth.')->group(function () {
         Route::post('device', [AuthController::class, 'device'])->name('device');
-        Route::post('magic-link', [AuthController::class, 'sendMagicLink'])->name('magic-link.send');
+        Route::post('magic-link', [AuthController::class, 'sendMagicLink'])->middleware('throttle:login-mail')->name('magic-link.send');
         Route::post('magic-link/verify', [AuthController::class, 'verifyMagicLink'])->name('magic-link.verify');
+        Route::post('magic-link/code', [AuthController::class, 'verifyCode'])->name('magic-link.code');
     });
 
     // « Tu as un code de soirée ? » : limite stricte sur les échecs (App\Support\CodeAttempts).

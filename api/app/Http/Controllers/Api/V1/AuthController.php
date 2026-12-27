@@ -22,7 +22,7 @@ use Illuminate\Validation\ValidationException;
  * Connexion de l'organisateur.
  *
  * 1. Au premier lancement, l'app crée un compte « appareil » (prénom seul) et garde le jeton.
- * 2. Plus tard, il peut ajouter son e-mail par lien magique pour retrouver ses soirées ailleurs.
+ * 2. Plus tard, il peut ajouter son e-mail, confirmé par un code, pour retrouver ses soirées ailleurs.
  */
 class AuthController extends Controller
 {
@@ -41,7 +41,7 @@ class AuthController extends Controller
     }
 
     /**
-     * Envoie un lien de connexion par e-mail.
+     * Envoie par e-mail un code à taper sur cet appareil et, si on n'est pas déjà connecté, un lien de connexion.
      * Répond toujours 202 pour ne pas révéler quels e-mails ont un compte.
      */
     public function sendMagicLink(Request $request): Response
@@ -51,17 +51,20 @@ class AuthController extends Controller
         ]);
 
         $email = Str::lower($validated['email']);
-        $token = MagicLink::issue($email, $request->user('sanctum'));
-        $url = rtrim(config('app.frontend_url'), '/').'/connexion?token='.$token;
+        $device = $request->user('sanctum');
+        ['token' => $token, 'code' => $code] = MagicLink::issue($email, $device);
 
-        Mail::to($email)->send(new MagicLinkMail($url));
+        // Depuis un compte « appareil », seul le code rattache ses soirées à l'e-mail : le lien ouvrirait un compte à part.
+        $url = $device ? null : rtrim(config('app.frontend_url'), '/').'/connexion?token='.$token;
+
+        Mail::to($email)->send(new MagicLinkMail($code, $url));
 
         return response()->noContent(Response::HTTP_ACCEPTED);
     }
 
     /**
-     * Échange un lien magique contre un jeton d'accès.
-     * Si un compte existe déjà pour cet e-mail, les soirées du compte « appareil » y sont rattachées.
+     * Échange un lien magique contre un jeton d'accès au compte de cet e-mail.
+     * Le lien peut être ouvert n'importe où : il ne rattache jamais le compte « appareil » qui l'a demandé.
      */
     public function verifyMagicLink(Request $request): JsonResponse
     {
@@ -69,40 +72,78 @@ class AuthController extends Controller
             'token' => ['required', 'string', 'size:64'],
         ]);
 
-        $link = MagicLink::findValid($validated['token']);
+        $user = DB::transaction(function () use ($validated): ?User {
+            $link = MagicLink::findValid($validated['token']);
 
-        if (! $link) {
-            throw ValidationException::withMessages([
-                'token' => 'Ce lien a expiré ou a déjà servi. Demande-en un nouveau.',
-            ]);
-        }
-
-        $user = DB::transaction(function () use ($link): User {
-            $link->forceFill(['used_at' => now()])->save();
-
-            $existing = User::where('email', $link->email)->first();
-            $device = $link->user;
-
-            if ($existing) {
-                if ($device && $device->isNot($existing)) {
-                    $this->mergeInto($device, $existing);
-                }
-                $user = $existing;
-            } elseif ($device) {
-                $device->email = $link->email;
-                $user = $device;
-            } else {
-                $user = new User(['name' => Str::of($link->email)->before('@')->ucfirst()->limit(40, '')->toString()]);
-                $user->email = $link->email;
+            if (! $link) {
+                return null;
             }
 
-            $user->email_verified_at ??= now();
-            $user->save();
+            $link->forceFill(['used_at' => now()])->save();
 
-            return $user;
+            return $this->signIn($link, null);
         });
 
-        return $this->tokenResponse($user);
+        return $user ? $this->tokenResponse($user) : throw ValidationException::withMessages([
+            'token' => 'Ce lien a expiré ou a déjà servi. Demande-en un nouveau.',
+        ]);
+    }
+
+    /**
+     * Échange le code reçu par e-mail contre un jeton d'accès, sur l'appareil qui l'a demandé.
+     * Les soirées de son compte « appareil » suivent.
+     */
+    public function verifyCode(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'string', 'max:255'],
+            'code' => ['required', 'string', 'digits:'.MagicLink::CODE_LENGTH],
+        ], [
+            'code.*' => 'Le code fait '.MagicLink::CODE_LENGTH.' chiffres.',
+        ]);
+        $viewer = $request->user('sanctum');
+
+        $user = DB::transaction(function () use ($validated, $viewer): ?User {
+            $link = MagicLink::findByCode(Str::lower(trim($validated['email'])), $validated['code'], $viewer);
+
+            if (! $link) {
+                return null;
+            }
+
+            $link->forceFill(['used_at' => now(), 'code_hash' => null])->save();
+
+            return $this->signIn($link, $viewer);
+        });
+
+        return $user ? $this->tokenResponse($user) : throw ValidationException::withMessages([
+            'code' => 'Ce code n’est pas le bon, ou il a expiré. Vérifie-le, ou demandes-en un nouveau.',
+        ]);
+    }
+
+    /**
+     * Le compte de cet e-mail, créé au besoin. Celui de l'appareil le devient, ou le rejoint s'il existe déjà.
+     */
+    private function signIn(MagicLink $link, ?User $device): User
+    {
+        $existing = User::where('email', $link->email)->first();
+
+        if ($existing) {
+            if ($device && $device->isNot($existing)) {
+                $this->mergeInto($device, $existing);
+            }
+            $user = $existing;
+        } elseif ($device) {
+            $device->email = $link->email;
+            $user = $device;
+        } else {
+            $user = new User(['name' => Str::of($link->email)->before('@')->ucfirst()->limit(40, '')->toString()]);
+            $user->email = $link->email;
+        }
+
+        $user->email_verified_at ??= now();
+        $user->save();
+
+        return $user;
     }
 
     /**

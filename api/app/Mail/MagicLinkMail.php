@@ -13,12 +13,13 @@ class MagicLinkMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public string $url) {}
+    /** @param  string|null  $url  nul quand la demande vient d'un appareil déjà connecté : le code suffit. */
+    public function __construct(public string $code, public ?string $url = null) {}
 
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Ton lien de connexion à '.config('app.name'),
+            subject: 'Ton code de connexion à '.config('app.name'),
         );
     }
 
@@ -26,7 +27,10 @@ class MagicLinkMail extends Mailable
     {
         return new Content(
             markdown: 'mail.magic-link',
-            with: ['minutes' => MagicLink::LIFETIME_MINUTES],
+            with: [
+                'minutes' => MagicLink::LIFETIME_MINUTES,
+                'spacedCode' => implode(' ', str_split($this->code, 4)),
+            ],
         );
     }
 }

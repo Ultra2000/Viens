@@ -1,14 +1,23 @@
 <x-mail::message>
 # Salut !
 
-Clique sur le bouton pour te connecter à {{ config('app.name') }} et retrouver tes soirées.
+Pour te connecter à {{ config('app.name') }}, tape ce code là où tu l'as demandé :
+
+<x-mail::panel>
+<span style="font-size: 28px; font-weight: 700; letter-spacing: 3px;">{{ $spacedCode }}</span>
+</x-mail::panel>
+
+@if ($url)
+Tu es sur un navigateur ? Tu peux aussi te connecter directement :
 
 <x-mail::button :url="$url">
 Me connecter
 </x-mail::button>
+@endif
 
-Le lien marche pendant {{ $minutes }} minutes, une seule fois.
-Si tu n'as rien demandé, ignore ce message.
+C'est valable {{ $minutes }} minutes, une seule fois.
+
+**Ne donne ce code à personne.** Si tu n'as rien demandé, ignore ce message : personne ne peut se connecter sans lui.
 
 À très vite,<br>
 {{ config('app.name') }}

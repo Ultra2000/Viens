@@ -104,7 +104,7 @@ export async function linkGuestAnswer(code: string, guestToken: string) {
   }
 }
 
-/** Envoie un lien de connexion par e-mail (rattaché au compte actuel s'il y en a un). */
+/** Envoie par e-mail un code de connexion (avec un lien, si on n'est pas déjà connecté). */
 export async function sendMagicLink(email: string) {
   await request('/auth/magic-link', { method: 'POST', body: { email }, token: state.token });
 }
@@ -116,6 +116,17 @@ export async function verifyMagicLink(token: string) {
     body: { token },
   });
   await signIn(res.token, res.user);
+}
+
+/** Ouvre la session avec le code reçu par e-mail, sur l'appareil qui l'a demandé : ses soirées suivent. */
+export async function verifyEmailCode(email: string, code: string) {
+  const res = await request<{ token: string; user: User }>('/auth/magic-link/code', {
+    method: 'POST',
+    body: { email, code },
+    token: state.token,
+  });
+  await signIn(res.token, res.user);
+  return res.user;
 }
 
 /** Dev uniquement : ouvre la session d'un compte de test (voir testAccounts.ts). */
