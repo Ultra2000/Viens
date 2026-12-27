@@ -72,6 +72,8 @@ class PartyPhotoController extends Controller
             throw ValidationException::withMessages(['name' => 'Dis-nous ton prénom.']);
         }
 
+        $this->ensureRoom($party, $guest, $isHost);
+
         $photo = $party->photos()->make([
             ...PhotoStorage::store($party, $request->file('photo')),
             'by_host' => $isHost,
@@ -86,6 +88,27 @@ class PartyPhotoController extends Controller
         }
 
         return (new PartyPhotoResource($photo, $guest, $isHost))->response()->setStatusCode(Response::HTTP_CREATED);
+    }
+
+    /**
+     * Le lien circule : sans plafond, n'importe qui pourrait remplir le serveur.
+     */
+    private function ensureRoom(Party $party, ?Guest $guest, bool $isHost): void
+    {
+        $full = match (true) {
+            $party->photos()->count() >= PartyPhoto::MAX_PER_PARTY => 'La galerie est pleine ('.PartyPhoto::MAX_PER_PARTY.' photos).',
+            $isHost => null,
+            $guest !== null => $party->photos()->whereBelongsTo($guest)->count() >= PartyPhoto::MAX_PER_GUEST
+                ? 'Tu as déjà ajouté '.PartyPhoto::MAX_PER_GUEST.' photos, c’est le maximum.'
+                : null,
+            default => $party->photos()->whereNull('guest_id')->where('by_host', false)->count() >= PartyPhoto::MAX_UNKNOWN
+                ? 'Réponds d’abord à l’invitation pour ajouter d’autres photos.'
+                : null,
+        };
+
+        if ($full) {
+            throw ValidationException::withMessages(['photo' => $full]);
+        }
     }
 
     /**

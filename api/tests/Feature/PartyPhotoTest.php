@@ -10,6 +10,7 @@ use App\Notifications\ActivityNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -273,5 +274,50 @@ class PartyPhotoTest extends TestCase
     private function pastParty(): Party
     {
         return Party::factory()->create(['starts_at' => now()->subDay()]);
+    }
+
+    public function test_a_picture_too_large_to_open_is_refused(): void
+    {
+        $party = $this->pastParty();
+        // Une image d'une seule couleur : quelques Ko sur le disque, des centaines de Mo une fois ouverte.
+        $path = tempnam(sys_get_temp_dir(), 'photo');
+        $image = imagecreate(5000, 5000);
+        imagecolorallocate($image, 255, 255, 255);
+        imagepng($image, $path);
+
+        $this->post("/api/v1/invitations/{$party->link}/photos", ['photo' => new UploadedFile($path, 'piege.png', 'image/png', null, true), 'name' => 'Sarah'], ['Accept' => 'application/json'])
+            ->assertJsonValidationErrors(['photo' => 'Cette photo est trop grande (4000 pixels au plus).']);
+
+        unlink($path);
+        $this->assertSame([], Storage::disk(PartyPhoto::DISK)->allFiles());
+    }
+
+    public function test_strangers_guests_and_the_whole_gallery_have_a_limit(): void
+    {
+        $party = $this->pastParty();
+        $awa = Guest::factory()->for($party)->withToken('awa')->create();
+        $send = fn (array $headers = []) => $this->post("/api/v1/invitations/{$party->link}/photos", ['photo' => UploadedFile::fake()->image('a.jpg', 10, 10), 'name' => 'Sarah'], ['Accept' => 'application/json', ...$headers]);
+
+        $this->fill($party, PartyPhoto::MAX_UNKNOWN);
+        $send()->assertJsonValidationErrors('photo');
+        $send(['X-Guest-Token' => 'awa'])->assertCreated();
+
+        $this->fill($party, PartyPhoto::MAX_PER_GUEST - 1, $awa);
+        $send(['X-Guest-Token' => 'awa'])->assertJsonValidationErrors('photo');
+
+        Sanctum::actingAs($party->host);
+        $send()->assertCreated();
+        $this->fill($party, PartyPhoto::MAX_PER_PARTY - $party->photos()->count());
+        $send()->assertJsonValidationErrors('photo');
+    }
+
+    /** Remplit la galerie sans passer par l'envoi. */
+    private function fill(Party $party, int $count, ?Guest $guest = null): void
+    {
+        $rows = PartyPhoto::factory()->for($party)->count($count)->make(['guest_id' => $guest?->id, 'by_host' => false])
+            ->map(fn (PartyPhoto $photo): array => [...$photo->getAttributes(), 'id' => strtolower((string) Str::ulid()), 'created_at' => now(), 'updated_at' => now()]);
+        foreach ($rows->chunk(200) as $chunk) {
+            PartyPhoto::insert($chunk->all());
+        }
     }
 }

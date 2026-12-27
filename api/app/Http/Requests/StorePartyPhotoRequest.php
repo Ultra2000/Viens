@@ -21,7 +21,8 @@ class StorePartyPhotoRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'photo' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            // Dimensions limitées : la miniature ouvre l'image entière en mémoire. L'app envoie 2000 px au plus.
+            'photo' => ['bail', 'required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240', 'dimensions:max_width=4000,max_height=4000'],
             // Inutile pour l'organisateur ou un invité déjà reconnu.
             'name' => ['nullable', 'string', 'max:40'],
         ];
@@ -38,6 +39,7 @@ class StorePartyPhotoRequest extends FormRequest
             'photo.image' => 'Ce fichier n’est pas une photo.',
             'photo.mimes' => 'Formats acceptés : JPEG, PNG ou WebP.',
             'photo.max' => 'Cette photo est trop lourde (10 Mo au plus).',
+            'photo.dimensions' => 'Cette photo est trop grande (4000 pixels au plus).',
         ];
     }
 }

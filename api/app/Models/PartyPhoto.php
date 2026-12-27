@@ -28,6 +28,15 @@ class PartyPhoto extends Model
     /** Disque où sont rangés les fichiers. */
     public const DISK = 'local';
 
+    /** Photos par soirée, au plus. */
+    public const MAX_PER_PARTY = 1000;
+
+    /** Photos par invité, au plus. */
+    public const MAX_PER_GUEST = 200;
+
+    /** Photos, tous ensemble, de ceux qui ont le lien mais n'ont pas répondu à l'invitation. */
+    public const MAX_UNKNOWN = 200;
+
     /**
      * @return array<string, string>
      */
