@@ -77,8 +77,8 @@ return [
 
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:8081'),
 
-    // Dossier de l'app web exportée (npx expo export -p web) : sa page d'invitation est servie avec l'aperçu du lien.
-    'web_export_path' => env('WEB_EXPORT_PATH'),
+    // Dossier des pages de l'app web exportée. Le paquet de mise en ligne les range dans « web » (scripts/paquet.mjs).
+    'web_export_path' => env('WEB_EXPORT_PATH') ?: (is_dir(base_path('web')) ? base_path('web') : null),
 
     'share_url' => env('SHARE_URL', 'https://kichill.com/c/'),
 

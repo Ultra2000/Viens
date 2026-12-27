@@ -40,13 +40,15 @@ Liens de démo : `/c/k7x2` (invitation), `/c/r4cl` (sondage).
 (`createParty`, `respond`, `voteDates`, `useParties`…) correspond à un futur
 appel d'API : on les remplacera sans toucher aux écrans.
 
-## Héberger sur o2switch (mutualisé)
+## Mettre en ligne
 
-- PHP 8.4 ou 8.5 non natif, avec `gd`, `pdo_mysql`, `mbstring`, `fileinfo` ; `upload_max_filesize` et `post_max_size` à 16 Mo au moins.
-- Base MySQL/MariaDB créée dans cPanel, et `DB_CONNECTION=mariadb` dans `.env`.
-- Le domaine pointe sur `api/public`, jamais sur `api/` : sinon `.env` et les photos seraient publics.
-- Cron, chaque minute : `php ~/kichill/api/artisan schedule:run` (rappels et effacement des photos).
-- Garder une copie de la base et des photos ailleurs que chez l'hébergeur.
+Le site et l'API vivent ensemble sur `kichill.com`, chez o2switch. La marche à suivre, pour l'installation comme pour
+les mises à jour, est dans [serveur/LISEZ-MOI.md](serveur/LISEZ-MOI.md).
+
+```bash
+npm run paquet      # prépare dist/kichill-<date>.zip, à envoyer sur l'hébergement
+npm run verifier    # contrôle le site en ligne, sans rien y modifier
+```
 
 Avant une mise en ligne, relancer les tests sur MariaDB, avec une base vide faite pour ça (**elle est effacée**) :
 
@@ -55,18 +57,3 @@ cd api
 $env:DB_CONNECTION='mariadb'; $env:DB_DATABASE='kichill_test'; $env:DB_USERNAME='root'; $env:DB_PASSWORD=''
 php vendor/bin/phpunit
 ```
-
-## Mettre à jour le serveur
-
-```bash
-cd api
-php artisan migrate --force
-php artisan view:clear   # indispensable : sans lui, la version texte des e-mails modifiés reste l'ancienne
-```
-
-À renseigner en ligne :
-- `LEGAL_EDITOR` et `PRIVACY_CONTACT` : pages légales, et adresse qui reçoit les signalements ;
-- `APPLE_TEAM_ID` et `ANDROID_CERT_SHA256` : pour que les liens `kichill.com` ouvrent l'app installée.
-
-Traiter les signalements : par le bouton de l'e-mail reçu, ou `php artisan moderation:link` pour ouvrir la liste.
-Ces liens donnent le droit de retirer un contenu et d'exclure quelqu'un : ne les partage pas.

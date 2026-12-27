@@ -44,7 +44,9 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "paquet": "node scripts/paquet.mjs",
+    "verifier": "node scripts/verifier.mjs"
   },
   "private": true
 }
