@@ -7,6 +7,7 @@ import { de } from '@/data/format';
 import { useChat } from '@/data/chat';
 import { blockAction, blockGuest, hideAction, hideAuthor, reportAction, reportContent } from '@/data/moderation';
 import { notify } from '@/data/notify';
+import { withTerms } from '@/data/terms';
 import type { Chat, ChatMessage } from '@/data/types';
 import { AppOnly } from '@/screens/AppInvite';
 import { MutedNote } from '@/screens/MutedNote';
@@ -80,8 +81,11 @@ function ChatView({
     }
   }
 
-  async function send() {
-    if (!text.trim() || sending) return;
+  function send() {
+    if (text.trim() && !sending) withTerms(sheet.open, sendNow);
+  }
+
+  async function sendNow() {
     setSending(true);
     await run(async () => {
       await actions.send(text);
@@ -346,6 +350,8 @@ function PollComposer({ onSend, onCancel }: { onSend: (question: string, options
   const filled = options.filter((o) => o.trim());
   const ready = question.trim().length > 0 && filled.length >= 2 && !busy;
 
+  const sheet = useActionSheet();
+
   async function submit() {
     setBusy(true);
     try {
@@ -391,10 +397,11 @@ function PollComposer({ onSend, onCancel }: { onSend: (question: string, options
           </Button>
         ) : null}
         <View style={{ flex: 1 }} />
-        <Button variant="secondary" onPress={submit} disabled={!ready}>
+        <Button variant="secondary" onPress={() => withTerms(sheet.open, submit)} disabled={!ready}>
           {busy ? 'Envoi…' : 'Lancer le sondage'}
         </Button>
       </View>
+      {sheet.node}
     </View>
   );
 }

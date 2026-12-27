@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\Currency;
+use App\Rules\Respectful;
 use App\Support\PayNumber;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -25,7 +26,7 @@ class UpdatePartyGiftRequest extends FormRequest
     {
         return [
             'enabled' => ['sometimes', 'boolean'],
-            'for' => ['sometimes', 'nullable', 'string', 'max:40'],
+            'for' => ['sometimes', 'nullable', 'string', new Respectful, 'max:40'],
             'currency' => ['sometimes', Rule::enum(Currency::class)],
             'goal' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:'.$this->currency()->maxTotal()],
             'surprise' => ['sometimes', 'boolean'],

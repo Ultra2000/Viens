@@ -30,6 +30,8 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'terms_accepted_at' => 'datetime',
+            'suspended_at' => 'datetime',
             'password' => 'hashed',
             'currency' => Currency::class,
         ];
@@ -101,6 +103,19 @@ class User extends Authenticatable
     public function isAbandoned(): bool
     {
         return $this->email === null && $this->tokens()->doesntExist();
+    }
+
+    /** Exclu par l'éditeur : déconnecté partout, il ne peut plus se reconnecter, et ce qu'il organise ne s'ouvre plus. */
+    public function suspend(): void
+    {
+        $this->forceFill(['suspended_at' => now()])->save();
+        $this->tokens()->delete();
+        $this->pushTokens()->delete();
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
     }
 
     public function initials(): string

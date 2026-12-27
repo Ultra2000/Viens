@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\Respectful;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -21,7 +22,7 @@ class ContributeToPotRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['sometimes', 'string', 'max:40'],
+            'name' => ['sometimes', 'string', new Respectful, 'max:40'],
             'ideaId' => ['sometimes', 'nullable', 'integer'],
             'amount' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:'.$this->route('pot')->currency->maxAmount()],
         ];

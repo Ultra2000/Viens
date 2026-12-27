@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\V1\WishItemController;
 use App\Http\Controllers\Api\V1\WishlistController;
 use App\Http\Controllers\Api\V1\WishlistLinkController;
 use App\Http\Middleware\EnsureNotBlocked;
+use App\Http\Middleware\RequireTerms;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('v1.')->group(function () {
@@ -47,7 +48,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::post('gift', [InvitationController::class, 'gift'])->name('gift');
         // L'invité ouvre l'app : sa réponse rejoint un compte, pour les notifications et « Mes soirées ».
         Route::post('account', [GuestAccountController::class, 'store'])->name('account');
-        // Signaler un message ou une photo ; masquer quelqu'un, pour soi.
+        // Signaler un message, une photo ou la soirée ; masquer quelqu'un, pour soi.
         Route::post('reports', [ModerationController::class, 'report'])->middleware('throttle:reports')->name('reports.store');
         Route::post('mutes', [ModerationController::class, 'mute'])->name('mutes.store');
         Route::delete('mutes/{mute}', [ModerationController::class, 'unmute'])->withoutScopedBindings()->name('mutes.destroy');
@@ -59,7 +60,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
     // 20 · La discussion, avec le lien : l'app la recharge régulièrement quand elle est ouverte.
     Route::middleware(['throttle:chat', EnsureNotBlocked::class])->prefix('invitations/{party:link}/chat')->name('invitations.chat.')->scopeBindings()->group(function () {
         Route::get('/', [ChatController::class, 'index'])->name('index');
-        Route::post('/', [ChatController::class, 'store'])->name('store');
+        Route::post('/', [ChatController::class, 'store'])->middleware(RequireTerms::class)->name('store');
         Route::post('{chatMessage}/vote', [ChatController::class, 'vote'])->name('vote');
         Route::post('{chatMessage}/pin', [ChatController::class, 'pin'])->name('pin');
         Route::delete('{chatMessage}', [ChatController::class, 'destroy'])->name('destroy');
@@ -68,7 +69,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
     // Photos de la soirée, avec le lien : limite plus large (envoi en rafale).
     Route::middleware(['throttle:photos', EnsureNotBlocked::class])->prefix('invitations/{party:link}/photos')->name('invitations.photos.')->group(function () {
         Route::get('/', [PartyPhotoController::class, 'index'])->name('index');
-        Route::post('/', [PartyPhotoController::class, 'store'])->name('store');
+        Route::post('/', [PartyPhotoController::class, 'store'])->middleware(RequireTerms::class)->name('store');
         Route::delete('{photo}', [PartyPhotoController::class, 'destroy'])->scopeBindings()->name('destroy');
     });
     // Fichiers des photos : seulement par un lien signé qui expire (donné avec la galerie de la soirée).
@@ -78,7 +79,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::get('affiches/{party}', [PartyCoverController::class, 'file'])->name('parties.cover.show');
     });
 
-    Route::middleware('throttle:invitations')->prefix('tirages/{giftExchange:code}')->name('draws.')->group(function () {
+    Route::middleware(['throttle:invitations', EnsureNotBlocked::class])->prefix('tirages/{giftExchange:code}')->name('draws.')->group(function () {
         Route::get('/', [GiftDrawController::class, 'show'])->name('show');
         Route::post('claim', [GiftDrawController::class, 'claim'])->name('claim');
         Route::post('reveal', [GiftDrawController::class, 'reveal'])->name('reveal');
@@ -86,14 +87,14 @@ Route::prefix('v1')->name('v1.')->group(function () {
     });
 
     // Le lien d'une liste d'envies : chaque ami réserve le cadeau qu'il offre.
-    Route::middleware('throttle:invitations')->prefix('listes/{wishlist:code}')->name('wishlists.link.')->scopeBindings()->group(function () {
+    Route::middleware(['throttle:invitations', EnsureNotBlocked::class])->prefix('listes/{wishlist:code}')->name('wishlists.link.')->scopeBindings()->group(function () {
         Route::get('/', [WishlistLinkController::class, 'show'])->name('show');
         Route::post('items/{item}/reserve', [WishlistLinkController::class, 'reserve'])->name('reserve');
         Route::delete('items/{item}/reserve', [WishlistLinkController::class, 'release'])->name('release');
     });
 
     // Le lien d'un cadeau commun sans soirée : chacun vote et dit combien il met.
-    Route::middleware('throttle:invitations')->prefix('cagnottes/{pot:code}')->name('pots.link.')->group(function () {
+    Route::middleware(['throttle:invitations', EnsureNotBlocked::class])->prefix('cagnottes/{pot:code}')->name('pots.link.')->group(function () {
         Route::get('/', [PotLinkController::class, 'show'])->name('show');
         Route::post('me', [PotLinkController::class, 'contribute'])->name('contribute');
     });

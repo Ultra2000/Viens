@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\Respectful;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -21,7 +22,7 @@ class VoteDatesRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:40'],
+            'name' => ['required', 'string', new Respectful, 'max:40'],
             'optionIds' => ['present', 'array', 'max:10'],
             'optionIds.*' => ['integer', 'distinct'],
         ];

@@ -35,6 +35,7 @@ class Guest extends Model
             'plus_ones' => 'integer',
             'plus_one_names' => 'array',
             'approved_at' => 'datetime',
+            'terms_accepted_at' => 'datetime',
         ];
     }
 

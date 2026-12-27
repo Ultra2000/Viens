@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ApiError, PRIVACY_URL } from '@/api/client';
+import { ApiError, PRIVACY_URL, TERMS_URL } from '@/api/client';
 import { Avatar, Button, Card, IconButton, Screen, T, TextField } from '@/components';
 import { useMyCurrency } from '@/data/money';
 import { confirmAction } from '@/data/notify';
@@ -11,6 +11,7 @@ import { resetStore } from '@/data/store';
 import type { Currency, User } from '@/data/types';
 import { CurrencyField } from '@/screens/CurrencyField';
 import { FormError, LoadingScreen } from '@/screens/StateViews';
+import { TermsNote } from '@/screens/TermsNote';
 import { colors } from '@/theme';
 
 /** Chiffres du code reçu par e-mail (api : MagicLink::CODE_LENGTH). */
@@ -206,6 +207,7 @@ function ProfilForm({ user, inTab }: { user: User | null; inTab?: boolean }) {
         </T>
         {emailBlock}
         <FormError message={error} />
+        <TermsNote />
       </Screen>
     );
   }
@@ -258,6 +260,9 @@ function ProfilForm({ user, inTab }: { user: User | null; inTab?: boolean }) {
 
       <Button variant="ghost" onPress={() => Linking.openURL(PRIVACY_URL)} style={{ ...styles.ghost, marginTop: 8 }}>
         Confidentialité et données
+      </Button>
+      <Button variant="ghost" onPress={() => Linking.openURL(TERMS_URL)} style={{ ...styles.ghost, marginTop: -8 }}>
+        Conditions d’utilisation
       </Button>
 
       <View style={styles.danger}>

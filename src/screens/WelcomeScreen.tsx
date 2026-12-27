@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { PRIVACY_URL } from '@/api/client';
 import { Button, HandNote, IconButton, KichillLogo, Screen, T, TextField } from '@/components';
 import { signUpWithName } from '@/data/session';
 import { colors, radius, shadow, stroke } from '@/theme';
 import { FormError } from './StateViews';
+import { TermsNote } from './TermsNote';
 
 /**
  * « Organise ta soirée », avant d'avoir un compte : on demande juste un prénom,
@@ -73,12 +73,7 @@ export function WelcomeScreen({ wishlist }: { wishlist?: boolean }) {
         J’ai déjà un compte
       </Button>
       <HandNote rotate={-3} style={{ alignSelf: 'flex-end' }}>pas de mot de passe !</HandNote>
-      <T variant="small" color={colors.inkMuted}>
-        Ce qu’on garde, et pourquoi :{' '}
-        <T variant="small" color={colors.violet} accessibilityRole="link" onPress={() => Linking.openURL(PRIVACY_URL)} style={{ textDecorationLine: 'underline' }}>
-          confidentialité
-        </T>
-      </T>
+      <TermsNote />
     </Screen>
   );
 }

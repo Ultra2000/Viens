@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { Link, useLocalSearchParams } from 'expo-router';
 import { ApiError } from '@/api/client';
-import { Avatar, Button, HandNote, Icon, IconButton, partyMotif, PosterArt, Progress, Screen, T } from '@/components';
+import { Avatar, Button, HandNote, Icon, IconButton, partyMotif, PosterArt, Progress, Screen, T, useActionSheet } from '@/components';
 import { hasStarted } from '@/data/parties';
 import { pickPhotos, refreshPartyCounts, uploadPhoto, type PickedPhoto } from '@/data/photos';
 import { useInvitation } from '@/data/store';
+import { withTerms } from '@/data/terms';
 import type { Invitation } from '@/data/types';
 import { AppOnly } from '@/screens/AppInvite';
 import { MyNameField, useMyName } from '@/screens/MyName';
@@ -44,6 +45,8 @@ function Envoi({ code, invitation }: { code: string; invitation: Invitation }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const sheet = useActionSheet();
+
   const started = hasStarted(invitation.at);
   const thanks = invitation.messages[0]?.body;
   const done = queue.filter((s) => s.state === 'done').length;
@@ -73,11 +76,15 @@ function Envoi({ code, invitation }: { code: string; invitation: Invitation }) {
     refreshPartyCounts();
   }
 
-  async function choose() {
+  function choose() {
     if (!known && !name.trim()) {
       setError('Dis-nous ton prénom avant d’envoyer tes photos.');
       return;
     }
+    withTerms(sheet.open, pick);
+  }
+
+  async function pick() {
     const picked = await pickPhotos();
     if (!picked.length) return;
     // Les photos déjà envoyées restent affichées, les nouvelles s'ajoutent à la suite.
@@ -176,6 +183,7 @@ function Envoi({ code, invitation }: { code: string; invitation: Invitation }) {
           Les photos s’ajoutent une fois la soirée commencée. Reviens par ce lien le jour J !
         </T>
       )}
+      {sheet.node}
     </Screen>
   );
 }

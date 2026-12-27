@@ -9,11 +9,9 @@ use App\Http\Requests\UpdatePartyRequest;
 use App\Http\Resources\PartyResource;
 use App\Models\BringItem;
 use App\Models\Party;
-use App\Support\Activity;
-use App\Support\Cancellation;
 use App\Support\GuestMail;
+use App\Support\Moderation;
 use App\Support\PartyCover;
-use App\Support\PhotoStorage;
 use App\Support\Push;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -218,12 +216,6 @@ class PartyController extends Controller
     {
         Gate::authorize('delete', $party);
 
-        $cancellation = Cancellation::of($party);
-        $party->delete();
-        PhotoStorage::forget($party);
-        Activity::forget($party->host, "/soiree/{$party->id}");
-        Activity::forgetLink("/c/{$party->link}");
-
-        return response()->json($cancellation->announce());
+        return response()->json(Moderation::deleteParty($party));
     }
 }

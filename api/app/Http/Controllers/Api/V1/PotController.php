@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StorePotRequest;
 use App\Http\Resources\PotResource;
 use App\Models\Pot;
+use App\Rules\Respectful;
 use App\Support\Activity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -127,7 +128,7 @@ class PotController extends Controller
         Gate::authorize('update', $pot);
 
         $label = trim((string) $request->validate([
-            'label' => ['required', 'string', 'max:60'],
+            'label' => ['required', 'string', new Respectful, 'max:60'],
         ], [
             'label.required' => 'Écris ton idée.',
             'label.max' => 'L’idée est trop longue (60 caractères maximum).',

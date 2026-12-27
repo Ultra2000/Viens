@@ -7,6 +7,7 @@ use App\Http\Requests\UpdatePartyGiftRequest;
 use App\Http\Resources\PartyResource;
 use App\Models\GiftIdea;
 use App\Models\Party;
+use App\Rules\Respectful;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -63,7 +64,7 @@ class PartyGiftController extends Controller
         Gate::authorize('update', $party);
 
         $label = trim((string) $request->validate([
-            'label' => ['required', 'string', 'max:60'],
+            'label' => ['required', 'string', new Respectful, 'max:60'],
         ], [
             'label.required' => 'Écris ton idée.',
             'label.max' => 'L’idée est trop longue (60 caractères maximum).',

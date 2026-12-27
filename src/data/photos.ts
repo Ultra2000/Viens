@@ -11,6 +11,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { API_URL, ApiError, limitMessage, request } from '@/api/client';
 import { authToken } from './session';
 import { guestHeaders, loadParties, putParty } from './store';
+import { termsHeader } from './terms';
 import type { Party, PartyPhoto, PhotoGallery, Souvenir } from './types';
 
 /** Plus grand côté d'une photo envoyée. */
@@ -152,7 +153,7 @@ async function send<R>(
   }
   for (const [key, value] of Object.entries(fields)) form.append(key, value);
 
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  const headers: Record<string, string> = { Accept: 'application/json', ...(await termsHeader()) };
   if (token) headers.Authorization = `Bearer ${token}`;
   if (guestToken) headers['X-Guest-Token'] = guestToken;
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\Respectful;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -21,11 +22,11 @@ class StoreChatMessageRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'body' => ['required_without:poll', 'nullable', 'string', 'max:1000'],
+            'body' => ['required_without:poll', 'nullable', 'string', new Respectful, 'max:1000'],
             'poll' => ['sometimes', 'array:question,options'],
-            'poll.question' => ['required_with:poll', 'string', 'max:120'],
+            'poll.question' => ['required_with:poll', 'string', new Respectful, 'max:120'],
             'poll.options' => ['required_with:poll', 'array', 'min:2', 'max:6'],
-            'poll.options.*' => ['required', 'string', 'max:60', 'distinct'],
+            'poll.options.*' => ['required', 'string', new Respectful, 'max:60', 'distinct'],
         ];
     }
 

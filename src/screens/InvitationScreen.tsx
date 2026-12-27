@@ -22,6 +22,7 @@ import { PlusOnePicker } from './PlusOnePicker';
 import { ComingRow, WhenBlock } from './InvitationFacts';
 import { MyNameField, useMyName } from './MyName';
 import { PublicBack } from './PublicBack';
+import { ReportParty } from './ReportParty';
 import { FormError } from './StateViews';
 
 /** Ce que j'ai déjà réservé, par ligne. */
@@ -353,6 +354,8 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
           <FormError message={error} />
         </>
       )}
+
+      {invitation.isHost ? null : <ReportParty code={code} />}
     </Screen>
   );
 }

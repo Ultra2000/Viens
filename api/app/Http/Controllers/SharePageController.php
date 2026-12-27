@@ -19,7 +19,7 @@ class SharePageController extends Controller
      */
     public function show(string $link): Response
     {
-        $party = Party::query()->with('host')->firstWhere('link', $link);
+        $party = Party::query()->with('host')->whereHas('host', fn ($query) => $query->whereNull('suspended_at'))->firstWhere('link', $link);
         $preview = view('partage.apercu', $this->preview($party))->render();
         $exported = config('app.web_export_path') ? config('app.web_export_path').'/c/[code].html' : null;
 

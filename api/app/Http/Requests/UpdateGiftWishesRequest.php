@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\GiftParticipant;
+use App\Rules\Respectful;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -23,7 +24,7 @@ class UpdateGiftWishesRequest extends FormRequest
     {
         return [
             'wishes' => ['present', 'array', 'max:'.GiftParticipant::MAX_WISHES],
-            'wishes.*' => ['required', 'string', 'max:60'],
+            'wishes.*' => ['required', 'string', new Respectful, 'max:60'],
         ];
     }
 

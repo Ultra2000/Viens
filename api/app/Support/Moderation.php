@@ -49,6 +49,23 @@ class Moderation
     }
 
     /**
+     * Supprime la soirée, avec ses photos ; les invités qui comptaient venir sont prévenus.
+     *
+     * @param  string|null  $by  qui l'annule, si ce n'est pas l'organisateur
+     * @return array{told: int, toTell: list<string>}
+     */
+    public static function deleteParty(Party $party, ?string $by = null): array
+    {
+        $cancellation = Cancellation::of($party);
+        $party->delete();
+        PhotoStorage::forget($party);
+        Activity::forget($party->host, "/soiree/{$party->id}");
+        Activity::forgetLink("/c/{$party->link}");
+
+        return $cancellation->announce($by);
+    }
+
+    /**
      * Sans ce que cet invité a masqué ou signalé.
      *
      * @template T of HasMany

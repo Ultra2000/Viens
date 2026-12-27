@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\Report;
+use App\Support\ReportDesk;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -16,7 +17,7 @@ class ReportMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public Report $report, public ?string $photoUrl) {}
+    public function __construct(public Report $report) {}
 
     public function envelope(): Envelope
     {
@@ -25,6 +26,6 @@ class ReportMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(markdown: 'mail.report');
+        return new Content(markdown: 'mail.report', with: ['url' => ReportDesk::link($this->report)]);
     }
 }

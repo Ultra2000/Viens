@@ -6,6 +6,7 @@ use App\Enums\Currency;
 use App\Enums\PosterColor;
 use App\Enums\PotOccasion;
 use App\Models\Pot;
+use App\Rules\Respectful;
 use App\Support\PayNumber;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -31,8 +32,8 @@ class StorePotRequest extends FormRequest
         $required = $creating ? 'required' : 'sometimes';
 
         return [
-            'title' => [$required, 'string', 'max:60'],
-            'for' => [$required, 'string', 'max:40'],
+            'title' => [$required, 'string', new Respectful, 'max:60'],
+            'for' => [$required, 'string', new Respectful, 'max:40'],
             'occasion' => ['sometimes', Rule::enum(PotOccasion::class)],
             'color' => [$required, Rule::enum(PosterColor::class)],
             'currency' => ['sometimes', Rule::enum(Currency::class)],
@@ -40,10 +41,10 @@ class StorePotRequest extends FormRequest
             'url' => ['sometimes', 'nullable', 'url:https', 'max:255'],
             ...PayNumber::rules('payPhone', 'payNetwork'),
             'deadlineOn' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
-            'note' => ['sometimes', 'nullable', 'string', 'max:280'],
+            'note' => ['sometimes', 'nullable', 'string', new Respectful, 'max:280'],
             ...($creating ? [
                 'ideas' => ['sometimes', 'array', 'max:'.Pot::MAX_IDEAS],
-                'ideas.*' => ['required', 'string', 'max:60', 'distinct:ignore_case'],
+                'ideas.*' => ['required', 'string', new Respectful, 'max:60', 'distinct:ignore_case'],
             ] : [
                 'chosenIdeaId' => [
                     'sometimes',

@@ -1,11 +1,11 @@
 /**
- * Signaler un message ou une photo, masquer quelqu'un (pour soi), retirer ou bloquer un invité (organisateur).
+ * Signaler un message, une photo ou une soirée, masquer quelqu'un (pour soi), retirer ou bloquer un invité (organisateur).
  */
 import { request } from '@/api/client';
 import type { Sheet, SheetAction } from '@/components';
 import { guestHeaders, removeGuest } from './store';
 
-export type ContentType = 'message' | 'photo';
+export type ContentType = 'message' | 'photo' | 'party';
 
 /** Mêmes valeurs que l'API (App\Enums\ReportReason). */
 const REASONS: { id: string; label: string; only?: ContentType }[] = [
@@ -27,16 +27,27 @@ export const hideAuthor = (code: string, type: ContentType, id: string) => moder
 
 export const showAuthor = (code: string, muteId: string) => moderate(code, `mutes/${muteId}`, 'DELETE');
 
+const WHY: Record<ContentType, string> = {
+  message: 'Pourquoi signaler ce message ?',
+  photo: 'Pourquoi signaler cette photo ?',
+  party: 'Pourquoi signaler cette soirée ?',
+};
+
+/** La raison du signalement. */
+export function reportSheet(type: ContentType, onReason: (reason: string) => void): Sheet {
+  return {
+    title: WHY[type],
+    text:
+      type === 'party'
+        ? 'L’équipe de Kichill l’examine. L’organisateur n’est pas prévenu.'
+        : 'L’organisateur est prévenu, sans savoir par qui. L’équipe de Kichill aussi.',
+    actions: REASONS.filter((r) => !r.only || r.only === type).map((r) => ({ label: r.label, run: () => onReason(r.id) })),
+  };
+}
+
 /** « Signaler… », puis la raison. */
 export function reportAction(type: ContentType, onReason: (reason: string) => void): SheetAction {
-  return {
-    label: 'Signaler…',
-    next: {
-      title: type === 'photo' ? 'Pourquoi signaler cette photo ?' : 'Pourquoi signaler ce message ?',
-      text: 'L’organisateur est prévenu, sans savoir par qui. L’équipe de Kichill aussi.',
-      actions: REASONS.filter((r) => !r.only || r.only === type).map((r) => ({ label: r.label, run: () => onReason(r.id) })),
-    },
-  };
+  return { label: 'Signaler…', next: reportSheet(type, onReason) };
 }
 
 /** « Masquer Tom… », puis la confirmation. */

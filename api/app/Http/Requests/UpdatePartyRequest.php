@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\PartyKind;
 use App\Enums\PosterColor;
 use App\Models\Party;
+use App\Rules\Respectful;
 use App\Support\PayNumber;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -27,15 +28,15 @@ class UpdatePartyRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => ['sometimes', 'required', 'string', 'max:60'],
+            'title' => ['sometimes', 'required', 'string', new Respectful, 'max:60'],
             'color' => ['sometimes', 'required', Rule::enum(PosterColor::class)],
             'kind' => ['sometimes', 'required', Rule::enum(PartyKind::class)],
             'startsAt' => ['sometimes', 'required', 'date'],
-            'place' => ['sometimes', 'nullable', 'string', 'max:120'],
-            'city' => ['sometimes', 'required', 'string', 'max:120'],
-            'address' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'place' => ['sometimes', 'nullable', 'string', new Respectful, 'max:120'],
+            'city' => ['sometimes', 'required', 'string', new Respectful, 'max:120'],
+            'address' => ['sometimes', 'nullable', 'string', new Respectful, 'max:255'],
             'addressApproval' => ['sometimes', 'required', 'boolean'],
-            'description' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'description' => ['sometimes', 'nullable', 'string', new Respectful, 'max:2000'],
             'bringEnabled' => ['sometimes', 'required', 'boolean'],
             'kittyEnabled' => ['sometimes', 'required', 'boolean'],
             'kittyUrl' => ['sometimes', 'nullable', 'url:https', 'max:255'],

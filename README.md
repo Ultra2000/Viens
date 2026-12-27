@@ -39,3 +39,16 @@ Liens de démo : `/c/k7x2` (invitation), `/c/r4cl` (sondage).
 `src/data/store.ts` garde tout en mémoire. Chaque fonction exportée
 (`createParty`, `respond`, `voteDates`, `useParties`…) correspond à un futur
 appel d'API : on les remplacera sans toucher aux écrans.
+
+## Mettre à jour le serveur
+
+```bash
+cd api
+php artisan migrate --force
+php artisan view:clear   # indispensable : sans lui, la version texte des e-mails modifiés reste l'ancienne
+```
+
+À renseigner en ligne : `LEGAL_EDITOR` et `PRIVACY_CONTACT` (pages légales, et adresse qui reçoit les signalements).
+
+Traiter les signalements : par le bouton de l'e-mail reçu, ou `php artisan moderation:link` pour ouvrir la liste.
+Ces liens donnent le droit de retirer un contenu et d'exclure quelqu'un : ne les partage pas.

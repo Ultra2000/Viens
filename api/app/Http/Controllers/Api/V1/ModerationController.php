@@ -19,7 +19,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Signaler un message ou une photo, et masquer quelqu'un. L'auteur n'est jamais prévenu.
+ * Signaler un message, une photo ou la soirée elle-même, et masquer quelqu'un. L'auteur n'est jamais prévenu.
  * Pour bloquer quelqu'un de toute la soirée, c'est l'organisateur : PartyGuestController.
  */
 class ModerationController extends Controller
@@ -33,34 +33,41 @@ class ModerationController extends Controller
         $reason = $request->validate(['reason' => ['required', Rule::enum(ReportReason::class)]])['reason'];
         [$guest, $isHost] = $this->viewer($request, $party);
         $content = $this->content($request, $party, $guest, $isHost);
-        $isPhoto = $content instanceof PartyPhoto;
+        $isParty = $content instanceof Party;
+        $byHost = $isParty || $content->by_host;
 
-        if ($isHost ? $content->by_host : ($guest && $content->guest_id === $guest->id)) {
+        if ($isHost ? $byHost : ($guest && ! $isParty && $content->guest_id === $guest->id)) {
             throw ValidationException::withMessages(['id' => 'C’est le tien : tu peux le retirer.']);
         }
 
         $reporter = $isHost ? 'host' : ($guest ? "guest:{$guest->id}" : null);
         // Un seul par personne et par contenu ; ceux qui n'ont que le lien (reporter nul) comptent pour une personne.
         $report = Report::firstOrCreate([
-            'subject' => $isPhoto ? Report::PHOTO : Report::MESSAGE,
+            'subject' => $request->input('type'),
             'subject_id' => (string) $content->getKey(),
             'reporter' => $reporter,
         ], [
             'party_id' => $party->id,
-            'author_name' => $content->author_name,
-            'by_host' => $content->by_host,
-            'excerpt' => $isPhoto ? null : $content->body,
+            'author_name' => $isParty ? $party->host->name : $content->author_name,
+            'author_user_id' => $byHost ? $party->user_id : $content->guest?->user_id,
+            'author_guest_id' => $byHost ? null : $content->guest_id,
+            'by_host' => $byHost,
+            'excerpt' => match (true) {
+                $isParty => trim("{$party->title}\n{$party->description}"),
+                $content instanceof PartyPhoto => null,
+                default => $content->body,
+            },
             'reason' => $reason,
         ]);
 
         if ($report->wasRecentlyCreated) {
-            if (! $isHost && ! $content->by_host) {
+            if (! $isHost && ! $byHost) {
                 Activity::reported($party, $report);
             }
 
             $contact = config('app.legal.contact');
             if ($contact) {
-                dispatch(fn () => rescue(fn () => Mail::to($contact)->send(new ReportMail($report, $isPhoto ? $content->url() : null))))->afterResponse();
+                dispatch(fn () => rescue(fn () => Mail::to($contact)->send(new ReportMail($report))))->afterResponse();
             }
         }
 
@@ -74,6 +81,7 @@ class ModerationController extends Controller
     {
         [$guest, $isHost] = $this->viewer($request, $party);
         abort_unless($guest, Response::HTTP_FORBIDDEN, $isHost ? 'Tu organises : retire plutôt cette personne de la liste.' : 'Réponds d’abord à l’invitation.');
+        // La soirée n'a pas de guest_id : on ne masque pas l'organisateur.
         $authorId = $this->content($request, $party, $guest, false)->guest_id;
 
         if (! $authorId || $authorId === $guest->id) {
@@ -96,10 +104,14 @@ class ModerationController extends Controller
     }
 
     /**
-     * Le message (pour un membre de la discussion) ou la photo (pour qui a le lien) dont on parle.
+     * Le message (pour un membre de la discussion), la photo ou la soirée (pour qui a le lien) dont on parle.
      */
-    private function content(Request $request, Party $party, ?Guest $guest, bool $isHost): ChatMessage|PartyPhoto
+    private function content(Request $request, Party $party, ?Guest $guest, bool $isHost): ChatMessage|PartyPhoto|Party
     {
+        if ($request->input('type') === Report::PARTY) {
+            return $party;
+        }
+
         $data = $request->validate([
             'type' => ['required', Rule::in([Report::MESSAGE, Report::PHOTO])],
             'id' => ['required', 'string', 'max:26'],

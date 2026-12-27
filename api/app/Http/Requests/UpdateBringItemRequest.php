@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\BringItem;
+use App\Rules\Respectful;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
@@ -24,7 +25,7 @@ class UpdateBringItemRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'label' => ['sometimes', 'required', 'string', 'max:60'],
+            'label' => ['sometimes', 'required', 'string', new Respectful, 'max:60'],
             'quantity' => ['sometimes', 'required', 'integer', 'min:1', 'max:'.BringItem::MAX_QUANTITY],
         ];
     }

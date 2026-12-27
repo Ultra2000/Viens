@@ -9,8 +9,10 @@ use App\Models\GiftParticipant;
 use App\Models\MagicLink;
 use App\Models\PartyBlock;
 use App\Models\PotContribution;
+use App\Models\Report;
 use App\Models\User;
 use App\Models\WishItem;
+use App\Rules\Respectful;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -33,7 +35,7 @@ class AuthController extends Controller
     public function device(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:40'],
+            'name' => ['required', 'string', new Respectful, 'max:40'],
         ]);
 
         $user = User::create(['name' => trim($validated['name'])]);
@@ -128,6 +130,10 @@ class AuthController extends Controller
     {
         $existing = User::where('email', $link->email)->first();
 
+        if ($existing?->isSuspended()) {
+            throw ValidationException::withMessages(['code' => 'Ce compte est fermé : il n’a pas respecté les conditions d’utilisation.']);
+        }
+
         if ($existing) {
             if ($device && $device->isNot($existing)) {
                 $this->mergeInto($device, $existing);
@@ -171,6 +177,7 @@ class AuthController extends Controller
         GiftParticipant::query()->whereBelongsTo($from)->update(['user_id' => $to->id]);
         PotContribution::query()->where('user_id', $from->id)->update(['user_id' => $to->id]);
         PartyBlock::query()->where('user_id', $from->id)->update(['user_id' => $to->id]);
+        Report::query()->where('author_user_id', $from->id)->update(['author_user_id' => $to->id]);
         WishItem::query()->where('reserver_user_id', $from->id)->update(['reserver_user_id' => $to->id]);
 
         $alreadyAnswered = $to->guestEntries()->pluck('party_id');

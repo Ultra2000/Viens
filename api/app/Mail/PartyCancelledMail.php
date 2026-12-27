@@ -14,6 +14,7 @@ class PartyCancelledMail extends Mailable
 {
     use Queueable;
 
+    /** @param  string  $hostName  l'organisateur, ou l'app si l'éditeur a supprimé la soirée */
     public function __construct(public string $title, public string $hostName, public ?string $when) {}
 
     public function envelope(): Envelope

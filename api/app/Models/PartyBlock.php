@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 #[Hidden(['token_hash'])]
 class PartyBlock extends Model
 {
-    /** Celui qui fait la requête est-il bloqué de cette soirée ? */
+    /** Celui qui fait la requête est-il bloqué de cette soirée, ou exclu de l'app ? */
     public static function concerns(Party $party, Request $request): bool
     {
         $token = $request->header('X-Guest-Token');
@@ -23,6 +23,11 @@ class PartyBlock extends Model
 
         if ((! $token && ! $userId) || $userId === $party->user_id) {
             return false;
+        }
+
+        // Exclu par l'éditeur : son compte est fermé, mais son téléphone garde le jeton de sa réponse.
+        if ($token && $party->guests()->where('token_hash', hash('sha256', $token))->whereHas('user', fn ($query) => $query->whereNotNull('suspended_at'))->exists()) {
+            return true;
         }
 
         return $party->blocks()

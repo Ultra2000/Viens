@@ -1,37 +1,7 @@
-@php
-    $app = config('app.name');
-    $editor = config('app.legal.editor');
-    $contact = config('app.legal.contact');
-@endphp
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Confidentialité · {{ $app }}</title>
-<style>
-    :root { color-scheme: light; }
-    body { margin: 0; background: #F6F3FF; color: #17132A; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
-    main { max-width: 680px; margin: 0 auto; padding: 32px 20px 64px; }
-    .brand { font-weight: 800; font-size: 22px; letter-spacing: -0.5px; }
-    h1 { font-size: 32px; line-height: 1.15; margin: 24px 0 8px; letter-spacing: -0.5px; }
-    h2 { font-size: 20px; margin: 36px 0 8px; }
-    .lead { font-size: 18px; }
-    .muted { color: #5B5670; font-size: 14px; }
-    .card { background: #fff; border: 2px solid #17132A; border-radius: 18px; padding: 4px 18px; margin: 16px 0; }
-    .card.lime { background: #D4F25A; }
-    ul { padding-left: 20px; }
-    li { margin: 4px 0; }
-    .todo { background: #FFE1EA; border: 2px dashed #B3261E; border-radius: 8px; padding: 0 6px; color: #B3261E; font-weight: 700; }
-    a { color: #5B3FD9; }
-</style>
-</head>
-<body>
-<main>
-    <div class="brand">{{ $app }}</div>
-
+@php($app = config('app.name'))
+<x-page title="Confidentialité">
     <h1>Ce que {{ $app }} garde, et pourquoi</h1>
-    <p class="muted">Dernière mise à jour : 27 décembre 2026</p>
+    <p class="muted">Dernière mise à jour : 28 décembre 2026</p>
 
     <div class="card lime">
         <p class="lead"><strong>En bref :</strong> on garde juste ce qu'il faut pour que ta soirée marche. Pas de pub, pas de revente, pas de pistage. Tes invités peuvent répondre sans appli ni compte. Et tu peux tout supprimer depuis ton profil.</p>
@@ -39,10 +9,8 @@
 
     <h2>Qui s'occupe de tes données</h2>
     <p>
-        {{ $app }} est édité par
-        @if ($editor) <strong>{{ $editor }}</strong>@else <span class="todo">[nom de l'éditeur à compléter]</span>@endif.
-        Pour toute question sur tes données :
-        @if ($contact) <a href="mailto:{{ $contact }}">{{ $contact }}</a>@else <span class="todo">[adresse de contact à compléter]</span>@endif.
+        {{ $app }} est édité par <x-editor part="name" />.
+        Pour toute question sur tes données : <x-editor part="contact" />.
     </p>
 
     <h2>Ce qu'on garde</h2>
@@ -71,7 +39,7 @@
     </ul>
 
     <h2>Signaler, masquer, bloquer</h2>
-    <p>Tu peux signaler un message ou une photo : l'organisateur est prévenu, sans savoir par qui, et nous aussi. Tu peux masquer quelqu'un : tu ne vois plus ses messages ni ses photos, et il ne le sait pas. L'organisateur peut retirer un invité ou le bloquer ; on garde alors son prénom et de quoi reconnaître son appareil ou son compte, jusqu'au déblocage ou à la suppression de la soirée.</p>
+    <p>Tu peux signaler un message, une photo ou une soirée : on l'examine, et l'organisateur est prévenu, sans savoir par qui (sauf si c'est lui qu'on signale). Ce qui ne respecte pas nos <a href="{{ route('terms') }}">conditions d'utilisation</a> est retiré, et on peut fermer le compte de son auteur. Tu peux masquer quelqu'un : tu ne vois plus ses messages ni ses photos, et il ne le sait pas. L'organisateur peut retirer un invité ou le bloquer ; on garde alors son prénom et de quoi reconnaître son appareil ou son compte, jusqu'au déblocage ou à la suppression de la soirée.</p>
 
     <h2>Pourquoi</h2>
     <p>Uniquement pour faire marcher ce que tu utilises : afficher la soirée, prévenir les invités, envoyer les notifications que tu as acceptées. C'est l'exécution du service que tu demandes. Les e-mails ne servent qu'à la soirée concernée, avec un lien pour ne plus les recevoir. Jamais de pub.</p>
@@ -89,14 +57,14 @@
         <li>Ton compte et ce que tu as créé : jusqu'à ce que tu supprimes ton compte, ou l'élément.</li>
         <li>Les photos d'une soirée : un an après la date de la soirée, elles sont effacées. L'organisateur et les invités qui ont laissé leur e-mail sont prévenus un mois avant. Seules les photos que l'organisateur a mises dans l'album souvenir restent, jusqu'à la suppression de la soirée. La photo de l'affiche reste jusqu'à ce que l'organisateur la retire ou supprime la soirée.</li>
         <li>Une soirée, avec ses réponses et messages : jusqu'à ce que l'organisateur la supprime ou supprime son compte.</li>
-        <li>Les signalements, avec une copie du message signalé : un an.</li>
+        <li>Les signalements, avec une copie du texte signalé : un an.</li>
         <li>Les liens et codes de connexion par e-mail : ils ne marchent que 30 minutes, puis sont effacés à la demande suivante.</li>
     </ul>
 
     <h2>Tes droits</h2>
     <p>Tu peux consulter, corriger ou supprimer tes données, et t'opposer à leur utilisation.</p>
     <ul>
-        <li><strong>Supprimer ton compte</strong> : dans l'appli, Mon profil, puis « Supprimer mon compte ». Tes soirées, photos, tirages, listes et cadeaux communs sont effacés tout de suite. Tes réponses aux soirées des autres restent dans leur liste d'invités, mais détachées de ton compte et sans e-mail.</li>
+        <li><strong>Supprimer ton compte</strong> : dans l'appli, Mon profil, puis « Supprimer mon compte ». Ou, sans l'appli, <a href="{{ route('account.deletion') }}">sur cette page</a>. Tes soirées, photos, tirages, listes et cadeaux communs sont effacés tout de suite. Tes réponses aux soirées des autres restent dans leur liste d'invités, mais détachées de ton compte et sans e-mail.</li>
         <li><strong>Ne plus recevoir d'e-mails</strong> : le lien en bas de chaque e-mail.</li>
         <li><strong>Pour le reste</strong>, par exemple effacer une réponse donnée sans compte, écris-nous à l'adresse plus haut. On répond sous un mois.</li>
     </ul>
@@ -107,6 +75,4 @@
 
     <h2>Changements</h2>
     <p>Si cette page change sur un point important, on te le dira dans l'appli.</p>
-</main>
-</body>
-</html>
+</x-page>

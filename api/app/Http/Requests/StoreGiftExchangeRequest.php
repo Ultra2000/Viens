@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\Currency;
 use App\Enums\GiftTheme;
 use App\Models\GiftExchange;
+use App\Rules\Respectful;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -27,7 +28,7 @@ class StoreGiftExchangeRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => ['required', 'string', 'max:60'],
+            'title' => ['required', 'string', new Respectful, 'max:60'],
             'theme' => ['required', Rule::enum(GiftTheme::class)],
             'currency' => ['sometimes', Rule::enum(Currency::class)],
             'budget' => ['nullable', 'integer', 'min:1', 'max:'.$this->currency()->maxAmount()],
@@ -35,7 +36,7 @@ class StoreGiftExchangeRequest extends FormRequest
             'exchangeAt' => ['nullable', 'date'],
             'hostTakesPart' => ['required', 'boolean'],
             'participants' => ['required', 'array', 'max:'.GiftExchange::MAX_PARTICIPANTS],
-            'participants.*' => ['required', 'string', 'max:40'],
+            'participants.*' => ['required', 'string', new Respectful, 'max:40'],
             'exclusions' => ['nullable', 'array', 'max:20'],
             'exclusions.*' => ['array', 'size:2'],
             'exclusions.*.*' => ['required', 'string', 'max:40'],

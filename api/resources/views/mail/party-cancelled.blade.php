@@ -3,7 +3,7 @@
 
 {{ $hostName }} a annulé « {{ $title }} »{{ $when ? ", prévue {$when}" : '' }}.
 
-Le lien d'invitation ne marche plus, et ta réponse a été effacée. Pour en savoir plus, écris directement à {{ $hostName }}.
+Le lien d'invitation ne marche plus, et ta réponse a été effacée.{{ $hostName === config('app.name') ? ' Elle ne respectait pas nos conditions d’utilisation.' : " Pour en savoir plus, écris directement à {$hostName}." }}
 
 {{ config('app.name') }}
 

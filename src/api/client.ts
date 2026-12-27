@@ -11,6 +11,9 @@ export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:800
 /** La politique de confidentialité : une page publique servie par l'API (le même lien est donné aux stores). */
 export const PRIVACY_URL = `${API_URL.replace(/\/api\/v1$/, '')}/confidentialite`;
 
+/** Les conditions d'utilisation, au même endroit. */
+export const TERMS_URL = `${API_URL.replace(/\/api\/v1$/, '')}/conditions`;
+
 /** Écran de l'organisateur ouvert sans compte : ErrorScreen propose alors de se connecter. */
 export const SIGNED_OUT = 'Connecte-toi pour ouvrir cette page.';
 
@@ -54,10 +57,12 @@ export interface RequestOptions {
   wishToken?: string | null;
   /** Jeton de l'appareil d'un participant à un cadeau commun sans soirée. */
   potToken?: string | null;
+  /** En-têtes en plus (conditions acceptées). */
+  headers?: Record<string, string>;
 }
 
-export async function request<T>(path: string, { method = 'GET', body, token, guestToken, giftToken, giftKey, wishToken, potToken }: RequestOptions = {}): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' };
+export async function request<T>(path: string, { method = 'GET', body, token, guestToken, giftToken, giftKey, wishToken, potToken, headers: extra }: RequestOptions = {}): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json', ...extra };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
   if (guestToken) headers['X-Guest-Token'] = guestToken;

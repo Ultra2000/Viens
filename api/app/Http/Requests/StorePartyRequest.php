@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\PartyKind;
 use App\Enums\PosterColor;
 use App\Models\Party;
+use App\Rules\Respectful;
 use App\Support\PayNumber;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -28,20 +29,20 @@ class StorePartyRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => ['required', 'string', 'max:60'],
+            'title' => ['required', 'string', new Respectful, 'max:60'],
             'color' => ['required', Rule::enum(PosterColor::class)],
             'kind' => ['required', Rule::enum(PartyKind::class)],
             'poll' => ['required', 'boolean'],
             'dates' => ['required', 'array', 'min:1', 'max:10', Rule::when($this->boolean('poll'), ['min:2'], ['max:1'])],
             'dates.*' => ['required', 'date', 'after:now', 'distinct'],
-            'place' => ['nullable', 'string', 'max:120'],
-            'city' => ['nullable', 'string', 'max:120'],
-            'address' => ['nullable', 'string', 'max:255'],
+            'place' => ['nullable', 'string', new Respectful, 'max:120'],
+            'city' => ['nullable', 'string', new Respectful, 'max:120'],
+            'address' => ['nullable', 'string', new Respectful, 'max:255'],
             'addressApproval' => ['sometimes', 'boolean'],
-            'description' => ['nullable', 'string', 'max:2000'],
+            'description' => ['nullable', 'string', new Respectful, 'max:2000'],
             'bringEnabled' => ['required', 'boolean'],
             'items' => ['nullable', 'array', 'max:20'],
-            'items.*' => ['required', 'string', 'max:60', 'distinct'],
+            'items.*' => ['required', 'string', new Respectful, 'max:60', 'distinct'],
             'kittyEnabled' => ['required', 'boolean'],
             'kittyUrl' => ['nullable', 'url:https', 'max:255'],
             ...PayNumber::rules('kittyPhone', 'kittyNetwork'),

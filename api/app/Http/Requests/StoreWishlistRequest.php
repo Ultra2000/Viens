@@ -6,6 +6,7 @@ use App\Enums\Currency;
 use App\Enums\PosterColor;
 use App\Enums\WishlistOccasion;
 use App\Models\Wishlist;
+use App\Rules\Respectful;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -29,11 +30,11 @@ class StoreWishlistRequest extends FormRequest
         $required = $creating ? 'required' : 'sometimes';
 
         return [
-            'title' => [$required, 'string', 'max:60'],
+            'title' => [$required, 'string', new Respectful, 'max:60'],
             'color' => [$required, Rule::enum(PosterColor::class)],
             'occasion' => ['sometimes', Rule::enum(WishlistOccasion::class)],
             'occasionOn' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
-            'note' => ['sometimes', 'nullable', 'string', 'max:280'],
+            'note' => ['sometimes', 'nullable', 'string', new Respectful, 'max:280'],
             ...($creating ? [
                 'items' => ['sometimes', 'array', 'max:'.Wishlist::MAX_ITEMS],
                 'currency' => ['sometimes', Rule::enum(Currency::class)],

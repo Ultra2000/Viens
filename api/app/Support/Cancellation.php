@@ -34,20 +34,22 @@ final readonly class Cancellation
      * Ceux qui ont un compte reçoivent une notification, ceux qui ont laissé leur adresse un e-mail.
      * Les autres sont à prévenir par l'organisateur : toTell donne leurs prénoms.
      *
+     * @param  string|null  $by  qui annule, si ce n'est pas l'organisateur
      * @return array{told: int, toTell: list<string>}
      */
-    public function announce(): array
+    public function announce(?string $by = null): array
     {
+        $by ??= $this->host->name;
         $when = $this->party->starts_at ? GuestMail::formatDate($this->party->starts_at) : null;
         $userIds = $this->guests->pluck('user_id')->filter()->unique();
 
         if ($userIds->isNotEmpty()) {
-            Activity::partyCancelled($this->party, $this->host, $userIds, $when);
+            Activity::partyCancelled($this->party, $by, $userIds, $when);
         }
 
         GuestMail::deliverAll(
             $this->guests->pluck('email')->filter()->unique(),
-            new PartyCancelledMail($this->party->title, $this->host->name, $when),
+            new PartyCancelledMail($this->party->title, $by, $when),
         );
 
         [$told, $toTell] = $this->guests->partition(fn (Guest $guest): bool => $guest->user_id !== null || $guest->email !== null);

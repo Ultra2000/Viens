@@ -9,13 +9,19 @@ import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { ApiError, request } from '@/api/client';
 import { guestHeaders } from './store';
+import { termsHeader } from './terms';
 import type { Chat } from './types';
 
 /** Rythme du rechargement, discussion ouverte. */
 const REFRESH_MS = 4000;
 
 async function call(code: string, path = '', method: 'GET' | 'POST' | 'DELETE' = 'GET', body?: unknown) {
-  return request<Chat>(`/invitations/${code}/chat${path}`, { method, body, ...(await guestHeaders(code)) });
+  return request<Chat>(`/invitations/${code}/chat${path}`, {
+    method,
+    body,
+    ...(await guestHeaders(code)),
+    headers: method === 'POST' ? await termsHeader() : undefined,
+  });
 }
 
 export function useChat(code: string | undefined) {

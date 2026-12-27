@@ -286,14 +286,14 @@ class Activity
      *
      * @param  Collection<int, int>  $userIds
      */
-    public static function partyCancelled(Party $party, User $host, Collection $userIds, ?string $when): void
+    public static function partyCancelled(Party $party, string $by, Collection $userIds, ?string $when): void
     {
         self::deliver(User::whereIn('id', $userIds)->get(), [
             'key' => "cancelled:{$party->id}",
             'kind' => 'message',
             'title' => "« {$party->title} » est annulée",
-            'detail' => $when ? "{$host->name} a annulé la soirée du {$when}" : "{$host->name} a annulé la soirée",
-            'actor' => self::actor($host->name, 'lime'),
+            'detail' => $when ? "{$by} a annulé la soirée du {$when}" : "{$by} a annulé la soirée",
+            'actor' => self::actor($by, 'lime'),
             'href' => '/',
         ]);
     }

@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\Currency;
+use App\Rules\Respectful;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -32,7 +33,7 @@ class WishItemRequest extends FormRequest
     public static function itemRules(string $required = 'required', string $prefix = '', Currency $currency = Currency::Euro): array
     {
         return [
-            "{$prefix}label" => [$required, 'string', 'max:80'],
+            "{$prefix}label" => [$required, 'string', new Respectful, 'max:80'],
             "{$prefix}url" => ['sometimes', 'nullable', 'url:http,https', 'max:500'],
             "{$prefix}price" => ['sometimes', 'nullable', 'integer', 'min:1', 'max:'.$currency->maxTotal()],
         ];

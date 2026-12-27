@@ -7,6 +7,10 @@ import { T } from './T';
 export interface SheetAction {
   label: string;
   destructive?: boolean;
+  /** Le choix attendu, mis en avant. */
+  primary?: boolean;
+  /** La feuille reste ouverte (« Lire les conditions »). */
+  stay?: boolean;
   /** Ce que fait le choix, une fois la feuille refermée… */
   run?: () => void;
   /** … ou la feuille suivante : une précision, une confirmation. */
@@ -33,6 +37,10 @@ export function useActionSheet({ inline = false }: { inline?: boolean } = {}) {
   function pick(action: SheetAction) {
     if (action.next) {
       setSheet(action.next);
+      return;
+    }
+    if (action.stay) {
+      action.run?.();
       return;
     }
     close();
@@ -62,7 +70,7 @@ function SheetBody({ sheet, onPick, onClose }: { sheet: Sheet; onPick: (action: 
           {sheet.text ? <T variant="body" color={colors.inkSoft}>{sheet.text}</T> : null}
         </View>
         {sheet.actions.map((action) => (
-          <SheetButton key={action.label} label={action.label} color={action.destructive ? colors.danger : colors.ink} onPress={() => onPick(action)} />
+          <SheetButton key={action.label} label={action.label} color={action.primary ? colors.surface : action.destructive ? colors.danger : colors.ink} primary={action.primary} onPress={() => onPick(action)} />
         ))}
         <SheetButton label="Annuler" color={colors.inkMuted} plain onPress={onClose} />
       </View>
@@ -70,12 +78,12 @@ function SheetBody({ sheet, onPick, onClose }: { sheet: Sheet; onPick: (action: 
   );
 }
 
-function SheetButton({ label, color, plain, onPress }: { label: string; color: string; plain?: boolean; onPress: () => void }) {
+function SheetButton({ label, color, plain, primary, onPress }: { label: string; color: string; plain?: boolean; primary?: boolean; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => [styles.button, plain && { borderColor: 'transparent' }, pressed && { backgroundColor: colors.ground }]}
+      style={({ pressed }) => [styles.button, plain && { borderColor: 'transparent' }, pressed && { backgroundColor: colors.ground }, primary && { backgroundColor: colors.ink, opacity: pressed ? 0.8 : 1 }]}
     >
       <T variant="label" color={color} style={{ fontSize: 16, lineHeight: 22, textAlign: 'center' }}>{label}</T>
     </Pressable>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\Respectful;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -22,7 +23,7 @@ class StorePartyMessageRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'body' => ['required', 'string', 'max:500'],
+            'body' => ['required', 'string', new Respectful, 'max:500'],
             // « came » : un remerciement, notifié seulement à ceux qui sont venus.
             'audience' => ['sometimes', Rule::in(['all', 'came'])],
         ];

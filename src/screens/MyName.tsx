@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { T, TextField } from '@/components';
 import { useSession } from '@/data/session';
 import { colors } from '@/theme';
+import { TermsNote } from './TermsNote';
 
 /**
  * Le prénom avec lequel je réponds sur un lien : celui déjà donné, sinon celui de mon compte.
@@ -12,23 +13,26 @@ export function useMyName(given?: string) {
   const account = useSession().user?.name;
   const known = given || account || '';
   const [typed, setTyped] = useState<string | null>(null);
-  return { name: typed ?? known, asking: typed !== null || !known, setName: setTyped };
+  return { name: typed ?? known, asking: typed !== null || !known, isNew: !known, setName: setTyped };
 }
 
 export function MyNameField({ me }: { me: ReturnType<typeof useMyName> }) {
   if (me.asking) {
     return (
-      <TextField
-        label="Ton prénom"
-        value={me.name}
-        onChangeText={me.setName}
-        placeholder="Ex. Sarah"
-        autoCapitalize="words"
-        autoComplete="given-name"
-        textContentType="givenName"
-        returnKeyType="done"
-        maxLength={40}
-      />
+      <View style={{ gap: 6 }}>
+        <TextField
+          label="Ton prénom"
+          value={me.name}
+          onChangeText={me.setName}
+          placeholder="Ex. Sarah"
+          autoCapitalize="words"
+          autoComplete="given-name"
+          textContentType="givenName"
+          returnKeyType="done"
+          maxLength={40}
+        />
+        {me.isNew ? <TermsNote doing="répondant" /> : null}
+      </View>
     );
   }
   return (

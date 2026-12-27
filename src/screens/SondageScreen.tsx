@@ -12,6 +12,7 @@ import { AccountNote, GuestPushPrompt } from './GuestAccount';
 import { HostMessages } from './HostMessages';
 import { MyNameField, useMyName } from './MyName';
 import { PublicBack } from './PublicBack';
+import { ReportParty } from './ReportParty';
 import { FormError } from './StateViews';
 
 /** 5 · Sondage de dates (vue invité) */
@@ -169,6 +170,8 @@ export function SondageScreen({ code, invitation }: { code: string; invitation: 
           {`le ${formatDay(best.at).split(' ')[1]} a la cote !`}
         </HandNote>
       ) : null}
+
+      {invitation.isHost ? null : <ReportParty code={code} />}
     </Screen>
   );
 }
