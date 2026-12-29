@@ -40,7 +40,7 @@ Compte trois à quatre minutes. Le fichier est dans `dist`.
    bash ~/kichill/installer.sh && rm -rf ~/kichill-nouveau ~/kichill-*.zip
    ```
 
-5. **Tâches cron** : ajoute celle-ci, chaque minute. Elle prévient avant l'effacement des photos, puis les efface.
+5. **Tâches cron** : ajoute celle-ci, chaque minute. Elle rappelle les soirées la veille, prévient avant l'effacement des photos, puis les efface.
 
    ```bash
    cd ~/kichill/api && php artisan schedule:run > /dev/null 2>&1

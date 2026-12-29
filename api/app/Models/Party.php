@@ -72,6 +72,7 @@ class Party extends Model
             'kitty_enabled' => 'boolean',
             'address_approval' => 'boolean',
             'photos_warned_at' => 'datetime',
+            'reminded_at' => 'datetime',
             'gift_enabled' => 'boolean',
             'gift_goal' => 'integer',
             'gift_surprise' => 'boolean',
@@ -90,6 +91,18 @@ class Party extends Model
             $party->link ??= self::newLink();
             $party->code ??= self::uniqueCode();
         });
+
+        // Reportée à un autre jour après le rappel de la veille : il repartira la veille de la nouvelle date.
+        static::updating(function (Party $party): void {
+            if ($party->reminded_at && $party->isDirty('starts_at') && ! self::sameDay($party->getOriginal('starts_at'), $party->starts_at)) {
+                $party->reminded_at = null;
+            }
+        });
+    }
+
+    private static function sameDay(?CarbonInterface $a, ?CarbonInterface $b): bool
+    {
+        return $a?->copy()->setTimezone('Europe/Paris')->toDateString() === $b?->copy()->setTimezone('Europe/Paris')->toDateString();
     }
 
     /** Longueur de l'identifiant du lien : 31^20, soit environ 2^99 possibilités. */

@@ -42,7 +42,7 @@
     <p>Tu peux signaler un message, une photo ou une soirée : on l'examine, et l'organisateur est prévenu, sans savoir par qui (sauf si c'est lui qu'on signale). Ce qui ne respecte pas nos <a href="{{ route('terms') }}">conditions d'utilisation</a> est retiré, et on peut fermer le compte de son auteur. Tu peux masquer quelqu'un : tu ne vois plus ses messages ni ses photos, et il ne le sait pas. L'organisateur peut retirer un invité ou le bloquer ; on garde alors son prénom et de quoi reconnaître son appareil ou son compte, jusqu'au déblocage ou à la suppression de la soirée.</p>
 
     <h2>Pourquoi</h2>
-    <p>Uniquement pour faire marcher ce que tu utilises : afficher la soirée, prévenir les invités, envoyer les notifications que tu as acceptées. C'est l'exécution du service que tu demandes. Les e-mails ne servent qu'à la soirée concernée, avec un lien pour ne plus les recevoir. Jamais de pub.</p>
+    <p>Uniquement pour faire marcher ce que tu utilises : afficher la soirée, prévenir les invités et la leur rappeler la veille, envoyer les notifications que tu as acceptées. C'est l'exécution du service que tu demandes. Les e-mails ne servent qu'à la soirée concernée, avec un lien pour ne plus les recevoir. Jamais de pub.</p>
 
     <h2>Avec qui c'est partagé</h2>
     <p>Personne ne nous achète tes données. Seuls quelques prestataires techniques nous aident à faire tourner le service, sans pouvoir s'en servir pour eux-mêmes :</p>

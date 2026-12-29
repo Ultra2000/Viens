@@ -32,7 +32,7 @@ export function PushPrompt({ why, whyDenied }: { why: string; whyDenied: string 
 export function GuestPushPrompt() {
   return (
     <PushPrompt
-      why="Une notification si la date ou le lieu change, et quand on t’écrit."
+      why="Une notification la veille, si la date ou le lieu change, et quand on t’écrit."
       whyDenied="Réactive-les dans les réglages du téléphone pour suivre la soirée."
     />
   );

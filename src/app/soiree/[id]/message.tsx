@@ -130,7 +130,7 @@ function Formulaire({ party, thanks }: { party: Party; thanks: boolean }) {
         </View>
       ) : thanks ? null : (
         <T variant="body" color={colors.inkMuted}>
-          Pas encore de message. Un changement d’heure, un truc à apporter, un rappel la veille : c’est ici.
+          Pas encore de message. Un changement d’heure, un truc à apporter : c’est ici. Le rappel de la veille, lui, part tout seul.
         </T>
       )}
     </Screen>

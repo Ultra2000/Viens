@@ -25,7 +25,7 @@ use Illuminate\Support\Str;
 
 /**
  * Prévient l'organisateur de ce qui se passe sur ses soirées, ses tirages et ses listes d'envies,
- * et les invités qui ont un compte quand l'organisateur les relance ou leur écrit.
+ * et les invités qui ont un compte quand l'organisateur les relance ou leur écrit, ou la veille de la soirée.
  *
  * Règles : on ne prévient jamais quelqu'un de ses propres actions, et quand la même personne
  * refait la même chose peu après (elle change d'avis), la ligne non lue est remplacée
@@ -236,6 +236,35 @@ class Activity
         self::deliver($users, [...$reminder, 'kind' => 'message', 'actor' => self::actor($from->name, 'lime')]);
 
         return $users->pluck('id')->all();
+    }
+
+    /**
+     * Le rappel de la veille, aux invités qui ont un compte. Pas d'heure : l'app la montre dans le fuseau du téléphone.
+     *
+     * @param  Collection<int, Guest>  $guests
+     */
+    public static function partyTomorrow(Party $party, Collection $guests): void
+    {
+        $place = collect([$party->place, $party->city])->filter()->unique()->join(', ');
+
+        $guests->whereNotNull('user_id')
+            ->groupBy(function (Guest $guest) use ($party): string {
+                $bring = $guest->rsvp === Rsvp::Yes ? $guest->bringSummary() : null;
+
+                return match (true) {
+                    $guest->rsvp !== Rsvp::Yes => "Tu viens ? {$party->host->name} attend ta réponse",
+                    $bring !== null => "Tu ramènes : {$bring}",
+                    default => '',
+                };
+            })
+            ->each(fn (Collection $same, string $detail) => self::deliver(User::whereIn('id', $same->pluck('user_id')->unique())->get(), [
+                'key' => "tomorrow:{$party->id}",
+                'kind' => 'message',
+                'title' => "C’est demain : {$party->title}",
+                'detail' => $detail ?: ($place ?: "{$party->host->name} t’attend"),
+                'actor' => self::actor($party->host->name, 'lime'),
+                'href' => "/c/{$party->link}",
+            ]));
     }
 
     /**
