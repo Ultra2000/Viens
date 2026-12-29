@@ -1,14 +1,7 @@
 import { useState } from 'react';
+import { listNames } from './format';
 import { confirmAction } from './notify';
 import type { ReminderResult } from './store';
-
-/** « Tom », « Tom et Lina », « Tom, Lina et 3 autres » */
-function listNames(names: string[]) {
-  if (names.length <= 3) {
-    return names.length > 1 ? `${names.slice(0, -1).join(', ')} et ${names[names.length - 1]}` : names[0];
-  }
-  return `${names.slice(0, 2).join(', ')} et ${names.length - 2} autres`;
-}
 
 function summary({ sent, recent, withoutAccount }: ReminderResult) {
   return [

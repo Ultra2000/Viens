@@ -108,6 +108,14 @@ export function de(name: string) {
   return /^([aeiouœæ]|y(?![aeiou]))/.test(first) ? `d’${name}` : `de ${name}`;
 }
 
+/** « Tom », « Tom et Lina », « Tom, Lina et 3 autres » */
+export function listNames(names: string[]) {
+  if (names.length <= 3) {
+    return names.length > 1 ? `${names.slice(0, -1).join(', ')} et ${names[names.length - 1]}` : names[0];
+  }
+  return `${names.slice(0, 2).join(', ')} et ${names.length - 2} autres`;
+}
+
 export function initials(name: string) {
   const parts = name.trim().split(/\s+/);
   const s = parts.length > 1 ? parts[0][0] + parts[1][0] : name.trim().slice(0, 2);

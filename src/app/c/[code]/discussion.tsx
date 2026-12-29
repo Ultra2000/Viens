@@ -5,6 +5,7 @@ import { ApiError } from '@/api/client';
 import { Avatar, Button, Icon, IconButton, Screen, T, useActionSheet, type SheetAction } from '@/components';
 import { de } from '@/data/format';
 import { useChat } from '@/data/chat';
+import { chatRows, eventsSummary } from '@/data/chatRows';
 import { blockAction, blockGuest, hideAction, hideAuthor, reportAction, reportContent } from '@/data/moderation';
 import { notify } from '@/data/notify';
 import { withTerms } from '@/data/terms';
@@ -205,7 +206,7 @@ function ChatView({
             <TextInput
               value={text}
               onChangeText={setText}
-              placeholder="Écris à tout le monde…"
+              placeholder="Écris à tous…"
               placeholderTextColor={colors.placeholder}
               accessibilityLabel="Ton message"
               multiline
@@ -252,24 +253,46 @@ function ChatView({
       ) : null}
 
       <View accessibilityRole="list" accessibilityLabel="Messages" style={{ gap: 10 }}>
-        {chat.messages.map((m) => (
-          <Message key={m.id} message={m} onActions={() => openActions(m)} onVote={(optionId) => run(() => actions.vote(m.id, optionId), 'Vote non enregistré')} />
-        ))}
+        {chatRows(chat.messages).map((row) => {
+          if ('events' in row) return <Events key={row.id} events={row.events} />;
+          const m = row.message;
+          return <Message key={row.id} message={m} onActions={() => openActions(m)} onVote={(optionId) => run(() => actions.vote(m.id, optionId), 'Vote non enregistré')} />;
+        })}
       </View>
       {sheet.node}
     </Screen>
   );
 }
 
-function Message({ message, onActions, onVote }: { message: ChatMessage; onActions: () => void; onVote: (optionId: string) => void }) {
-  if (message.kind === 'event') {
-    return (
-      <View style={styles.event}>
-        <T variant="small" color={colors.inkMuted}>{message.body}</T>
-      </View>
-    );
-  }
+/** Les réponses arrivées à la suite : résumées, et le détail d'un appui. */
+function Events({ events }: { events: ChatMessage[] }) {
+  const [open, setOpen] = useState(false);
+  const summary = eventsSummary(events);
+  const lines = open ? events.map((e) => e.body) : summary;
+  const body = lines.map((line, i) => (
+    <T key={i} variant="small" color={colors.inkMuted} style={{ textAlign: 'center' }}>{line}</T>
+  ));
 
+  if (events.length === 1) return <View style={styles.event}>{body}</View>;
+  return (
+    <Pressable
+      onPress={() => setOpen((o) => !o)}
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityLabel={lines.join('. ')}
+      accessibilityHint={open ? 'Résumer les réponses' : 'Voir chaque réponse'}
+      accessibilityState={{ expanded: open }}
+      style={({ pressed }) => [styles.event, styles.events, pressed && { opacity: 0.7 }]}
+    >
+      <View style={{ flexShrink: 1 }}>{body}</View>
+      <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}>
+        <Icon name="chevronRight" size={14} strokeWidth={2.2} color={colors.inkMuted} />
+      </View>
+    </Pressable>
+  );
+}
+
+function Message({ message, onActions, onVote }: { message: ChatMessage; onActions: () => void; onVote: (optionId: string) => void }) {
   if (message.kind === 'poll' && message.poll) {
     const poll = message.poll;
     return (
@@ -437,6 +460,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 4,
   },
+  events: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '90%', borderRadius: 16, paddingVertical: 6 },
   theirs: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, maxWidth: '82%' },
   bubble: { paddingHorizontal: 12, paddingVertical: 8 },
   other: {
