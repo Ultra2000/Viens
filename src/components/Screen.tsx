@@ -40,6 +40,8 @@ export interface ScreenProps {
   stickToBottom?: boolean;
   /** Quand cette valeur change, on descend tout en bas (après un envoi de ma part). */
   endKey?: number;
+  /** Par-dessus tout l'écran, sans défiler (confettis). */
+  overlay?: ReactNode;
 }
 
 /** En deçà de cette distance du bas, on considère qu'on est « en bas ». */
@@ -48,8 +50,11 @@ const BOTTOM_SLACK = 80;
 /** Marge laissée entre le champ actif et le haut du clavier (ou du pied). */
 const FOCUS_MARGIN = 16;
 
-/** Entre le pied et le menu : le bouton « + » dépasse de 22 px au-dessus de la barre. */
-const ABOVE_MENU = 32;
+/** Entre le contenu et le menu des onglets : son bouton « + » dépasse de 22 px au-dessus de la barre. */
+const ABOVE_TABS = 32;
+
+/** Entre le pied et le menu des autres écrans, où rien ne dépasse. */
+const ABOVE_MENU = 14;
 
 const ScreenContext = createContext<{ revealFocused: () => void }>({ revealFocused: () => {} });
 
@@ -67,7 +72,7 @@ const HIDE = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
  * et action principale collée en bas. Centré sur grand écran (web).
  * Quand le clavier s'ouvre, le pied remonte au-dessus et le champ actif reste visible.
  */
-export function Screen({ children, footer, gap = space[4], refreshControl, header, stickToBottom, endKey }: ScreenProps) {
+export function Screen({ children, footer, gap = space[4], refreshControl, header, stickToBottom, endKey, overlay }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const rootRef = useRef<HostInstance>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -83,9 +88,9 @@ export function Screen({ children, footer, gap = space[4], refreshControl, heade
   const inTabs = (useContext(BottomTabBarHeightContext) ?? 0) > 0;
   const menu = useScreenMenu();
   // Clavier ouvert : la zone de sécurité du bas est déjà cachée dessous.
-  const bottomPad = keyboardOpen ? 14 : menu || inTabs ? ABOVE_MENU : Math.max(insets.bottom, 14) + 14;
+  const bottomPad = keyboardOpen ? 14 : inTabs ? ABOVE_TABS : menu ? ABOVE_MENU : Math.max(insets.bottom, 14) + 14;
   // Hauteur réelle du pied (bouton seul, ou bouton + légende).
-  const [footerH, setFooterH] = useState(56 + 14 + bottomPad);
+  const [footerH, setFooterH] = useState(52 + 10 + bottomPad);
   // Lue au moment de défiler (hors rendu), d'où la ref.
   const hasFooter = !!footer;
   const footerHRef = useRef(0);
@@ -180,6 +185,7 @@ export function Screen({ children, footer, gap = space[4], refreshControl, heade
             <View style={styles.footerInner}>{footer}</View>
           </View>
         ) : null}
+        {overlay}
       </View>
       </WithMenu>
     </ScreenContext.Provider>
@@ -198,7 +204,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    paddingTop: 14,
+    paddingTop: 10,
     paddingHorizontal: space[5],
     backgroundColor: colors.ground,
   },

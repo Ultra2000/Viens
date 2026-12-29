@@ -33,10 +33,11 @@ export function RsvpPicker({ value, onChange, label = 'Ta réponse', inviting }:
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
             onPress={() => onChange(o.id)}
-            style={[
+            style={({ pressed }) => [
               styles.opt,
               inviting && !value && o.id === 'yes' && { backgroundColor: o.on },
               on && { backgroundColor: o.on, boxShadow: shadow.popSm },
+              pressed && styles.sunk,
             ]}
           >
             {on ? <Icon name="check" size={15} strokeWidth={3} /> : null}
@@ -64,4 +65,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  sunk: { transform: [{ translateX: 2 }, { translateY: 2 }], boxShadow: 'none' },
 });

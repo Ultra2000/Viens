@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { Link } from 'expo-router';
 import { ApiError } from '@/api/client';
-import { Avatar, Button, Card, EventPoster, Icon, partyMotif, RsvpPicker, Screen, T, TextField } from '@/components';
+import { Avatar, Button, Card, ConfettiBurst, EventPoster, Icon, partyMotif, PopIn, RsvpPicker, Screen, T, TextField } from '@/components';
 import { LITE_WEB } from '@/data/appLink';
 import { missingSummary } from '@/data/bring';
 import { placeLabel } from '@/data/format';
@@ -66,6 +66,7 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
   const [editing, setEditing] = useState(!invitation.me?.rsvp);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [celebrating, setCelebrating] = useState(false);
 
   const answered = !!invitation.me?.rsvp && !editing;
   const missing = missingSummary(invitation.items);
@@ -87,6 +88,7 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
 
   async function send() {
     if (!rsvp) return;
+    const wasComing = invitation.me?.rsvp === 'yes';
     setBusy(true);
     setError(null);
     try {
@@ -102,6 +104,7 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
       setBring(myChoices(updated));
       setProposals([]);
       setEditing(false);
+      if (rsvp === 'yes' && !wasComing) setCelebrating(true);
       // Dans l'app (la réponse a créé le compte si besoin) : proposer d'être prévenu de la suite.
       if (rsvp !== 'no' && !invitation.isHost) registerForPush({ ask: true });
     } catch (e) {
@@ -118,6 +121,7 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
   return (
     <Screen
       gap={16}
+      overlay={celebrating ? <ConfettiBurst onEnd={() => setCelebrating(false)} /> : null}
       footer={
         <View style={{ gap: 10 }}>
           {over && lite ? null : over ? (
@@ -162,19 +166,21 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
         </T>
       </View>
 
-      <EventPoster
-        title={invitation.title}
-        color={invitation.color}
-        photo={invitation.cover}
-        motif={partyMotif(invitation.kind)}
-        layout="stack"
-        height={240}
-        titleSize={44}
-        note={over ? 'c’était top !' : "t'es invité·e !"}
-        isHeading
-        pop
-        style={{ boxShadow: `5px 5px 0px ${colors.ink}`, borderRadius: 26 }}
-      />
+      <PopIn>
+        <EventPoster
+          title={invitation.title}
+          color={invitation.color}
+          photo={invitation.cover}
+          motif={partyMotif(invitation.kind)}
+          layout="stack"
+          height={240}
+          titleSize={44}
+          note={over ? 'c’était top !' : "t'es invité·e !"}
+          isHeading
+          pop
+          style={{ boxShadow: `5px 5px 0px ${colors.ink}`, borderRadius: 26 }}
+        />
+      </PopIn>
 
       <HostMessages host={invitation.host} messages={invitation.messages} accent={accent} />
 
@@ -337,7 +343,7 @@ export function InvitationScreen({ code, invitation }: { code: string; invitatio
                 maxLength={120}
               />
               <T variant="small" color={colors.inkMuted}>
-                Pour les changements d’heure, le code de l’immeuble et les photos. Jamais de pub.
+                Pour le rappel de la veille, les changements d’heure, le code de l’immeuble et les photos. Jamais de pub.
               </T>
             </View>
           ) : null}

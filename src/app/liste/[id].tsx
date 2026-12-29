@@ -74,14 +74,9 @@ function Gestion({ wishlist, loading, reload }: { wishlist: Wishlist; loading: b
       gap={14}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} tintColor={colors.ink} />}
       footer={
-        <View style={{ gap: 8 }}>
-          <Button variant="secondary" icon="link" href={`/l/${wishlist.code}`}>
-            Voir comme mes amis
-          </Button>
-          <Button icon="share" onPress={share} shadowColor={accent}>
-            Partager ma liste
-          </Button>
-        </View>
+        <Button icon="share" onPress={share} shadowColor={accent}>
+          Partager ma liste
+        </Button>
       }
     >
       <View style={styles.header}>
@@ -105,8 +100,8 @@ function Gestion({ wishlist, loading, reload }: { wishlist: Wishlist; loading: b
               {wishlist.shareUrl.replace(/^https?:\/\//, '')}
             </T>
           </View>
-          <Button variant="secondary" icon="share" onPress={share} style={{ borderRadius: radius.sm }}>
-            Partager
+          <Button variant="secondary" href={`/l/${wishlist.code}`} accessibilityLabel="Voir la liste comme mes amis" style={{ borderRadius: radius.sm }}>
+            Voir
           </Button>
         </View>
         <T variant="small" style={{ marginTop: 6 }}>

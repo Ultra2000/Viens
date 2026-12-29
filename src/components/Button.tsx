@@ -52,8 +52,8 @@ export function Button({
         variantStyle,
         block && styles.block,
         disabled && styles.disabled,
-        pressed && styles.pressed,
         style,
+        pressed && (variant === 'primary' ? [styles.sunk, { boxShadow: `1px 1px 0px ${shadowColor ?? colors.partyPink}` }] : styles.pressed),
       ]}
     >
       {icon ? <Icon name={icon} color={fg} size={variant === 'primary' ? 22 : 18} strokeWidth={2.2} /> : null}
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
     borderColor: colors.ink,
   },
   primary: {
-    height: 56,
+    height: 52,
     paddingHorizontal: 22,
     borderRadius: radius.lg,
     backgroundColor: colors.ink,
@@ -101,4 +101,6 @@ const styles = StyleSheet.create({
   block: { alignSelf: 'stretch' },
   disabled: { opacity: 0.45, boxShadow: 'none' },
   pressed: { opacity: 0.85, transform: [{ translateX: 1 }, { translateY: 1 }] },
+  /** Le bouton s'enfonce dans son ombre. */
+  sunk: { transform: [{ translateX: 3 }, { translateY: 3 }] },
 });

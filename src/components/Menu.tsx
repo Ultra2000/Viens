@@ -42,13 +42,19 @@ function sectionOf(route: string): MenuTab | null {
   return null;
 }
 
-/** Le menu du bas : Soirées · Cadeaux · (+) · Souvenirs · Moi. Le « + » ouvre « Créer… ». */
+/**
+ * Le menu du bas : Soirées · Cadeaux · (+) · Souvenirs · Moi. Le « + » ouvre « Créer… ».
+ * Il dépasse en noir dans les onglets. Ailleurs (quiet), il reste dans la barre, en couleur :
+ * le seul gros bouton noir du bas d'écran est alors l'action de la page.
+ */
 export function MenuBar({
   active,
+  quiet,
   onPress,
   onLayout,
 }: {
   active: MenuTab | null;
+  quiet?: boolean;
   onPress: (tab: MenuTab, href: Href) => void;
   onLayout?: (e: LayoutChangeEvent) => void;
 }) {
@@ -82,9 +88,10 @@ export function MenuBar({
           accessibilityRole="button"
           accessibilityLabel="Créer"
           onPress={() => router.push('/nouveau')}
-          style={({ pressed }) => [styles.create, pressed && { transform: [{ translateX: 2 }, { translateY: 2 }], boxShadow: 'none' }]}
+          hitSlop={quiet ? 6 : undefined}
+          style={({ pressed }) => [quiet ? styles.createQuiet : styles.create, pressed && styles.createPressed]}
         >
-          <Icon name="plus" size={28} strokeWidth={2.4} color={colors.surface} />
+          <Icon name="plus" size={quiet ? 22 : 28} strokeWidth={2.4} color={quiet ? colors.ink : colors.surface} />
         </Pressable>
         {items.slice(2)}
       </View>
@@ -115,7 +122,7 @@ export function WithMenu({ children }: { children: ReactNode }) {
   return (
     <View style={styles.frame}>
       <View style={{ flex: 1 }}>{children}</View>
-      {shown ? <MenuBar active={sectionOf(route)} onPress={(_tab, href) => router.dismissTo(href)} /> : null}
+      {shown ? <MenuBar quiet active={sectionOf(route)} onPress={(_tab, href) => router.dismissTo(href)} /> : null}
     </View>
   );
 }
@@ -166,4 +173,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     boxShadow: `3px 3px 0px ${colors.partyPink}`,
   },
+  createQuiet: {
+    width: 44,
+    height: 44,
+    marginTop: -3,
+    borderRadius: 15,
+    borderWidth: stroke,
+    borderColor: colors.ink,
+    backgroundColor: colors.lime,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  createPressed: { transform: [{ translateX: 2 }, { translateY: 2 }], boxShadow: 'none' },
 });
