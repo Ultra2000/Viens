@@ -19,7 +19,7 @@ const FEATURES: { icon: IconName; color: string; title: string; text: string }[]
 ];
 
 /**
- * 23 · Accueil, avant d'avoir un compte : rejoindre une soirée avec un code,
+ * 23 · Accueil du site, avant d'avoir un compte (l'app a le sien : AppHome) : rejoindre une soirée avec un code,
  * ou en organiser une (on demande alors le prénom). Puis ce que fait l'app, à essayer sur place.
  */
 export function HomeScreen() {

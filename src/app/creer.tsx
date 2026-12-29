@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Button, Card, CardRow, Chip, DatePicker, HandNote, Icon, IconButton, partyMotif, Screen, Stepper, Switch, T, TextField } from '@/components';
 import { currencyInfo, useMyCurrency } from '@/data/money';
 import { MAX_PLUS_ONES } from '@/data/parties';
+import { KINDS } from '@/data/partyKinds';
 import { formatPill, formatShort, upcomingWeekendEvenings } from '@/data/format';
 import { NO_PAYMENT, paymentBody, phoneIsValid } from '@/data/payment';
 import { registerForPush } from '@/data/push';
@@ -27,20 +28,12 @@ import {
   type PosterColor,
 } from '@/theme';
 
-const KINDS: { id: PartyKind; label: string; title: string }[] = [
-  { id: 'cremaillere', label: 'Crémaillère', title: 'Crémaillère' },
-  { id: 'anniv', label: "Anniv'", title: 'Mon anniv' },
-  { id: 'afterwork', label: 'Afterwork', title: 'Afterwork' },
-  { id: 'evjf', label: 'EVJF / EVG', title: 'EVJF' },
-  { id: 'bde', label: 'Soirée BDE', title: 'Soirée BDE' },
-];
-
 /** Dates d'un sondage, au plus (comme l'API). */
 const MAX_DATES = 10;
 
 const COLORS: PosterColor[] = ['pink', 'lime', 'lilac', 'tangerine'];
 
-/** Préremplissage quand on part d'une ancienne soirée (15 · « Organiser une nouvelle soirée »). */
+/** Préremplissage : un modèle de l'accueil (kind, color), ou une ancienne soirée (15 · « Organiser une nouvelle soirée »). */
 type FromParams = {
   from?: string;
   fromTitle?: string;
@@ -73,8 +66,10 @@ function Formulaire() {
   const from = useLocalSearchParams<FromParams>();
   const suggestions = useMemo(() => upcomingWeekendEvenings(3), []);
 
-  const [title, setTitle] = useState(from.title || 'Crémaillère');
-  const [kind, setKind] = useState<PartyKind>(KINDS.some((k) => k.id === from.kind) ? from.kind! : 'cremaillere');
+  /** Le type choisi avant d'arriver : un modèle de l'accueil, ou l'ancienne soirée. */
+  const model = KINDS.find((k) => k.id === from.kind) ?? KINDS[0];
+  const [title, setTitle] = useState(from.title || model.title);
+  const [kind, setKind] = useState<PartyKind>(model.id);
   const [color, setColor] = useState<PosterColor>(COLORS.includes(from.color!) ? from.color! : 'pink');
   const { data: source } = useParty(from.from);
   const [photo, setPhoto] = useState<PickedPhoto | null>(null);

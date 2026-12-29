@@ -42,6 +42,8 @@ export interface ScreenProps {
   endKey?: number;
   /** Par-dessus tout l'écran, sans défiler (confettis). */
   overlay?: ReactNode;
+  /** Le contenu occupe au moins toute la hauteur : un bloc en flex prend la place libre. */
+  fill?: boolean;
 }
 
 /** En deçà de cette distance du bas, on considère qu'on est « en bas ». */
@@ -72,7 +74,7 @@ const HIDE = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
  * et action principale collée en bas. Centré sur grand écran (web).
  * Quand le clavier s'ouvre, le pied remonte au-dessus et le champ actif reste visible.
  */
-export function Screen({ children, footer, gap = space[4], refreshControl, header, stickToBottom, endKey, overlay }: ScreenProps) {
+export function Screen({ children, footer, gap = space[4], refreshControl, header, stickToBottom, endKey, overlay, fill }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const rootRef = useRef<HostInstance>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -171,11 +173,12 @@ export function Screen({ children, footer, gap = space[4], refreshControl, heade
             scrolledOnce.current = true;
           }}
           contentContainerStyle={{
+            flexGrow: fill ? 1 : undefined,
             paddingTop: header ? space[3] : insets.top + space[5],
             paddingBottom: footer ? footerH + space[4] : bottomPad,
           }}
         >
-          <View style={[styles.column, { gap }]}>{children}</View>
+          <View style={[styles.column, { gap }, fill && { flexGrow: 1 }]}>{children}</View>
         </ScrollView>
         {footer ? (
           <View

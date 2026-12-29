@@ -1,16 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Avatar, AvatarStack, Chip, EventPoster, HandNote, Icon, PosterArt, RsvpPicker, T, type PosterMotif } from '@/components';
+import { Avatar, AvatarStack, Chip, EventPoster, HandNote, Icon, partyMotif, PosterArt, RsvpPicker, T, type PosterMotif } from '@/components';
+import { EXAMPLES } from '@/data/partyKinds';
 import type { Rsvp } from '@/data/types';
 import { colors, posterColors, radius, stroke, type PosterColor } from '@/theme';
-
-/** Des soirées d'exemple : toucher un type change l'affiche de l'étape 1 et l'invitation de l'étape 2. */
-const EXAMPLES: { label: string; title: string; color: PosterColor; motif: PosterMotif; when: string; bring: string }[] = [
-  { label: 'Anniv', title: 'Les 30 ans d’Inès', color: 'pink', motif: 'anniv', when: 'Samedi · 20h', bring: 'le gâteau' },
-  { label: 'Crémaillère', title: 'On pend la crémaillère', color: 'lime', motif: 'cremaillere', when: 'Vendredi · 19h30', bring: 'des chips' },
-  { label: 'Apéro', title: 'Apéro chez Inès', color: 'tangerine', motif: 'afterwork', when: 'Jeudi · 18h30', bring: 'deux bouteilles' },
-  { label: 'EVJF', title: 'Inès se marie', color: 'lilac', motif: 'love', when: 'Samedi · 14h', bring: 'la déco' },
-];
 
 const PHOTOS: { color: PosterColor; motif: PosterMotif; rotate: string }[] = [
   { color: 'lilac', motif: 'bde', rotate: '-5deg' },
@@ -18,7 +11,7 @@ const PHOTOS: { color: PosterColor; motif: PosterMotif; rotate: string }[] = [
   { color: 'pink', motif: 'anniv', rotate: '-2deg' },
 ];
 
-/** Accueil : « Une soirée, trois étapes », avec de vrais morceaux de l'app à toucher. Rien n'est envoyé. */
+/** Accueil : « Une soirée, trois étapes » (toucher un type change l'affiche de l'étape 1 et l'invitation de l'étape 2), avec de vrais morceaux de l'app à toucher. Rien n'est envoyé. */
 export function PartySteps() {
   const [picked, setPicked] = useState(0);
   const [rsvp, setRsvp] = useState<Rsvp>('yes');
@@ -46,7 +39,7 @@ export function PartySteps() {
             </Chip>
           ))}
         </View>
-        <EventPoster title={example.title} color={example.color} motif={example.motif} height={150} titleSize={32} />
+        <EventPoster title={example.title} color={example.color} motif={partyMotif(example.kind)} height={150} titleSize={32} />
       </Step>
 
       <Step n={2} title="Partage ton lien" text="Tes potes l’ouvrent et répondent, sans rien installer.">
