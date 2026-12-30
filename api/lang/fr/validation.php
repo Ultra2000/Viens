@@ -1,0 +1,82 @@
+<?php
+
+/*
+ * Les messages de validation, en français et sans jargon : l'app les affiche tels quels.
+ * Seulement les règles utilisées par l'API ; un écran qui a mieux à dire le fait dans sa requête (messages()).
+ */
+return [
+    'after' => 'Choisis une date plus tard.',
+    'array' => 'Ces informations sont incomplètes. Réessaie.',
+    'between' => [
+        'array' => 'Il en faut entre :min et :max.',
+        'file' => 'Ce fichier doit faire entre :min et :max Ko.',
+        'numeric' => 'Choisis un nombre entre :min et :max.',
+        'string' => 'Écris entre :min et :max caractères.',
+    ],
+    'boolean' => 'Réponds par oui ou par non.',
+    'date' => 'Cette date n’est pas valide.',
+    'date_format' => 'Cette date n’est pas valide.',
+    'digits' => 'Il faut :digits chiffres.',
+    'dimensions' => 'Cette image est trop petite ou trop grande.',
+    'distinct' => 'Il y a deux fois la même chose.',
+    'email' => 'Cette adresse e-mail n’a pas l’air valide.',
+    'enum' => 'Ce choix n’existe pas.',
+    'exists' => 'Ce choix n’existe plus.',
+    'file' => 'Ce fichier n’a pas pu être lu.',
+    'image' => 'Ce fichier n’est pas une image.',
+    'in' => 'Ce choix n’existe pas.',
+    'integer' => 'Écris un nombre entier.',
+    'max' => [
+        'array' => 'Pas plus de :max.',
+        'file' => 'Ce fichier est trop lourd (:max Ko maximum).',
+        'numeric' => 'Pas plus de :max.',
+        'string' => 'C’est trop long (:max caractères maximum).',
+    ],
+    'mimes' => 'Ce type de fichier n’est pas accepté.',
+    'min' => [
+        'array' => 'Il en faut au moins :min.',
+        'file' => 'Ce fichier est trop léger (:min Ko minimum).',
+        'numeric' => 'Pas moins de :min.',
+        'string' => 'C’est trop court (:min caractères minimum).',
+    ],
+    'present' => 'Il manque une information : :attribute.',
+    'regex' => 'Ce n’est pas le bon format.',
+    'required' => 'Il manque une information : :attribute.',
+    'required_with' => 'Il manque une information : :attribute.',
+    'required_without' => 'Il manque une information : :attribute.',
+    'size' => [
+        'array' => 'Il en faut :size.',
+        'file' => 'Ce fichier doit faire :size Ko.',
+        'numeric' => 'Il faut :size.',
+        'string' => 'Il faut :size caractères.',
+    ],
+    'string' => 'Écris du texte.',
+    'uploaded' => 'Ce fichier n’a pas pu être envoyé. Essaie avec un plus léger.',
+    'url' => 'Ce lien n’est pas valide, il doit commencer par https://.',
+
+    // Le nom d'un champ, quand un message le cite.
+    'attributes' => [
+        'address' => 'l’adresse',
+        'amount' => 'le montant',
+        'body' => 'le message',
+        'city' => 'la ville',
+        'code' => 'le code',
+        'color' => 'la couleur',
+        'currency' => 'la devise',
+        'dates' => 'la date',
+        'email' => 'l’adresse e-mail',
+        'for' => 'la personne à fêter',
+        'items' => 'les envies',
+        'kind' => 'le type de soirée',
+        'label' => 'le nom',
+        'name' => 'le prénom',
+        'occasion' => 'l’occasion',
+        'participants' => 'les participants',
+        'photo' => 'la photo',
+        'rsvp' => 'ta réponse',
+        'startsAt' => 'la date',
+        'theme' => 'le thème',
+        'title' => 'le nom',
+        'token' => 'le lien',
+    ],
+];

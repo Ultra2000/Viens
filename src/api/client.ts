@@ -23,6 +23,9 @@ const READ_TIMEOUT_MS = 30_000;
 /** Message par défaut de Laravel quand une limite est atteinte ; les nôtres sont en français. */
 const DEFAULT_LIMIT_MESSAGE = 'Too Many Attempts.';
 
+/** Message par défaut de Laravel pour ce qui appartient à quelqu'un d'autre : pour l'utilisateur, ça n'existe pas. */
+const DEFAULT_FORBIDDEN_MESSAGE = 'This action is unauthorized.';
+
 /** Le message d'une limite atteinte : celui du serveur s'il en donne un. */
 export function limitMessage(message: unknown) {
   return typeof message === 'string' && message && message !== DEFAULT_LIMIT_MESSAGE ? message : 'Doucement ! Réessaie dans une minute.';
@@ -96,7 +99,7 @@ export async function request<T>(path: string, { method = 'GET', body, token, gu
     const message =
       response.status === 401
         ? SIGNED_OUT
-        : response.status === 404
+        : response.status === 404 || data?.message === DEFAULT_FORBIDDEN_MESSAGE
         ? 'Introuvable.'
         : response.status === 429
           ? limitMessage(data?.message)

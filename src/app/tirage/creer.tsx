@@ -343,7 +343,10 @@ function Formulaire() {
           <AddField
             ref={nameInput}
             value={newName}
-            onChangeText={setNewName}
+            onChangeText={(v) => {
+              setNewName(v);
+              setError(null);
+            }}
             onAdd={addName}
             label="Prénom du participant"
             addLabel="Ajouter le participant"

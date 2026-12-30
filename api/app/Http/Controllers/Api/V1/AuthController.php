@@ -73,7 +73,7 @@ class AuthController extends Controller
     {
         $validated = $request->validate([
             'token' => ['required', 'string', 'size:64'],
-        ]);
+        ], ['token.*' => 'Ce lien de connexion est incomplet.']);
 
         $user = DB::transaction(function () use ($validated): ?User {
             $link = MagicLink::findValid($validated['token']);

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Button, Screen, T } from '@/components';
-import { verifyMagicLink } from '@/data/session';
+import { useSession, verifyMagicLink } from '@/data/session';
 import { resetStore } from '@/data/store';
 import { LoadingScreen } from '@/screens/StateViews';
 import { colors } from '@/theme';
@@ -11,7 +11,8 @@ import { colors } from '@/theme';
 export default function Connexion() {
   const router = useRouter();
   const { token } = useLocalSearchParams<{ token?: string }>();
-  const [error, setError] = useState<string | null>(token ? null : 'Ce lien de connexion est incomplet.');
+  const session = useSession();
+  const [failure, setFailure] = useState<string | null>(null);
 
   useEffect(() => {
     if (!token) return;
@@ -23,13 +24,15 @@ export default function Connexion() {
         router.replace('/');
       })
       .catch((e) => {
-        if (!cancelled) setError(e instanceof Error ? e.message : 'Lien invalide.');
+        if (!cancelled) setFailure(e instanceof Error ? e.message : 'Lien invalide.');
       });
     return () => {
       cancelled = true;
     };
   }, [token, router]);
 
+  // Page du site écrite d'avance : l'adresse n'est lue qu'une fois l'app démarrée. Pas de « Lien expiré » avant.
+  const error = session.status === 'loading' ? null : (failure ?? (token ? null : 'Ce lien de connexion est incomplet.'));
   if (!error) return <LoadingScreen />;
 
   return (

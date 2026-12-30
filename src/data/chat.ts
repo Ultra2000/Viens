@@ -8,6 +8,7 @@ import { useCallback, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { ApiError, request } from '@/api/client';
+import { useSession } from './session';
 import { guestHeaders } from './store';
 import { termsHeader } from './terms';
 import type { Chat } from './types';
@@ -32,6 +33,8 @@ export function useChat(code: string | undefined) {
   const stamp = useRef(0);
   /** Un rechargement ou une action est en route : on l'attend, sinon une connexion lente n'en verrait jamais aboutir aucun. */
   const pending = useRef(0);
+  /** Ouverte par une notification, l'app relit d'abord le compte : sans lui, l'hôte passerait pour un inconnu. */
+  const ready = useSession().status !== 'loading';
 
   const refresh = useCallback(() => {
     if (!code || (pending.current && pending.current === stamp.current)) return;
@@ -65,6 +68,7 @@ export function useChat(code: string | undefined) {
 
   useFocusEffect(
     useCallback(() => {
+      if (!ready) return;
       refresh();
       const timer = setInterval(() => {
         if (AppState.currentState === 'active') refresh();
@@ -78,7 +82,7 @@ export function useChat(code: string | undefined) {
         // Écran quitté, ou autre soirée : ce qui arrive encore ne compte plus.
         stamp.current++;
       };
-    }, [refresh]),
+    }, [ready, refresh]),
   );
 
   /** Lance une action ; la réponse (la discussion à jour) remplace l'affichage. */

@@ -233,7 +233,10 @@ function Formulaire() {
         {ideas.length < MAX_POT_IDEAS ? (
           <AddField
             value={idea}
-            onChangeText={setIdea}
+            onChangeText={(v) => {
+              setIdea(v);
+              setError(null);
+            }}
             onAdd={addIdea}
             label="Proposer une idée"
             addLabel="Ajouter l’idée"

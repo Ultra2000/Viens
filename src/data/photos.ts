@@ -6,10 +6,11 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { API_URL, ApiError, limitMessage, request } from '@/api/client';
-import { authToken } from './session';
+import { authToken, useSession } from './session';
 import { guestHeaders, loadParties, putParty } from './store';
 import { termsHeader } from './terms';
 import type { Party, PartyPhoto, PhotoGallery, Souvenir } from './types';
@@ -31,9 +32,11 @@ export function usePhotoGallery(code: string | undefined, { album = false }: { a
   const [error, setError] = useState<string | null>(null);
   /** Incrémenté pour recharger. */
   const [version, setVersion] = useState(0);
+  /** Le compte est relu au démarrage : avant, l'organisateur serait pris pour un invité. */
+  const ready = useSession().status !== 'loading';
 
   useEffect(() => {
-    if (!code) return;
+    if (!code || !ready) return;
     let current = true;
     guestHeaders(code)
       .then((headers) => request<PhotoGallery>(`/invitations/${code}/photos${album ? '?album=1' : ''}`, headers))
@@ -52,7 +55,7 @@ export function usePhotoGallery(code: string | undefined, { album = false }: { a
     return () => {
       current = false;
     };
-  }, [code, album, version]);
+  }, [code, album, version, ready]);
 
   const reload = useCallback(() => {
     setLoading(true);
@@ -64,36 +67,37 @@ export function usePhotoGallery(code: string | undefined, { album = false }: { a
 
 /** « Souvenirs » : mes soirées qui ont des photos. */
 export function useSouvenirs() {
-  const [data, setData] = useState<Souvenir[] | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [version, setVersion] = useState(0);
+  const { status, token } = useSession();
+  /** Gardé avec son compte : en changer ne doit pas laisser les souvenirs du précédent à l'écran. */
+  const [result, setResult] = useState<{ token: string | null; data: Souvenir[] | null; error: string | null } | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    let current = true;
-    request<{ parties: Souvenir[] }>('/me/souvenirs', { token: authToken() })
-      .then((res) => {
-        if (!current) return;
-        setData(res.parties);
-        setError(null);
-      })
-      .catch((e) => {
-        if (current) setError(e instanceof Error ? e.message : 'Une erreur est survenue.');
-      })
-      .finally(() => {
-        if (current) setLoading(false);
-      });
-    return () => {
-      current = false;
-    };
-  }, [version]);
+  const load = useCallback(
+    () =>
+      request<{ parties: Souvenir[] }>('/me/souvenirs', { token })
+        .then((res) => setResult({ token, data: res.parties, error: null }))
+        .catch((e) => {
+          const error = e instanceof Error ? e.message : 'Une erreur est survenue.';
+          setResult((r) => ({ token, data: r?.token === token ? r.data : null, error }));
+        })
+        .finally(() => setBusy(false)),
+    [token],
+  );
+
+  // Au retour sur l'onglet aussi : des photos ont pu arriver entre-temps.
+  useFocusEffect(
+    useCallback(() => {
+      if (status !== 'loading') load();
+    }, [status, load]),
+  );
 
   const reload = useCallback(() => {
-    setLoading(true);
-    setVersion((v) => v + 1);
-  }, []);
+    setBusy(true);
+    load();
+  }, [load]);
 
-  return { data, loading, error, reload };
+  const mine = result?.token === token ? result : null;
+  return { data: mine?.data ?? null, loading: busy || !mine, error: mine?.error ?? null, reload };
 }
 
 /** Ouvre la pellicule (aucune autorisation à demander pour choisir des photos). */
