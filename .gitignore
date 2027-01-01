@@ -39,3 +39,7 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# sur le serveur (serveur/installer.sh)
+/sauvegardes
+/site-nouveau

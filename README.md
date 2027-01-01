@@ -46,7 +46,7 @@ Le site et l'API vivent ensemble sur `kichill.com`, chez o2switch. La marche à 
 les mises à jour, est dans [serveur/LISEZ-MOI.md](serveur/LISEZ-MOI.md).
 
 ```bash
-npm run paquet      # prépare dist/kichill-<date>.zip, à envoyer sur l'hébergement
+npm run publier     # compile l'app web et la dépose sur GitHub, où le serveur vient la chercher
 npm run verifier    # contrôle le site en ligne, sans rien y modifier
 ```
 

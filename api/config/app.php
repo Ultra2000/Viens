@@ -77,7 +77,7 @@ return [
 
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:8081'),
 
-    // Dossier des pages de l'app web exportée. Le paquet de mise en ligne les range dans « web » (scripts/paquet.mjs).
+    // Dossier des pages de l'app web exportée. Sur le serveur, serveur/installer.sh les range dans « web ».
     'web_export_path' => env('WEB_EXPORT_PATH') ?: (is_dir(base_path('web')) ? base_path('web') : null),
 
     'share_url' => env('SHARE_URL', 'https://kichill.com/c/'),

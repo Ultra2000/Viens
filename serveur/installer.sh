@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Installe Kichill sur l'hébergement, ou le met à jour. À lancer dans le Terminal de cPanel :
-#   depuis le paquet : installe la nouvelle version, en gardant les réglages (.env) et les photos (storage) ;
-#   depuis ~/kichill : applique les réglages modifiés dans .env.
+# Installe Kichill sur l'hébergement, ou le met à jour. À lancer dans le dossier du projet, une copie Git du dépôt :
+#   git pull && bash serveur/installer.sh
+# À relancer aussi après avoir modifié api/.env. Les réglages (.env) et les photos (storage) ne sont jamais touchés.
 set -euo pipefail
 
-app="${KICHILL_DIR:-$HOME/kichill}"
-updating=''
+app=''
+paused=''
 
 stop() {
     echo
@@ -36,6 +36,8 @@ check_php() {
 
 save_database() {
     local file
+    mkdir -p "$app/sauvegardes"
+    chmod 700 "$app/sauvegardes"
     file="$app/sauvegardes/base-$(date +%Y%m%d-%H%M%S).sql.gz"
     database mysqldump --single-transaction --no-tablespaces | gzip > "$file" \
         || { rm -f "$file"; stop "la base n'a pas pu être sauvegardée. Rien n'a été changé."; }
@@ -45,74 +47,76 @@ save_database() {
     ls -1t "$app"/sauvegardes/base-*.sql.gz | tail -n +11 | xargs -r rm -f
 }
 
-# La mise à jour a échoué : on remet la version d'avant, avec les photos.
-roll_back() {
-    [ -n "$updating" ] || return 0
-    updating=''
-    echo
-    echo "La mise à jour a échoué : je remets la version d'avant."
-    cd "$app"
-    # Selon le moment de l'échec, la version d'avant a déjà bougé ou non, et ses photos aussi.
-    if [ -d ancien ]; then
-        if [ ! -d ancien/storage ]; then mv api/storage ancien/storage; fi
-        rm -rf echec
-        if [ -d api ]; then mv api echec; fi
-        mv ancien api
-    fi
-    (cd api && php artisan optimize > /dev/null && php artisan up) || true
-    echo "Le site tourne de nouveau avec l'ancienne version. Si besoin, la base d'avant est dans $app/sauvegardes."
+# Le site compilé, déposé sur GitHub par « npm run publier ».
+fetch_site() {
+    git -C "$app" fetch --quiet origin site \
+        || stop "le site compilé n'est pas sur GitHub. Sur ton ordinateur : npm run publier"
+    rm -rf "$app/site-nouveau"
+    mkdir "$app/site-nouveau"
+    git -C "$app" archive FETCH_HEAD | tar -x -C "$app/site-nouveau"
+    [ -f "$app/site-nouveau/web/index.html" ] || stop "le site compilé est incomplet. Sur ton ordinateur : npm run publier"
 }
 
-place_files() {
-    local source="$1"
+place_site() {
+    rm -rf "$app/api/web" "$app/api/public/_expo" "$app/api/public/assets"
+    mv "$app/site-nouveau/web" "$app/api/web"
+    mv "$app/site-nouveau/public/_expo" "$app/site-nouveau/public/assets" "$app/api/public/"
+}
 
-    # Sans .env, ce n'est pas une installation, par exemple une copie du dépôt : on la met de côté.
-    if [ -f "$app/api/artisan" ] && [ -f "$app/api/.env" ]; then
-        echo "Mise à jour…"
-        save_database
-        (cd "$app/api" && php artisan down --retry=30) || true
-        rm -rf "$app/ancien"
-        updating=1
-        mv "$app/api" "$app/ancien"
-        mv "$source/api" "$app/api"
-        cp -p "$app/ancien/.env" "$app/api/.env"
-        rm -rf "$app/api/storage"
-        mv "$app/ancien/storage" "$app/api/storage"
-    else
-        echo "Première installation…"
-        # cPanel crée le dossier en ajoutant le domaine.
-        if [ -e "$app/api" ]; then mv "$app/api" "$app/avant-$(date +%Y%m%d-%H%M%S)"; fi
-        mv "$source/api" "$app/api"
-        cp "$source/env.exemple" "$app/api/.env"
-        chmod 600 "$app/api/.env"
+install_dependencies() {
+    local composer
+    composer="$(command -v composer || true)"
+    if [ -z "$composer" ] && [ -f /opt/cpanel/composer/bin/composer ]; then composer=/opt/cpanel/composer/bin/composer; fi
+    [ -n "$composer" ] || stop "Composer est introuvable sur ce serveur."
+    # Ces fichiers décrivent la version d'avant : ils sont refaits plus bas.
+    rm -f "$app"/api/bootstrap/cache/*.php
+    # Un fichier PHP est lancé avec le PHP vérifié plus haut, pas avec un autre.
+    if head -n 1 "$composer" | grep -q php; then set -- php "$composer"; else set -- "$composer"; fi
+    (cd "$app/api" && "$@" install --no-dev --optimize-autoloader --no-interaction --no-progress --quiet) \
+        || stop "les dépendances PHP n'ont pas pu être installées."
+}
+
+finish() {
+    rm -rf "$app/site-nouveau"
+    if [ -n "$paused" ]; then
+        echo "Le site est en pause. Corrige, puis relance : bash serveur/installer.sh"
     fi
-
-    cp "$source/installer.sh" "$app/installer.sh"
 }
 
 main() {
-    local source name
-    source="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-    trap roll_back EXIT
+    local name
+    app="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+    [ -d "$app/.git" ] && [ -f "$app/api/artisan" ] || stop "ce script se lance depuis une copie Git du projet."
+    trap finish EXIT
 
     check_php
-    mkdir -p "$app/sauvegardes"
-    chmod 700 "$app/sauvegardes"
-    app="$(cd "$app" && pwd)"
+    fetch_site
 
-    if [ "$source" != "$app" ] && [ -f "$source/api/artisan" ]; then place_files "$source"; fi
-    [ -f "$app/api/.env" ] || stop "Kichill n'est pas installé dans $app."
+    if [ -f "$app/api/.env" ]; then
+        # Déjà installé : la base a ses tables. On la sauvegarde avant de la modifier.
+        if [ -f "$app/api/vendor/autoload.php" ] && database mysql -e 'select 1 from migrations limit 1' > /dev/null 2>&1; then
+            save_database
+            (cd "$app/api" && php artisan down --retry=30 > /dev/null) || true
+            paused=1
+        fi
+    else
+        sed "s/kichill\.com/$(cat "$app/site-nouveau/adresse")/g" "$app/serveur/env.exemple" > "$app/api/.env"
+        chmod 600 "$app/api/.env"
+    fi
+
+    echo "Dépendances PHP (une à deux minutes la première fois)…"
+    install_dependencies
+    place_site
 
     cd "$app/api"
     setting APP_NAME > /dev/null 2>&1 || stop "le fichier $app/api/.env contient une erreur. Un mot de passe s'écrit entre apostrophes : DB_PASSWORD='…'"
-    php artisan config:clear > /dev/null
     if [ -z "$(setting APP_KEY)" ]; then php artisan key:generate --force > /dev/null; fi
 
     for name in DB_DATABASE DB_USERNAME DB_PASSWORD; do
         if [ -z "$(setting $name)" ]; then
             echo
             echo "Fichiers en place. Il reste à remplir les réglages : $app/api/.env"
-            echo "Puis relance : bash $app/installer.sh"
+            echo "Puis relance : bash serveur/installer.sh"
             return 0
         fi
     done
@@ -124,7 +128,7 @@ main() {
     php artisan optimize:clear > /dev/null
     php artisan optimize > /dev/null
     php artisan up > /dev/null
-    updating=''
+    paused=''
 
     echo
     echo "Kichill est en place : $(setting APP_URL)"
@@ -133,6 +137,6 @@ main() {
     done
 }
 
-# Tout est lu avant d'être lancé : le script peut se remplacer lui-même.
+# Tout est lu avant d'être lancé : « git pull » peut remplacer le script sans le gêner.
 main "$@"
 exit 0

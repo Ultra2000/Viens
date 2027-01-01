@@ -45,3 +45,5 @@ yarn-error.*
 /api
 /serveur
 /tutos
+/sauvegardes
+/site-nouveau

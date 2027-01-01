@@ -45,7 +45,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "paquet": "node scripts/paquet.mjs",
+    "publier": "node scripts/publier.mjs",
     "verifier": "node scripts/verifier.mjs"
   },
   "private": true
