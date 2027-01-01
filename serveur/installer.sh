@@ -66,7 +66,8 @@ roll_back() {
 place_files() {
     local source="$1"
 
-    if [ -f "$app/api/artisan" ]; then
+    # Sans .env, ce n'est pas une installation, par exemple une copie du dépôt : on la met de côté.
+    if [ -f "$app/api/artisan" ] && [ -f "$app/api/.env" ]; then
         echo "Mise à jour…"
         save_database
         (cd "$app/api" && php artisan down --retry=30) || true
@@ -79,7 +80,7 @@ place_files() {
         mv "$app/ancien/storage" "$app/api/storage"
     else
         echo "Première installation…"
-        # cPanel crée le dossier vide en ajoutant le domaine.
+        # cPanel crée le dossier en ajoutant le domaine.
         if [ -e "$app/api" ]; then mv "$app/api" "$app/avant-$(date +%Y%m%d-%H%M%S)"; fi
         mv "$source/api" "$app/api"
         cp "$source/env.exemple" "$app/api/.env"

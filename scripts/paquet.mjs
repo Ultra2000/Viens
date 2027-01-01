@@ -1,5 +1,6 @@
 /**
  * Prépare le paquet à envoyer sur l'hébergement : npm run paquet
+ * Pour une autre adresse : npm run paquet -- https://exemple.fr
  *
  * dist/kichill-<date>.zip contient l'API avec ses dépendances, l'app web et le script d'installation.
  * Ni .env, ni base locale, ni photos, ni tests. La marche à suivre est dans serveur/LISEZ-MOI.md.
@@ -10,7 +11,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const SITE = process.env.SITE_URL ?? 'https://kichill.com';
+const DOMAIN = 'kichill.com';
+const SITE = (process.argv[2] ?? `https://${DOMAIN}`).replace(/\/$/, '');
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const windows = process.platform === 'win32';
 
@@ -39,7 +41,7 @@ const target = join(work, 'kichill-nouveau');
 const api = join(target, 'api');
 
 try {
-  if (git('status', '--porcelain', '--', 'api', 'src', 'assets', 'app.json', 'package.json').trim()) {
+  if (git('status', '--porcelain', '--', 'api', 'src', 'assets', 'app.json', 'package.json', 'serveur').trim()) {
     console.log('Attention : le paquet contient des changements pas encore committés.');
   }
 
@@ -70,7 +72,9 @@ try {
 
   console.log('3/3 · Le paquet');
   for (const name of ['installer.sh', 'env.exemple']) {
-    writeFileSync(join(target, name), readFileSync(join(root, 'serveur', name), 'utf8').replaceAll('\r\n', '\n'));
+    // Les réglages d'exemple (adresse du site, e-mails) suivent l'adresse choisie.
+    const text = readFileSync(join(root, 'serveur', name), 'utf8').replaceAll('\r\n', '\n').replaceAll(DOMAIN, new URL(SITE).host);
+    writeFileSync(join(target, name), text);
   }
   const leaked = files(target).filter((f) => /[\\/]\.env$|\.sqlite$|\.log$/.test(f));
   if (leaked.length) throw new Error(`Fichiers privés dans le paquet : ${leaked.join(', ')}`);

@@ -3,10 +3,18 @@
     "appVersionSource": "remote"
   },
   "build": {
+    "wifi": {
+      "distribution": "internal",
+      "env": {
+        "WIFI_TEST": "1",
+        "EXPO_PUBLIC_API_URL": "http://192.168.1.69:8000/api/v1"
+      }
+    },
     "preview": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://kichill.com/api/v1"
+        "LINK_HOST": "kichill.frecorp.fr",
+        "EXPO_PUBLIC_API_URL": "https://kichill.frecorp.fr/api/v1"
       }
     },
     "production": {

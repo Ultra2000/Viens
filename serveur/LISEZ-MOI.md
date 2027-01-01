@@ -2,6 +2,22 @@
 
 Tout se fait dans cPanel, sans rien installer. Les mots de passe ne sont écrits qu'à un endroit : le fichier `.env` du serveur.
 
+## En attendant `kichill.com` : `kichill.frecorp.fr`
+
+Le site d'essai est sur ce sous-domaine. Tout ce qui suit est pareil, en remplaçant `kichill.com` par `kichill.frecorp.fr`
+(adresses e-mail comprises), et en donnant l'adresse aux deux commandes :
+
+```powershell
+npm run paquet -- https://kichill.frecorp.fr
+```
+
+```powershell
+npm run verifier -- https://kichill.frecorp.fr
+```
+
+Le jour où `kichill.com` est prêt : ajoute le domaine avec la même racine, remplace l'adresse dans `kichill/api/.env`,
+puis installe un paquet fait avec `npm run paquet`. Les liens déjà envoyés gardent l'ancienne adresse : laisse le sous-domaine en place.
+
 ## Première installation
 
 ### 1. Préparer l'hébergement (cPanel)
