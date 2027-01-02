@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installe Kichill sur l'hébergement, ou le met à jour. À lancer dans le dossier du projet, une copie Git du dépôt :
+# Installe Kichill sur l'hébergement, ou le met à jour. À lancer dans le dossier du projet :
 #   git pull && bash serveur/installer.sh
 # À relancer aussi après avoir modifié api/.env. Les réglages (.env) et les photos (storage) ne sont jamais touchés.
 set -euo pipefail
@@ -47,14 +47,17 @@ save_database() {
     ls -1t "$app"/sauvegardes/base-*.sql.gz | tail -n +11 | xargs -r rm -f
 }
 
-# Le site compilé, déposé sur GitHub par « npm run publier ».
+# Le site compilé, déposé sur GitHub par « npm run publier ». D'abord depuis l'origine de cette copie, si elle en a une.
 fetch_site() {
-    git -C "$app" fetch --quiet origin site \
-        || stop "le site compilé n'est pas sur GitHub. Sur ton ordinateur : npm run publier"
-    rm -rf "$app/site-nouveau"
-    mkdir "$app/site-nouveau"
-    git -C "$app" archive FETCH_HEAD | tar -x -C "$app/site-nouveau"
-    [ -f "$app/site-nouveau/web/index.html" ] || stop "le site compilé est incomplet. Sur ton ordinateur : npm run publier"
+    local url origin
+    origin="$(git -C "$app" remote get-url origin 2> /dev/null || true)"
+    for url in "$origin" https://github.com/Ultra2000/Viens.git; do
+        [ -n "$url" ] || continue
+        rm -rf "$app/site-nouveau"
+        if GIT_TERMINAL_PROMPT=0 git clone --quiet --depth 1 --branch site "$url" "$app/site-nouveau" 2> /dev/null; then break; fi
+    done
+    [ -f "$app/site-nouveau/web/index.html" ] \
+        || stop "le site compilé n'a pas pu être récupéré sur GitHub. Sur ton ordinateur : npm run publier"
 }
 
 place_site() {
@@ -86,7 +89,7 @@ finish() {
 main() {
     local name
     app="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-    [ -d "$app/.git" ] && [ -f "$app/api/artisan" ] || stop "ce script se lance depuis une copie Git du projet."
+    [ -f "$app/api/artisan" ] || stop "le dossier api est introuvable dans $app."
     trap finish EXIT
 
     check_php
